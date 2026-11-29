@@ -1240,7 +1240,7 @@ final class UTF8
     {
         // We cannot use html_entity_decode() here, as it will not return
         // characters for many values < 160.
-        return \mb_convert_encoding('&#' . $int . ';', 'UTF-8', 'HTML-ENTITIES');
+        return (string) \mb_convert_encoding('&#' . $int . ';', 'UTF-8', 'HTML-ENTITIES');
     }
 
     /**
@@ -3944,7 +3944,7 @@ final class UTF8
         $test = \mb_convert_encoding($str, 'UTF-8', 'UTF-16LE');
         if ($test) {
             $test2 = \mb_convert_encoding($test, 'UTF-16LE', 'UTF-8');
-            $test3 = \mb_convert_encoding($test2, 'UTF-8', 'UTF-16LE');
+            $test3 = \mb_convert_encoding((string) $test2, 'UTF-8', 'UTF-16LE');
             if ($test3 === $test) {
                 $str_chars = self::count_chars($str, true, false);
                 foreach (self::count_chars($test3) as $test3char => &$test3charEmpty) {
@@ -3960,7 +3960,7 @@ final class UTF8
         $test = \mb_convert_encoding($str, 'UTF-8', 'UTF-16BE');
         if ($test) {
             $test2 = \mb_convert_encoding($test, 'UTF-16BE', 'UTF-8');
-            $test3 = \mb_convert_encoding($test2, 'UTF-8', 'UTF-16BE');
+            $test3 = \mb_convert_encoding((string) $test2, 'UTF-8', 'UTF-16BE');
             if ($test3 === $test) {
                 if ($str_chars === []) {
                     $str_chars = self::count_chars($str, true, false);
@@ -4037,7 +4037,7 @@ final class UTF8
         $test = \mb_convert_encoding($str, 'UTF-8', 'UTF-32LE');
         if ($test) {
             $test2 = \mb_convert_encoding($test, 'UTF-32LE', 'UTF-8');
-            $test3 = \mb_convert_encoding($test2, 'UTF-8', 'UTF-32LE');
+            $test3 = \mb_convert_encoding((string) $test2, 'UTF-8', 'UTF-32LE');
             if ($test3 === $test) {
                 $str_chars = self::count_chars($str, true, false);
                 foreach (self::count_chars($test3) as $test3char => &$test3charEmpty) {
@@ -4053,7 +4053,7 @@ final class UTF8
         $test = \mb_convert_encoding($str, 'UTF-8', 'UTF-32BE');
         if ($test) {
             $test2 = \mb_convert_encoding($test, 'UTF-32BE', 'UTF-8');
-            $test3 = \mb_convert_encoding($test2, 'UTF-8', 'UTF-32BE');
+            $test3 = \mb_convert_encoding((string) $test2, 'UTF-8', 'UTF-32BE');
             if ($test3 === $test) {
                 if ($str_chars === []) {
                     $str_chars = self::count_chars($str, true, false);
@@ -9442,7 +9442,7 @@ final class UTF8
 
         // We cannot use html_entity_decode() here, as it will not return
         // characters for many values < 160.
-        return mb_convert_encoding($str, 'UTF-8', 'HTML-ENTITIES');
+        return (string) \mb_convert_encoding($str, 'UTF-8', 'HTML-ENTITIES');
     }
 
     /**
@@ -10101,7 +10101,7 @@ final class UTF8
         $needle = (string) $needle;
 
         if ($haystack === '') {
-            if (\PHP_VERSION_ID >= 80000 && $needle === '') {
+            if ($needle === '') {
                 return 0;
             }
 
@@ -10605,7 +10605,7 @@ final class UTF8
         $needle = (string) $needle;
 
         if ($haystack === '') {
-            if (\PHP_VERSION_ID >= 80000 && $needle === '') {
+            if ($needle === '') {
                 return 0;
             }
 
@@ -10775,7 +10775,7 @@ final class UTF8
         $needle = (string) $needle;
 
         if ($haystack === '') {
-            if (\PHP_VERSION_ID >= 80000 && $needle === '') {
+            if ($needle === '') {
                 return 0;
             }
 
@@ -11487,7 +11487,7 @@ final class UTF8
         $wide = 0;
         $str = (string) \preg_replace('/[\x{1100}-\x{115F}\x{2329}\x{232A}\x{2E80}-\x{303E}\x{3040}-\x{A4CF}\x{AC00}-\x{D7A3}\x{F900}-\x{FAFF}\x{FE10}-\x{FE19}\x{FE30}-\x{FE6F}\x{FF00}-\x{FF60}\x{FFE0}-\x{FFE6}\x{20000}-\x{2FFFD}\x{30000}-\x{3FFFD}]/u', '', $str, -1, $wide);
 
-        return ($wide << 1) + (int) self::strlen($str);
+        return ($wide * 2) + (int) self::strlen($str);
     }
 
     /**
