@@ -35,7 +35,7 @@ final class Utf8GlobalNonStrictPart2Test extends \PHPUnit\Framework\TestCase
             $method->setAccessible(true);
         }
 
-        return $method->invokeArgs($object, $parameters);
+        return $method->invokeArgs($method->isStatic() ? null : $object, $parameters);
     }
 
     public function testStrlenInByte()

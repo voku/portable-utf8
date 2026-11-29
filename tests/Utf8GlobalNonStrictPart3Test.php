@@ -34,7 +34,7 @@ final class Utf8GlobalNonStrictPart3Test extends \PHPUnit\Framework\TestCase
             $method->setAccessible(true);
         }
 
-        return $method->invokeArgs($object, $parameters);
+        return $method->invokeArgs($method->isStatic() ? null : $object, $parameters);
     }
 
     public function testToUtf8()

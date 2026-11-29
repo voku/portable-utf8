@@ -4,6 +4,7 @@
 
 - removed an unnecessary PHP 8-only fallback branch from "UTF8::html_entity_decode()"
 - corrected multiple UTF8 phpdoc examples and regenerated the README
+- PHP 8.6 compatibility: stop calling the deprecated mbregex functions (`mb_regex_encoding()`, `mb_ereg_*()`, `mb_split()`) on PHP >= 8.6 and use the existing non-mbregex fallbacks (#268, #278)
 
 ### 6.1.1 (2026-04-17)
 
