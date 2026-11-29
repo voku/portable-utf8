@@ -13260,9 +13260,13 @@ final class UTF8
             }
 
             if (
-                $break === $charsArray[$j]
-                ||
-                $charsArray[$j] === ' '
+                isset($charsArray[$j])
+                &&
+                (
+                    $break === $charsArray[$j]
+                    ||
+                    $charsArray[$j] === ' '
+                )
             ) {
                 unset($charsArray[$j++]);
             }
