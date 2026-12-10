@@ -187,6 +187,13 @@ final class UTF8
     private static $supportInfoTransliteratorListPending = false;
 
     /**
+     * Whether intl's grapheme clusters keep emoji sequences together (null = not checked yet).
+     *
+     * @var bool|null
+     */
+    private static $INTL_GRAPHEME_KEEPS_EMOJI = null;
+
+    /**
      * @var string[]|null
      *
      * @phpstan-var array<string, string>|null
@@ -10520,17 +10527,22 @@ final class UTF8
         $reversed = '';
 
         if ($encoding === 'UTF-8' && self::$SUPPORT['intl'] === true) {
-            // grapheme clusters keep emoji sequences (ZWJ, skin tones, flags) intact, so
-            // the emoji placeholders are not needed here: https://stackoverflow.com/questions/17496493/strrev-dosent-support-utf-8
-            $i = (int) \grapheme_strlen($str);
-            while ($i--) {
-                $reversed_tmp = \grapheme_substr($str, $i, 1);
-                if ($reversed_tmp !== false) {
-                    $reversed .= $reversed_tmp;
-                }
+            if (self::$INTL_GRAPHEME_KEEPS_EMOJI === null) {
+                // ICU 62 (Unicode 11) is the first version whose grapheme clusters keep all
+                // emoji ZWJ sequences together; older versions split e.g. 👨‍👩‍👧‍👦 apart
+                self::$INTL_GRAPHEME_KEEPS_EMOJI = \defined('INTL_ICU_VERSION')
+                                                  &&
+                                                  \version_compare(\INTL_ICU_VERSION, '62', '>=');
             }
 
-            return $reversed;
+            if (self::$INTL_GRAPHEME_KEEPS_EMOJI === true) {
+                // grapheme clusters keep emoji sequences (ZWJ, skin tones, flags) intact, so
+                // the emoji placeholders are not needed here: https://stackoverflow.com/questions/17496493/strrev-dosent-support-utf-8
+                return self::strrev_graphemes($str);
+            }
+
+            // older ICU: protect the emoji sequences with placeholders first
+            return self::emoji_decode(self::strrev_graphemes(self::emoji_encode($str, true)), true);
         }
 
         $str = self::emoji_encode($str, true);
@@ -10556,6 +10568,28 @@ final class UTF8
         }
 
         return self::emoji_decode($reversed, true);
+    }
+
+    /**
+     * Reverses a UTF-8 string by grapheme clusters (needs intl).
+     *
+     * @param string $str
+     *
+     * @return string
+     */
+    private static function strrev_graphemes(string $str): string
+    {
+        $reversed = '';
+
+        $i = (int) \grapheme_strlen($str);
+        while ($i--) {
+            $reversed_tmp = \grapheme_substr($str, $i, 1);
+            if ($reversed_tmp !== false) {
+                $reversed .= $reversed_tmp;
+            }
+        }
+
+        return $reversed;
     }
 
     /**

@@ -52,4 +52,27 @@ final class Utf8StrrevTest extends \PHPUnit\Framework\TestCase
         static::assertSame('b 👨‍👩‍👧‍👦 a', u::strrev('a 👨‍👩‍👧‍👦 b'));
         static::assertSame('rab 👹 oof', u::strrev('foo 👹 bar'));
     }
+
+    public function testEmojiSequencesWithLegacyIcu()
+    {
+        if (!\extension_loaded('intl')) {
+            static::markTestSkipped('grapheme clusters need intl');
+        }
+
+        // simulate ICU < 62, which splits ZWJ sequences into several grapheme clusters:
+        // there, the emoji placeholders still protect the sequences from the emoji map
+        $property = new \ReflectionProperty(u::class, 'INTL_GRAPHEME_KEEPS_EMOJI');
+        if (\PHP_VERSION_ID < 80100) {
+            $property->setAccessible(true);
+        }
+        $property->setValue(null, false);
+
+        try {
+            static::assertSame('b 👨‍👩‍👧‍👦 a', u::strrev('a 👨‍👩‍👧‍👦 b'));
+            static::assertSame('rab 👹 oof', u::strrev('foo 👹 bar'));
+            static::assertSame('🇫🇷🇩🇪', u::strrev('🇩🇪🇫🇷'));
+        } finally {
+            $property->setValue(null, null);
+        }
+    }
 }

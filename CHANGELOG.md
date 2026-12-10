@@ -2,7 +2,7 @@
 
 ### 6.2.0 (unreleased)
 
-- fixed `UTF8::strrev()` with intl for emoji sequences the emoji map only partly covers (e.g. `🤽🏼‍♀️` with skin tone and gender) and for repeated flags (`🇵🇲🇵🇲`): the output contained `_-_PORTABLE_UTF8_-_...` placeholders or wrong flags. With intl, `strrev()` now reverses grapheme clusters directly, which also makes its first call per request much faster (PHP-FPM 8.3 + OPcache: about 1.2 ms -> 50 µs). A lone skin-tone modifier now stays with the preceding character, as Unicode's grapheme rules say. Without intl, nothing changes
+- fixed `UTF8::strrev()` with intl for emoji sequences the emoji map only partly covers (e.g. `🤽🏼‍♀️` with skin tone and gender) and for repeated flags (`🇵🇲🇵🇲`): the output contained `_-_PORTABLE_UTF8_-_...` placeholders or wrong flags. With intl and ICU >= 62 (Unicode 11, whose grapheme clusters keep all emoji ZWJ sequences together), `strrev()` now reverses grapheme clusters directly, which also makes its first call per request much faster (PHP-FPM 8.3 + OPcache: about 1.2 ms -> 50 µs). A lone skin-tone modifier now stays with the preceding character, as Unicode's grapheme rules say. With an older ICU or without intl, nothing changes
 
 ### 6.1.2 (2026-11-29)
 
