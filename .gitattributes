@@ -23,3 +23,7 @@
 /package.json export-ignore
 /psalm.xml export-ignore
 renovate.json export-ignore
+/CHANGELOG.md export-ignore
+/README.md export-ignore
+/SUMMARY.md export-ignore
+/infection.json5 export-ignore

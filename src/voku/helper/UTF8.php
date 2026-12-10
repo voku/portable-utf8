@@ -182,6 +182,11 @@ final class UTF8
     private static $SUPPORT = [];
 
     /**
+     * @var bool
+     */
+    private static $supportInfoTransliteratorListPending = false;
+
+    /**
      * @var string[]|null
      *
      * @phpstan-var array<string, string>|null
@@ -1325,7 +1330,7 @@ final class UTF8
 
         if ($use_reversible_string_mappings) {
             return (string) \str_replace(
-                (array) self::$EMOJI_KEYS_REVERSIBLE_CACHE,
+                self::getEmojiKeysReversible(),
                 (array) self::$EMOJI_VALUES_CACHE,
                 $str
             );
@@ -1369,7 +1374,7 @@ final class UTF8
         if ($use_reversible_string_mappings) {
             return (string) \str_replace(
                 (array) self::$EMOJI_VALUES_CACHE,
-                (array) self::$EMOJI_KEYS_REVERSIBLE_CACHE,
+                self::getEmojiKeysReversible(),
                 $str
             );
         }
@@ -2622,17 +2627,28 @@ final class UTF8
      */
     public static function getSupportInfo(?string $key = null)
     {
-        if ($key === null) {
+        if ($key === null && !self::$supportInfoTransliteratorListPending) {
             return self::$SUPPORT;
         }
 
-        if (self::$INTL_TRANSLITERATOR_LIST === null) {
-            self::$INTL_TRANSLITERATOR_LIST = self::getData('transliterator_list');
+        if ($key === null || $key === 'intl__transliterator_list_ids') {
+            if (self::$INTL_TRANSLITERATOR_LIST === null) {
+                self::$INTL_TRANSLITERATOR_LIST = self::getData('transliterator_list');
+            }
+            self::$SUPPORT['intl__transliterator_list_ids'] = self::$INTL_TRANSLITERATOR_LIST;
+            self::$supportInfoTransliteratorListPending = false;
+        } elseif (!\array_key_exists('intl__transliterator_list_ids', self::$SUPPORT)) {
+            // Reserve the historical key position, but defer the unrelated data
+            // include until the list or the complete support result is requested.
+            self::$SUPPORT['intl__transliterator_list_ids'] = null;
+            self::$supportInfoTransliteratorListPending = true;
+        } elseif (!self::$supportInfoTransliteratorListPending) {
+            // Keyed queries historically restore the cached list even after a
+            // caller changes a reference exposed by showSupport().
+            self::$SUPPORT['intl__transliterator_list_ids'] = self::$INTL_TRANSLITERATOR_LIST;
         }
-        // compatibility fix for old versions
-        self::$SUPPORT['intl__transliterator_list_ids'] = self::$INTL_TRANSLITERATOR_LIST;
 
-        return self::$SUPPORT[$key] ?? null;
+        return $key === null ? self::$SUPPORT : (self::$SUPPORT[$key] ?? null);
     }
 
     /**
@@ -5637,6 +5653,10 @@ final class UTF8
     {
         // init
         $html = '';
+
+        if (self::$supportInfoTransliteratorListPending) {
+            self::getSupportInfo();
+        }
 
         $html .= '<pre>';
         foreach (self::$SUPPORT as $key => &$value) {
@@ -13623,32 +13643,36 @@ final class UTF8
     {
         if (self::$EMOJI_KEYS_CACHE === null) {
             if (self::$EMOJI === null) {
+                // already sorted by build/generate_data.php (longest name first)
                 self::$EMOJI = self::getData('emoji');
             }
 
-            /**
-             * @psalm-suppress ImpureFunctionCall - static sort function is used
-             */
-            /** @phpstan-ignore-next-line | static cache is intentionally sorted in place */
-            \uksort(
-                self::$EMOJI, /* @phpstan-ignore-line | static cache is intentionally sorted in place */
-                static function (string $a, string $b): int {
-                    return \strlen($b) <=> \strlen($a);
-                }
-            );
-
             self::$EMOJI_KEYS_CACHE = \array_keys(self::$EMOJI);
             self::$EMOJI_VALUES_CACHE = self::$EMOJI;
-
-            foreach (self::$EMOJI_KEYS_CACHE as $key) {
-                $tmp_key = \crc32($key);
-                self::$EMOJI_KEYS_REVERSIBLE_CACHE[] = '_-_PORTABLE_UTF8_-_' . $tmp_key . '_-_' . \strrev((string) $tmp_key) . '_-_8FTU_ELBATROP_-_';
-            }
 
             return true;
         }
 
         return null;
+    }
+
+    /**
+     * The reversible placeholders are only needed for
+     * "$use_reversible_string_mappings", so we build them on first use.
+     *
+     * @return string[]
+     */
+    private static function getEmojiKeysReversible(): array
+    {
+        if (self::$EMOJI_KEYS_REVERSIBLE_CACHE === null) {
+            self::$EMOJI_KEYS_REVERSIBLE_CACHE = [];
+            foreach ((array) self::$EMOJI_KEYS_CACHE as $key) {
+                $tmp_key = \crc32($key);
+                self::$EMOJI_KEYS_REVERSIBLE_CACHE[] = '_-_PORTABLE_UTF8_-_' . $tmp_key . '_-_' . \strrev((string) $tmp_key) . '_-_8FTU_ELBATROP_-_';
+            }
+        }
+
+        return self::$EMOJI_KEYS_REVERSIBLE_CACHE;
     }
 
     /**
