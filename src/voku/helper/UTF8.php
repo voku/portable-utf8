@@ -1444,7 +1444,12 @@ final class UTF8
         }
 
         if ($from_encoding === 'BASE64') {
-            $str = \base64_decode($str, true);
+            $str_decoded = \base64_decode($str, true);
+            if ($str_decoded === false) {
+                throw new \InvalidArgumentException('The input string [' . $str . '] can not be used for base64_decode().');
+            }
+
+            $str = $str_decoded;
             $from_encoding = '';
         }
 
