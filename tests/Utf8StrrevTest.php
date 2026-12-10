@@ -53,6 +53,20 @@ final class Utf8StrrevTest extends \PHPUnit\Framework\TestCase
         static::assertSame('rab 👹 oof', u::strrev('foo 👹 bar'));
     }
 
+    public function testIcuVersionCheck()
+    {
+        $method = new \ReflectionMethod(u::class, 'icu_keeps_emoji_sequences');
+        if (\PHP_VERSION_ID < 80100) {
+            $method->setAccessible(true);
+        }
+
+        static::assertFalse($method->invoke(null, '50.2'));
+        static::assertFalse($method->invoke(null, '60.2'));
+        static::assertFalse($method->invoke(null, '61.1'));
+        static::assertTrue($method->invoke(null, '62.1'));
+        static::assertTrue($method->invoke(null, '74.2'));
+    }
+
     public function testEmojiSequencesWithLegacyIcu()
     {
         if (!\extension_loaded('intl')) {

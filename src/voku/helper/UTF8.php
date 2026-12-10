@@ -10528,13 +10528,9 @@ final class UTF8
 
         if ($encoding === 'UTF-8' && self::$SUPPORT['intl'] === true) {
             if (self::$INTL_GRAPHEME_KEEPS_EMOJI === null) {
-                // ICU 62 (Unicode 11) is the first version whose grapheme clusters keep all
-                // emoji ZWJ sequences together; older versions split e.g. 👨‍👩‍👧‍👦 apart
-                // read via constant(): static analysis would fold the constant to the ICU version it runs with
-                $icu_version = \defined('INTL_ICU_VERSION') ? \constant('INTL_ICU_VERSION') : null;
-                self::$INTL_GRAPHEME_KEEPS_EMOJI = \is_string($icu_version)
+                self::$INTL_GRAPHEME_KEEPS_EMOJI = \defined('INTL_ICU_VERSION')
                                                   &&
-                                                  \version_compare($icu_version, '62', '>=');
+                                                  self::icu_keeps_emoji_sequences((string) \constant('INTL_ICU_VERSION'));
             }
 
             if (self::$INTL_GRAPHEME_KEEPS_EMOJI === true) {
@@ -10570,6 +10566,19 @@ final class UTF8
         }
 
         return self::emoji_decode($reversed, true);
+    }
+
+    /**
+     * ICU 62 (Unicode 11) is the first version whose grapheme clusters keep all
+     * emoji ZWJ sequences together; older versions split e.g. 👨‍👩‍👧‍👦 apart.
+     *
+     * @param string $icu_version <p>e.g. INTL_ICU_VERSION</p>
+     *
+     * @return bool
+     */
+    private static function icu_keeps_emoji_sequences(string $icu_version): bool
+    {
+        return \version_compare($icu_version, '62', '>=');
     }
 
     /**
