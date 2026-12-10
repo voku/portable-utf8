@@ -15,9 +15,10 @@
 - Regenerate it from the repository root with `php build/generate_docs.php`.
 - The generator reads `build/docs/base.md` and `src/voku/helper/UTF8.php`.
 
-## Generated data
+## Emoji data
 
-- `src/voku/helper/data/emoji.php` is generated from `build/data/emoji.php`. Edit the source, then run `php build/generate_data.php`; `GeneratedDataTest` fails while it is outdated.
+- The emoji map lives in `voku/portable-utf8-emoji-data` (generated there by `build/generate.php`), not in this repository.
+- Applications can leave that package out via `replace` in their root `composer.json`. Then `emoji_encode()`/`emoji_decode()` throw a `RuntimeException`, while `is_html()` and `strrev()` keep working without the emoji handling. `tests/EmojiDataOptOutTest.php` covers that mode and runs in CI's `tests-without-emoji-data` job.
 - Keep data files as plain array literals (no closures, loops or `array_map()`), so OPcache can store them as immutable arrays.
 
 ## Notes

@@ -119,6 +119,41 @@ jobs:
           php build/generate_docs.php
           git diff --exit-code README.md || (echo "README.md is outdated: run php build/generate_docs.php" >&2; exit 1)
 
+  tests-without-emoji-data:
+    # Applications can leave out voku/portable-utf8-emoji-data via "replace" in
+    # their root composer.json; emoji_encode()/emoji_decode() then throw, while
+    # is_html() and strrev() keep working. Only EmojiDataOptOutTest runs here:
+    # the other emoji tests need the data.
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        php: [7.2, 8.4]
+        intl: [intl, ':intl']
+    timeout-minutes: 10
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@2.37.2
+        with:
+          php-version: ${{ matrix.php }}
+          coverage: none
+          extensions: zip, ${{ matrix.intl }}
+          tools: composer
+
+      - name: Replace the emoji data like an application would
+        run: |
+          php -r '$c = json_decode(file_get_contents("composer.json"), true); unset($c["require"]["voku/portable-utf8-emoji-data"], $c["repositories"]); $c["replace"]["voku/portable-utf8-emoji-data"] = "*"; file_put_contents("composer.json", json_encode($c, JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES));'
+          composer update --prefer-dist --no-interaction
+          test ! -d vendor/voku/portable-utf8-emoji-data
+
+      - name: Run opt-out tests
+        run: |
+          php -r 'exit(extension_loaded("intl") === ($argv[1] === "intl") ? 0 : 1);' '${{ matrix.intl }}'
+          php vendor/bin/phpunit -c phpunit.xml --filter EmojiDataOptOutTest
+
   phpstan:
     runs-on: ubuntu-latest
     strategy:
