@@ -92,6 +92,33 @@ jobs:
           path: |
             build/logs
 
+  readme:
+    # README.md is generated (see AGENTS.md); this fails when the generator's
+    # dependencies can't be installed or the README is out of date.
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240 # 2.37.2
+        with:
+          php-version: 8.4
+          coverage: none
+          tools: composer
+
+      - name: Install the README generator
+        run: |
+          # the generator only needs this project's autoloader, not its dependencies
+          composer dump-autoload
+          composer install --prefer-dist --no-interaction --working-dir=build
+
+      - name: Check that README.md is up to date
+        run: |
+          php build/generate_docs.php
+          git diff --exit-code README.md || (echo "README.md is outdated: run php build/generate_docs.php" >&2; exit 1)
+
   phpstan:
     runs-on: ubuntu-latest
     strategy:
