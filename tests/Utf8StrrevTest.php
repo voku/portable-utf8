@@ -36,8 +36,8 @@ final class Utf8StrrevTest extends \PHPUnit\Framework\TestCase
 
     public function testEmojiSequencesStayIntact()
     {
-        if (!\extension_loaded('intl')) {
-            static::markTestSkipped('grapheme clusters need intl');
+        if (!\extension_loaded('intl') || !\defined('INTL_ICU_VERSION') || \version_compare(\INTL_ICU_VERSION, '62', '<')) {
+            static::markTestSkipped('grapheme clusters keep emoji sequences only with intl and ICU >= 62');
         }
 
         // ZWJ sequences with skin tone: the emoji map only covers a part of them,
