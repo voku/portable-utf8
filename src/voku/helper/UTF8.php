@@ -1317,6 +1317,8 @@ final class UTF8
      *                                               between "emoji_encode" and "emoji_decode".</p>
      *
      *
+     * @throws \RuntimeException if "voku/portable-utf8-emoji-data" is not installed
+     *
      * @return string
      */
     public static function emoji_decode(
@@ -1359,6 +1361,8 @@ final class UTF8
      *                                               when <b>TRUE</b>, we use a reversible string mapping
      *                                               between "emoji_encode" and "emoji_decode"</p>
      *
+     *
+     * @throws \RuntimeException if "voku/portable-utf8-emoji-data" is not installed
      *
      * @return string
      */
@@ -3803,9 +3807,14 @@ final class UTF8
         // init
         $matches = [];
 
-        $str = self::emoji_encode($str); // hack for emoji support :/
+        if (self::hasEmojiData()) {
+            $str = self::emoji_encode($str); // hack for emoji support :/
 
-        \preg_match("/<\\/?\\w+(?:(?:\\s+\\w+(?:\\s*=\\s*(?:\".*?\"|'.*?'|[^'\">\\s]+))?)*\\s*|\\s*)\\/?>/u", $str, $matches);
+            \preg_match("/<\\/?\\w+(?:(?:\\s+\\w+(?:\\s*=\\s*(?:\".*?\"|'.*?'|[^'\">\\s]+))?)*\\s*|\\s*)\\/?>/u", $str, $matches);
+        } else {
+            // without "voku/portable-utf8-emoji-data": also accept emoji (blocks, ZWJ, VS16, tags) in names
+            \preg_match("/<\\/?[\\w\\x{2000}-\\x{2BFF}\\x{3030}\\x{303D}\\x{3297}\\x{3299}\\x{FE0F}\\x{1F000}-\\x{1FAFF}\\x{E0020}-\\x{E007F}]+(?:(?:\\s+[\\w\\x{2000}-\\x{2BFF}\\x{3030}\\x{303D}\\x{3297}\\x{3299}\\x{FE0F}\\x{1F000}-\\x{1FAFF}\\x{E0020}-\\x{E007F}]+(?:\\s*=\\s*(?:\".*?\"|'.*?'|[^'\">\\s]+))?)*\\s*|\\s*)\\/?>/u", $str, $matches);
+        }
 
         return $matches !== [];
     }
@@ -10519,7 +10528,11 @@ final class UTF8
         // init
         $reversed = '';
 
-        $str = self::emoji_encode($str, true);
+        // keep multi-code-point emoji together (needs "voku/portable-utf8-emoji-data")
+        $hasEmojiData = self::hasEmojiData();
+        if ($hasEmojiData) {
+            $str = self::emoji_encode($str, true);
+        }
 
         if ($encoding === 'UTF-8') {
             if (self::$SUPPORT['intl'] === true) {
@@ -10552,7 +10565,11 @@ final class UTF8
             }
         }
 
-        return self::emoji_decode($reversed, true);
+        if ($hasEmojiData) {
+            return self::emoji_decode($reversed, true);
+        }
+
+        return $reversed;
     }
 
     /**
@@ -13643,8 +13660,12 @@ final class UTF8
     {
         if (self::$EMOJI_KEYS_CACHE === null) {
             if (self::$EMOJI === null) {
-                // already sorted by build/generate_data.php (longest name first)
-                self::$EMOJI = self::getData('emoji');
+                if (!self::hasEmojiData()) {
+                    throw new \RuntimeException('UTF8::emoji_encode() and UTF8::emoji_decode() need the package "voku/portable-utf8-emoji-data".');
+                }
+
+                // already sorted longest name first
+                self::$EMOJI = \Voku\PortableUtf8EmojiData\EmojiMap::load();
             }
 
             self::$EMOJI_KEYS_CACHE = \array_keys(self::$EMOJI);
@@ -13654,6 +13675,21 @@ final class UTF8
         }
 
         return null;
+    }
+
+    /**
+     * Whether "voku/portable-utf8-emoji-data" is installed. Applications can
+     * leave it out via "replace" in their root composer.json; resolved once.
+     */
+    private static function hasEmojiData(): bool
+    {
+        static $HAS_EMOJI_DATA = null;
+
+        if ($HAS_EMOJI_DATA === null) {
+            $HAS_EMOJI_DATA = \class_exists(\Voku\PortableUtf8EmojiData\EmojiMap::class);
+        }
+
+        return $HAS_EMOJI_DATA;
     }
 
     /**
