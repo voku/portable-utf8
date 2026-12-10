@@ -3824,7 +3824,7 @@ final class UTF8
             // matches it as a separator, and the overlap makes the regex backtrack catastrophically
             $name = '[\\w\\x{200B}-\\x{2027}\\x{202A}-\\x{202E}\\x{2030}-\\x{205E}\\x{2060}-\\x{2BFF}\\x{3030}\\x{303D}\\x{3297}\\x{3299}\\x{FE0F}\\x{1F000}-\\x{1FAFF}\\x{E0020}-\\x{E007F}]+';
 
-            \preg_match("/<\\/?" . $name . "(?:(?:\\s+" . $name . "(?:\\s*=\\s*(?:\".*?\"|'.*?'|[^'\">\\s]+))?)*\\s*|\\s*)\\/?>/u", $str, $matches);
+            \preg_match('/<\\/?' . $name . '(?:(?:\\s+' . $name . "(?:\\s*=\\s*(?:\".*?\"|'.*?'|[^'\">\\s]+))?)*\\s*|\\s*)\\/?>/u", $str, $matches);
         }
 
         return $matches !== [];
