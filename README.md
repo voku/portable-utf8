@@ -160,273 +160,273 @@ The API from the "UTF8"-Class is written as small static methods that will match
 
 ## Class methods
 
-<p id="voku-php-readme-class-methods"></p><table><tr><td><a href="#accessstring-str-int-pos-string-encoding-string">access</a>
-</td><td><a href="#add_bom_to_stringstring-str-non-empty-string">add_bom_to_string</a>
-</td><td><a href="#array_change_key_casearray-array-int-case-string-encoding-string">array_change_key_case</a>
-</td><td><a href="#betweenstring-str-string-start-string-end-int-offset-string-encoding-string">between</a>
-</td></tr><tr><td><a href="#binary_to_strstring-bin-string">binary_to_str</a>
-</td><td><a href="#bom-non-empty-string">bom</a>
-</td><td><a href="#callbackcallablestring-string-callback-string-str-string">callback</a>
-</td><td><a href="#char_atstring-str-int-index-string-encoding-string">char_at</a>
-</td></tr><tr><td><a href="#charsstring-str-string">chars</a>
-</td><td><a href="#checkforsupport-truenull">checkForSupport</a>
-</td><td><a href="#chrint-code_point-string-encoding-stringnull">chr</a>
-</td><td><a href="#chr_mapcallablestring-string-callback-string-str-string">chr_map</a>
-</td></tr><tr><td><a href="#chr_size_liststring-str-int">chr_size_list</a>
-</td><td><a href="#chr_to_decimalstring-char-int">chr_to_decimal</a>
-</td><td><a href="#chr_to_hexintstring-char-string-prefix-string">chr_to_hex</a>
-</td><td><a href="#chunk_splitstring-str-int-chunk_length-string-end-string">chunk_split</a>
-</td></tr><tr><td><a href="#cleanstring-str-bool-remove_bom-bool-normalize_whitespace-bool-normalize_msword-bool-keep_non_breaking_space-bool-replace_diamond_question_mark-bool-remove_invisible_characters-bool-remove_invisible_characters_url_encoded-string">clean</a>
-</td><td><a href="#cleanupstring-str-string">cleanup</a>
-</td><td><a href="#codepointsstringstring-arg-bool-use_u_style-intstring">codepoints</a>
-</td><td><a href="#collapse_whitespacestring-str-string">collapse_whitespace</a>
-</td></tr><tr><td><a href="#count_charsstring-str-bool-clean_utf8-bool-try_to_use_mb_functions-int">count_chars</a>
-</td><td><a href="#css_identifierstring-str-string-filter-bool-strip_tags-bool-strtolower-string">css_identifier</a>
-</td><td><a href="#css_stripe_media_queriesstring-str-string">css_stripe_media_queries</a>
-</td><td><a href="#ctype_loaded-bool">ctype_loaded</a>
-</td></tr><tr><td><a href="#decimal_to_chrintstring-int-string">decimal_to_chr</a>
-</td><td><a href="#decode_mimeheaderstring-str-string-encoding-falsestring">decode_mimeheader</a>
-</td><td><a href="#emoji_decodestring-str-bool-use_reversible_string_mappings-string">emoji_decode</a>
-</td><td><a href="#emoji_encodestring-str-bool-use_reversible_string_mappings-string">emoji_encode</a>
-</td></tr><tr><td><a href="#emoji_from_country_codestring-country_code_iso_3166_1-string">emoji_from_country_code</a>
-</td><td><a href="#encodestring-to_encoding-string-str-bool-auto_detect_the_from_encoding-string-from_encoding-string">encode</a>
-</td><td><a href="#encode_mimeheaderstring-str-string-from_charset-string-to_charset-string-transfer_encoding-string-linefeed-int-indent-falsestring">encode_mimeheader</a>
-</td><td><a href="#extract_textstring-str-string-search-intnull-length-string-replacer_for_skipped_text-string-encoding-string">extract_text</a>
-</td></tr><tr><td><a href="#file_get_contentsstring-filename-bool-use_include_path-resourcenull-context-intnull-offset-intnull-max_length-int-timeout-bool-convert_to_utf8-string-from_encoding-falsestring">file_get_contents</a>
-</td><td><a href="#file_has_bomstring-file_path-bool">file_has_bom</a>
-</td><td><a href="#filterarrayobjectstring-var-int-normalization_form-string-leading_combining-mixed">filter</a>
-</td><td><a href="#filter_inputint-type-string-variable_name-int-filter-intintnull-options-mixed">filter_input</a>
-</td></tr><tr><td><a href="#filter_input_arrayint-type-arraynull-definition-bool-add_empty-arraystringmixedfalsenull">filter_input_array</a>
-</td><td><a href="#filter_varfloatintstringnull-variable-int-filter-intint-options-mixed">filter_var</a>
-</td><td><a href="#filter_var_arrayarray-data-arrayint-definition-bool-add_empty-arraystringmixedfalsenull">filter_var_array</a>
-</td><td><a href="#finfo_loaded-bool">finfo_loaded</a>
-</td></tr><tr><td><a href="#first_charstring-str-int-n-string-encoding-string">first_char</a>
-</td><td><a href="#fits_insidestring-str-int-box_size-bool">fits_inside</a>
-</td><td><a href="#fix_simple_utf8string-str-string">fix_simple_utf8</a>
-</td><td><a href="#fix_utf8mixed-str-mixed">fix_utf8</a>
-</td></tr><tr><td><a href="#getchardirectionstring-char-string">getCharDirection</a>
-</td><td><a href="#getsupportinfostringnull-key-mixed">getSupportInfo</a>
-</td><td><a href="#geturlparamfromarraystring-param-array-data-mixed">getUrlParamFromArray</a>
-</td><td><a href="#get_file_typestring-str-arrayext-nullstring-mime-nullstring-type-nullstring-fallback-arrayext-nullstring-mime-nullstring-type-nullstring">get_file_type</a>
-</td></tr><tr><td><a href="#get_random_stringint-length-string-possible_chars-string-encoding-string">get_random_string</a>
-</td><td><a href="#get_unique_stringintstring-extra_entropy-bool-use_md5-non-empty-string">get_unique_string</a>
-</td><td><a href="#has_lowercasestring-str-bool">has_lowercase</a>
-</td><td><a href="#has_uppercasestring-str-bool">has_uppercase</a>
-</td></tr><tr><td><a href="#has_whitespacestring-str-bool">has_whitespace</a>
-</td><td><a href="#hex_to_chrstring-hexdec-string">hex_to_chr</a>
-</td><td><a href="#hex_to_intstring-hexdec-falseint">hex_to_int</a>
-</td><td><a href="#html_encodestring-str-bool-keep_ascii_chars-string-encoding-string">html_encode</a>
-</td></tr><tr><td><a href="#html_entity_decodestring-str-intnull-flags-string-encoding-string">html_entity_decode</a>
-</td><td><a href="#html_escapestring-str-string-encoding-string">html_escape</a>
-</td><td><a href="#html_stripe_empty_tagsstring-str-string">html_stripe_empty_tags</a>
-</td><td><a href="#htmlentitiesstring-str-int-flags-string-encoding-bool-double_encode-string">htmlentities</a>
-</td></tr><tr><td><a href="#htmlspecialcharsstring-str-int-flags-string-encoding-bool-double_encode-string">htmlspecialchars</a>
-</td><td><a href="#iconv_loaded-bool">iconv_loaded</a>
-</td><td><a href="#int_to_hexint-int-string-prefix-string">int_to_hex</a>
-</td><td><a href="#intlchar_loaded-bool">intlChar_loaded</a>
-</td></tr><tr><td><a href="#intl_loaded-bool">intl_loaded</a>
-</td><td><a href="#is_alphastring-str-bool">is_alpha</a>
-</td><td><a href="#is_alphanumericstring-str-bool">is_alphanumeric</a>
-</td><td><a href="#is_asciistring-str-bool">is_ascii</a>
-</td></tr><tr><td><a href="#is_base64stringnull-str-bool-empty_string_is_valid-bool">is_base64</a>
-</td><td><a href="#is_binaryintstring-input-bool-strict-bool">is_binary</a>
-</td><td><a href="#is_binary_filestring-file-bool">is_binary_file</a>
-</td><td><a href="#is_blankstring-str-bool">is_blank</a>
-</td></tr><tr><td><a href="#is_bomstring-str-bool">is_bom</a>
-</td><td><a href="#is_emptyarrayfloatintstring-str-bool">is_empty</a>
-</td><td><a href="#is_hexadecimalstring-str-bool">is_hexadecimal</a>
-</td><td><a href="#is_htmlstring-str-bool">is_html</a>
-</td></tr><tr><td><a href="#is_jsonstring-str-bool-only_array_or_object_results_are_valid-bool">is_json</a>
-</td><td><a href="#is_lowercasestring-str-bool">is_lowercase</a>
-</td><td><a href="#is_printablestring-str-bool-ignore_control_characters-bool">is_printable</a>
-</td><td><a href="#is_punctuationstring-str-bool">is_punctuation</a>
-</td></tr><tr><td><a href="#is_serializedstring-str-bool">is_serialized</a>
-</td><td><a href="#is_uppercasestring-str-bool">is_uppercase</a>
-</td><td><a href="#is_urlstring-url-bool-disallow_localhost-bool">is_url</a>
-</td><td><a href="#is_utf8intstringstringnull-str-bool-strict-bool">is_utf8</a>
-</td></tr><tr><td><a href="#is_utf16string-str-bool-check_if_string_is_binary-falseint">is_utf16</a>
-</td><td><a href="#is_utf32string-str-bool-check_if_string_is_binary-falseint">is_utf32</a>
-</td><td><a href="#json_decodestring-json-bool-assoc-int-depth-int-options-mixed">json_decode</a>
-</td><td><a href="#json_encodemixed-value-int-options-int-depth-falsestring">json_encode</a>
-</td></tr><tr><td><a href="#json_loaded-bool">json_loaded</a>
-</td><td><a href="#lcfirststring-str-string-encoding-bool-clean_utf8-stringnull-lang-bool-try_to_keep_the_string_length-string">lcfirst</a>
-</td><td><a href="#lcwordsstring-str-string-exceptions-string-char_list-string-encoding-bool-clean_utf8-stringnull-lang-bool-try_to_keep_the_string_length-string">lcwords</a>
-</td><td><a href="#levenshteinstring-str1-string-str2-int-insertioncost-int-replacementcost-int-deletioncost-int">levenshtein</a>
-</td></tr><tr><td><a href="#ltrimstring-str-stringnull-chars-string">ltrim</a>
-</td><td><a href="#maxstringstring-arg-stringnull">max</a>
-</td><td><a href="#max_chr_widthstring-str-int">max_chr_width</a>
-</td><td><a href="#mbstring_loaded-bool">mbstring_loaded</a>
-</td></tr><tr><td><a href="#minstringstring-arg-stringnull">min</a>
-</td><td><a href="#normalize_encodingmixed-encoding-mixed-fallback-mixedstring">normalize_encoding</a>
-</td><td><a href="#normalize_line_endingstring-str-stringstring-replacer-string">normalize_line_ending</a>
-</td><td><a href="#normalize_mswordstring-str-string">normalize_msword</a>
-</td></tr><tr><td><a href="#normalize_whitespacestring-str-bool-keep_non_breaking_space-bool-keep_bidi_unicode_controls-bool-normalize_control_characters-string">normalize_whitespace</a>
-</td><td><a href="#ordstring-chr-string-encoding-int">ord</a>
-</td><td><a href="#parse_strstring-str-array-result-bool-clean_utf8-bool">parse_str</a>
-</td><td><a href="#pcre_utf8_support-bool">pcre_utf8_support</a>
-</td></tr><tr><td><a href="#rangeintstring-var1-intstring-var2-bool-use_ctype-string-encoding-floatint-step-liststring">range</a>
-</td><td><a href="#rawurldecodestring-str-bool-multi_decode-string">rawurldecode</a>
-</td><td><a href="#regex_replacestring-str-string-pattern-string-replacement-string-options-string-delimiter-string">regex_replace</a>
-</td><td><a href="#remove_bomstring-str-string">remove_bom</a>
-</td></tr><tr><td><a href="#remove_duplicatesstring-str-stringstring-what-string">remove_duplicates</a>
-</td><td><a href="#remove_htmlstring-str-string-allowable_tags-string">remove_html</a>
-</td><td><a href="#remove_html_breaksstring-str-string-replacement-string">remove_html_breaks</a>
-</td><td><a href="#remove_ileftstring-str-string-substring-string-encoding-string">remove_ileft</a>
-</td></tr><tr><td><a href="#remove_invisible_charactersstring-str-bool-url_encoded-string-replacement-bool-keep_basic_control_characters-string">remove_invisible_characters</a>
-</td><td><a href="#remove_irightstring-str-string-substring-string-encoding-string">remove_iright</a>
-</td><td><a href="#remove_leftstring-str-string-substring-string-encoding-string">remove_left</a>
-</td><td><a href="#remove_rightstring-str-string-substring-string-encoding-string">remove_right</a>
-</td></tr><tr><td><a href="#replacestring-str-string-search-string-replacement-bool-case_sensitive-string">replace</a>
-</td><td><a href="#replace_allstring-str-string-search-stringstring-replacement-bool-case_sensitive-string">replace_all</a>
-</td><td><a href="#replace_diamond_question_markstring-str-string-replacement_char-bool-process_invalid_utf8_chars-string">replace_diamond_question_mark</a>
-</td><td><a href="#rtrimstring-str-stringnull-chars-string">rtrim</a>
-</td></tr><tr><td><a href="#showsupportbool-useecho-string">showSupport</a>
-</td><td><a href="#single_chr_html_encodestring-char-bool-keep_ascii_chars-string-encoding-string">single_chr_html_encode</a>
-</td><td><a href="#spaces_to_tabsstring-str-int-tab_length-string">spaces_to_tabs</a>
-</td><td><a href="#str_camelizestring-str-string-encoding-bool-clean_utf8-stringnull-lang-bool-try_to_keep_the_string_length-string">str_camelize</a>
-</td></tr><tr><td><a href="#str_capitalize_namestring-str-string">str_capitalize_name</a>
-</td><td><a href="#str_containsstring-haystack-string-needle-bool-case_sensitive-bool">str_contains</a>
-</td><td><a href="#str_contains_allstring-haystack-scalar-needles-bool-case_sensitive-bool">str_contains_all</a>
-</td><td><a href="#str_contains_anystring-haystack-scalar-needles-bool-case_sensitive-bool">str_contains_any</a>
-</td></tr><tr><td><a href="#str_dasherizestring-str-string-encoding-string">str_dasherize</a>
-</td><td><a href="#str_delimitstring-str-string-delimiter-string-encoding-bool-clean_utf8-stringnull-lang-bool-try_to_keep_the_string_length-string">str_delimit</a>
-</td><td><a href="#str_detect_encodingstring-str-falsestring">str_detect_encoding</a>
-</td><td><a href="#str_ends_withstring-haystack-string-needle-bool">str_ends_with</a>
-</td></tr><tr><td><a href="#str_ends_with_anystring-str-string-substrings-bool">str_ends_with_any</a>
-</td><td><a href="#str_ensure_leftstring-str-string-substring">str_ensure_left</a>
-</td><td><a href="#str_ensure_rightstring-str-string-substring-string">str_ensure_right</a>
-</td><td><a href="#str_humanizestring-str-string">str_humanize</a>
-</td></tr><tr><td><a href="#str_iends_withstring-haystack-string-needle-bool">str_iends_with</a>
-</td><td><a href="#str_iends_with_anystring-str-string-substrings-bool">str_iends_with_any</a>
-</td><td><a href="#str_insertstring-str-string-substring-int-index-string-encoding-string">str_insert</a>
-</td><td><a href="#str_ireplacestringstring-search-stringstring-replacement-stringstring-subject-int-count-stringstring">str_ireplace</a>
-</td></tr><tr><td><a href="#str_ireplace_beginningstring-str-string-search-string-replacement-string">str_ireplace_beginning</a>
-</td><td><a href="#str_ireplace_endingstring-str-string-search-string-replacement-string">str_ireplace_ending</a>
-</td><td><a href="#str_istarts_withstring-haystack-string-needle-bool">str_istarts_with</a>
-</td><td><a href="#str_istarts_with_anystring-str-scalar-substrings-bool">str_istarts_with_any</a>
-</td></tr><tr><td><a href="#str_isubstr_after_first_separatorstring-str-string-separator-string-encoding-string">str_isubstr_after_first_separator</a>
-</td><td><a href="#str_isubstr_after_last_separatorstring-str-string-separator-string-encoding-string">str_isubstr_after_last_separator</a>
-</td><td><a href="#str_isubstr_before_first_separatorstring-str-string-separator-string-encoding-string">str_isubstr_before_first_separator</a>
-</td><td><a href="#str_isubstr_before_last_separatorstring-str-string-separator-string-encoding-string">str_isubstr_before_last_separator</a>
-</td></tr><tr><td><a href="#str_isubstr_firststring-str-string-needle-bool-before_needle-string-encoding-string">str_isubstr_first</a>
-</td><td><a href="#str_isubstr_laststring-str-string-needle-bool-before_needle-string-encoding-string">str_isubstr_last</a>
-</td><td><a href="#str_last_charstring-str-int-n-string-encoding-string">str_last_char</a>
-</td><td><a href="#str_limitstring-str-int-length-string-str_add_on-string-encoding-string">str_limit</a>
-</td></tr><tr><td><a href="#str_limit_after_wordstring-str-int-length-string-str_add_on-string-encoding-string">str_limit_after_word</a>
-</td><td><a href="#str_limit_in_bytestring-str-int-length-string-str_add_on-string-encoding-string">str_limit_in_byte</a>
-</td><td><a href="#str_longest_common_prefixstring-str1-string-str2-string-encoding-string">str_longest_common_prefix</a>
-</td><td><a href="#str_longest_common_substringstring-str1-string-str2-string-encoding-string">str_longest_common_substring</a>
-</td></tr><tr><td><a href="#str_longest_common_suffixstring-str1-string-str2-string-encoding-string">str_longest_common_suffix</a>
-</td><td><a href="#str_matches_patternstring-str-string-pattern-bool">str_matches_pattern</a>
-</td><td><a href="#str_obfuscatestring-str-float-percent-string-obfuscatechar-string-keepchars-string">str_obfuscate</a>
-</td><td><a href="#str_offset_existsstring-str-int-offset-string-encoding-bool">str_offset_exists</a>
-</td></tr><tr><td><a href="#str_offset_getstring-str-int-index-string-encoding-string">str_offset_get</a>
-</td><td><a href="#str_padstring-str-int-pad_length-string-pad_string-intstring-pad_type-string-encoding-string">str_pad</a>
-</td><td><a href="#str_pad_bothstring-str-int-length-string-pad_str-string-encoding-string">str_pad_both</a>
-</td><td><a href="#str_pad_leftstring-str-int-length-string-pad_str-string-encoding-string">str_pad_left</a>
-</td></tr><tr><td><a href="#str_pad_rightstring-str-int-length-string-pad_str-string-encoding-string">str_pad_right</a>
-</td><td><a href="#str_repeatstring-str-int-multiplier-string">str_repeat</a>
-</td><td><a href="#str_replace_beginningstring-str-string-search-string-replacement-string">str_replace_beginning</a>
-</td><td><a href="#str_replace_endingstring-str-string-search-string-replacement-string">str_replace_ending</a>
-</td></tr><tr><td><a href="#str_replace_firststring-search-string-replace-string-subject-string">str_replace_first</a>
-</td><td><a href="#str_replace_laststring-search-string-replace-string-subject-string">str_replace_last</a>
-</td><td><a href="#str_shufflestring-str-string-encoding-string">str_shuffle</a>
-</td><td><a href="#str_slicestring-str-int-start-intnull-end-string-encoding-falsestring">str_slice</a>
-</td></tr><tr><td><a href="#str_snakeizestring-str-string-encoding-string">str_snakeize</a>
-</td><td><a href="#str_sortstring-str-bool-unique-bool-desc-string">str_sort</a>
-</td><td><a href="#str_splitintstring-str-int-length-bool-clean_utf8-bool-try_to_use_mb_functions-liststring">str_split</a>
-</td><td><a href="#str_split_arrayintstring-input-int-length-bool-clean_utf8-bool-try_to_use_mb_functions-listliststring">str_split_array</a>
-</td></tr><tr><td><a href="#str_split_patternstring-str-string-pattern-int-limit-string">str_split_pattern</a>
-</td><td><a href="#str_starts_withstring-haystack-string-needle-bool">str_starts_with</a>
-</td><td><a href="#str_starts_with_anystring-str-scalar-substrings-bool">str_starts_with_any</a>
-</td><td><a href="#str_substr_after_first_separatorstring-str-string-separator-string-encoding-string">str_substr_after_first_separator</a>
-</td></tr><tr><td><a href="#str_substr_after_last_separatorstring-str-string-separator-string-encoding-string">str_substr_after_last_separator</a>
-</td><td><a href="#str_substr_before_first_separatorstring-str-string-separator-string-encoding-string">str_substr_before_first_separator</a>
-</td><td><a href="#str_substr_before_last_separatorstring-str-string-separator-string-encoding-string">str_substr_before_last_separator</a>
-</td><td><a href="#str_substr_firststring-str-string-needle-bool-before_needle-string-encoding-string">str_substr_first</a>
-</td></tr><tr><td><a href="#str_substr_laststring-str-string-needle-bool-before_needle-string-encoding-string">str_substr_last</a>
-</td><td><a href="#str_surroundstring-str-string-substring-string">str_surround</a>
-</td><td><a href="#str_titleizestring-str-stringnull-ignore-string-encoding-bool-clean_utf8-stringnull-lang-bool-try_to_keep_the_string_length-bool-use_trim_first-stringnull-word_define_chars-string">str_titleize</a>
-</td><td><a href="#str_titleize_for_humansstring-str-string-ignore-string-encoding-string">str_titleize_for_humans</a>
-</td></tr><tr><td><a href="#str_to_binarystring-str-falsestring">str_to_binary</a>
-</td><td><a href="#str_to_linesstring-str-bool-remove_empty_values-intnull-remove_short_values-string">str_to_lines</a>
-</td><td><a href="#str_to_wordsstring-str-string-char_list-bool-remove_empty_values-intnull-remove_short_values-liststring">str_to_words</a>
-</td><td><a href="#str_truncatestring-str-int-length-string-substring-string-encoding-string">str_truncate</a>
-</td></tr><tr><td><a href="#str_truncate_safestring-str-int-length-string-substring-string-encoding-bool-ignore_do_not_split_words_for_one_word-string">str_truncate_safe</a>
-</td><td><a href="#str_underscoredstring-str-string">str_underscored</a>
-</td><td><a href="#str_upper_camelizestring-str-string-encoding-bool-clean_utf8-stringnull-lang-bool-try_to_keep_the_string_length-string">str_upper_camelize</a>
-</td><td><a href="#str_word_countstring-str-int-format-string-char_list-intstring">str_word_count</a>
-</td></tr><tr><td><a href="#strcasecmpstring-str1-string-str2-string-encoding-int">strcasecmp</a>
-</td><td><a href="#strcmpstring-str1-string-str2-int">strcmp</a>
-</td><td><a href="#strcspnstring-str-string-char_list-int-offset-intnull-length-string-encoding-int">strcspn</a>
-</td><td><a href="#stringintintstringstring-intorhex-string">string</a>
-</td></tr><tr><td><a href="#string_has_bomstring-str-bool">string_has_bom</a>
-</td><td><a href="#strip_tagsstring-str-stringnull-allowable_tags-bool-clean_utf8-string">strip_tags</a>
-</td><td><a href="#strip_whitespacestring-str-string">strip_whitespace</a>
-</td><td><a href="#striposstring-haystack-string-needle-int-offset-string-encoding-bool-clean_utf8-falseint">stripos</a>
-</td></tr><tr><td><a href="#stripos_in_bytestring-haystack-string-needle-int-offset-falseint">stripos_in_byte</a>
-</td><td><a href="#stristrstring-haystack-string-needle-bool-before_needle-string-encoding-bool-clean_utf8-falsestring">stristr</a>
-</td><td><a href="#strlenstring-str-string-encoding-bool-clean_utf8-falseint">strlen</a>
-</td><td><a href="#strlen_in_bytestring-str-int">strlen_in_byte</a>
-</td></tr><tr><td><a href="#strnatcasecmpstring-str1-string-str2-string-encoding-int">strnatcasecmp</a>
-</td><td><a href="#strnatcmpstring-str1-string-str2-int">strnatcmp</a>
-</td><td><a href="#strncasecmpstring-str1-string-str2-int-len-string-encoding-int">strncasecmp</a>
-</td><td><a href="#strncmpstring-str1-string-str2-int-len-string-encoding-int">strncmp</a>
-</td></tr><tr><td><a href="#strpbrkstring-haystack-string-char_list-falsestring">strpbrk</a>
-</td><td><a href="#strposstring-haystack-intstring-needle-int-offset-string-encoding-bool-clean_utf8-falseint">strpos</a>
-</td><td><a href="#strpos_in_bytestring-haystack-string-needle-int-offset-falseint">strpos_in_byte</a>
-</td><td><a href="#strrchrstring-haystack-string-needle-bool-before_needle-string-encoding-bool-clean_utf8-falsestring">strrchr</a>
-</td></tr><tr><td><a href="#strrevstring-str-string-encoding-string">strrev</a>
-</td><td><a href="#strrichrstring-haystack-string-needle-bool-before_needle-string-encoding-bool-clean_utf8-falsestring">strrichr</a>
-</td><td><a href="#strriposstring-haystack-intstring-needle-int-offset-string-encoding-bool-clean_utf8-falseint">strripos</a>
-</td><td><a href="#strripos_in_bytestring-haystack-string-needle-int-offset-falseint">strripos_in_byte</a>
-</td></tr><tr><td><a href="#strrposstring-haystack-intstring-needle-int-offset-string-encoding-bool-clean_utf8-falseint">strrpos</a>
-</td><td><a href="#strrpos_in_bytestring-haystack-string-needle-int-offset-falseint">strrpos_in_byte</a>
-</td><td><a href="#strspnstring-str-string-mask-int-offset-intnull-length-string-encoding-int">strspn</a>
-</td><td><a href="#strstrstring-haystack-string-needle-bool-before_needle-string-encoding-bool-clean_utf8-falsestring">strstr</a>
-</td></tr><tr><td><a href="#strstr_in_bytestring-haystack-string-needle-bool-before_needle-falsestring">strstr_in_byte</a>
-</td><td><a href="#strtocasefoldstring-str-bool-full-bool-clean_utf8-string-encoding-stringnull-lang-bool-lower-string">strtocasefold</a>
-</td><td><a href="#strtolowerstring-str-string-encoding-bool-clean_utf8-stringnull-lang-bool-try_to_keep_the_string_length-string">strtolower</a>
-</td><td><a href="#strtoupperstring-str-string-encoding-bool-clean_utf8-stringnull-lang-bool-try_to_keep_the_string_length-string">strtoupper</a>
-</td></tr><tr><td><a href="#strtrstring-str-stringstring-from-stringstring-to-string">strtr</a>
-</td><td><a href="#strwidthstring-str-string-encoding-bool-clean_utf8-int">strwidth</a>
-</td><td><a href="#substrstring-str-int-offset-intnull-length-string-encoding-bool-clean_utf8-falsestring">substr</a>
-</td><td><a href="#substr_comparestring-str1-string-str2-int-offset-intnull-length-bool-case_insensitivity-string-encoding-int">substr_compare</a>
-</td></tr><tr><td><a href="#substr_countstring-haystack-string-needle-int-offset-intnull-length-string-encoding-bool-clean_utf8-falseint">substr_count</a>
-</td><td><a href="#substr_count_in_bytestring-haystack-string-needle-int-offset-intnull-length-falseint">substr_count_in_byte</a>
-</td><td><a href="#substr_count_simplestring-str-string-substring-bool-case_sensitive-string-encoding-int">substr_count_simple</a>
-</td><td><a href="#substr_ileftstring-haystack-string-needle-string">substr_ileft</a>
-</td></tr><tr><td><a href="#substr_in_bytestring-str-int-offset-intnull-length-string">substr_in_byte</a>
-</td><td><a href="#substr_irightstring-haystack-string-needle-string">substr_iright</a>
-</td><td><a href="#substr_leftstring-haystack-string-needle-string">substr_left</a>
-</td><td><a href="#substr_replacestringstring-str-stringstring-replacement-intint-offset-intintnull-length-string-encoding-stringstring">substr_replace</a>
-</td></tr><tr><td><a href="#substr_rightstring-haystack-string-needle-string-encoding-string">substr_right</a>
-</td><td><a href="#swapcasestring-str-string-encoding-bool-clean_utf8-string">swapCase</a>
-</td><td><a href="#symfony_polyfill_used-bool">symfony_polyfill_used</a>
-</td><td><a href="#tabs_to_spacesstring-str-int-tab_length-string">tabs_to_spaces</a>
-</td></tr><tr><td><a href="#titlecasestring-str-string-encoding-bool-clean_utf8-stringnull-lang-bool-try_to_keep_the_string_length-string">titlecase</a>
-</td><td><a href="#to_asciistring-str-string-unknown-bool-strict-string">to_ascii</a>
-</td><td><a href="#to_booleanboolfloatintstring-str-bool">to_boolean</a>
-</td><td><a href="#to_filenamestring-str-bool-use_transliterate-string-fallback_char-string">to_filename</a>
-</td></tr><tr><td><a href="#to_intstring-str-intnull">to_int</a>
-</td><td><a href="#to_iso8859stringstring-str-stringstring">to_iso8859</a>
-</td><td><a href="#to_stringfloatintobjectstringnull-input-stringnull">to_string</a>
-</td><td><a href="#to_utf8stringstring-str-bool-decode_html_entity_to_utf8-stringstring">to_utf8</a>
-</td></tr><tr><td><a href="#to_utf8_stringstring-str-bool-decode_html_entity_to_utf8-string">to_utf8_string</a>
-</td><td><a href="#trimstring-str-stringnull-chars-string">trim</a>
-</td><td><a href="#ucfirststring-str-string-encoding-bool-clean_utf8-stringnull-lang-bool-try_to_keep_the_string_length-string">ucfirst</a>
-</td><td><a href="#ucwordsstring-str-string-exceptions-string-char_list-string-encoding-bool-clean_utf8-string">ucwords</a>
-</td></tr><tr><td><a href="#urldecodestring-str-bool-multi_decode-string">urldecode</a>
-</td><td><a href="#utf8_decodestring-str-bool-keep_utf8_chars-string">utf8_decode</a>
-</td><td><a href="#utf8_encodestring-str-string">utf8_encode</a>
-</td><td><a href="#whitespace_table-string">whitespace_table</a>
-</td></tr><tr><td><a href="#words_limitstring-str-int-limit-string-str_add_on-string">words_limit</a>
-</td><td><a href="#wordwrapstring-str-int-width-string-break-bool-cut-string">wordwrap</a>
-</td><td><a href="#wordwrap_per_linestring-str-int-width-string-break-bool-cut-bool-add_final_break-stringnull-delimiter-string">wordwrap_per_line</a>
-</td><td><a href="#ws-string">ws</a>
+<p id="voku-php-readme-class-methods"></p><table><tr><td><a href="#static-accessstring-str-int-pos-string-encoding-string">access</a>
+</td><td><a href="#static-add_bom_to_stringstring-str-non-empty-string">add_bom_to_string</a>
+</td><td><a href="#static-array_change_key_casearraystring-mixed-array-int-case-string-encoding-string">array_change_key_case</a>
+</td><td><a href="#static-betweenstring-str-string-start-string-end-int-offset-string-encoding-string">between</a>
+</td></tr><tr><td><a href="#static-binary_to_strstring-bin-string">binary_to_str</a>
+</td><td><a href="#static-bom-non-empty-string">bom</a>
+</td><td><a href="#static-callbackcallablestring-string-callback-string-str-string">callback</a>
+</td><td><a href="#static-char_atstring-str-int1-max-index-string-encoding-string">char_at</a>
+</td></tr><tr><td><a href="#static-charsstring-str-string">chars</a>
+</td><td><a href="#static-checkforsupport-truenull">checkForSupport</a>
+</td><td><a href="#static-chrint-code_point-string-encoding-stringnull">chr</a>
+</td><td><a href="#static-chr_mapcallablestring-string-callback-string-str-string">chr_map</a>
+</td></tr><tr><td><a href="#static-chr_size_liststring-str-int">chr_size_list</a>
+</td><td><a href="#static-chr_to_decimalstring-char-int">chr_to_decimal</a>
+</td><td><a href="#static-chr_to_hexintstring-char-string-prefix-string">chr_to_hex</a>
+</td><td><a href="#static-chunk_splitstring-str-int1-max-chunk_length-string-end-string">chunk_split</a>
+</td></tr><tr><td><a href="#static-cleanstring-str-bool-remove_bom-bool-normalize_whitespace-bool-normalize_msword-bool-keep_non_breaking_space-bool-replace_diamond_question_mark-bool-remove_invisible_characters-bool-remove_invisible_characters_url_encoded-string">clean</a>
+</td><td><a href="#static-cleanupstring-str-string">cleanup</a>
+</td><td><a href="#static-codepointsstringstring-arg-bool-use_u_style-intstring">codepoints</a>
+</td><td><a href="#static-collapse_whitespacestring-str-string">collapse_whitespace</a>
+</td></tr><tr><td><a href="#static-count_charsstring-str-bool-clean_utf8-bool-try_to_use_mb_functions-int">count_chars</a>
+</td><td><a href="#static-css_identifierstring-str-string-filter-bool-strip_tags-bool-strtolower-string">css_identifier</a>
+</td><td><a href="#static-css_stripe_media_queriesstring-str-string">css_stripe_media_queries</a>
+</td><td><a href="#static-ctype_loaded-bool">ctype_loaded</a>
+</td></tr><tr><td><a href="#static-decimal_to_chrintstring-int-string">decimal_to_chr</a>
+</td><td><a href="#static-decode_mimeheaderstring-str-string-encoding-falsestring">decode_mimeheader</a>
+</td><td><a href="#static-emoji_decodestring-str-bool-use_reversible_string_mappings-string">emoji_decode</a>
+</td><td><a href="#static-emoji_encodestring-str-bool-use_reversible_string_mappings-string">emoji_encode</a>
+</td></tr><tr><td><a href="#static-emoji_from_country_codestring-country_code_iso_3166_1-string">emoji_from_country_code</a>
+</td><td><a href="#static-encodestring-to_encoding-string-str-bool-auto_detect_the_from_encoding-string-from_encoding-string">encode</a>
+</td><td><a href="#static-encode_mimeheaderstring-str-string-from_charset-string-to_charset-string-transfer_encoding-string-linefeed-int1-max-indent-falsestring">encode_mimeheader</a>
+</td><td><a href="#static-extract_textstring-str-string-search-intnull-length-string-replacer_for_skipped_text-string-encoding-string">extract_text</a>
+</td></tr><tr><td><a href="#static-file_get_contentsstring-filename-bool-use_include_path-resourcenull-context-intnull-offset-int0-maxnull-max_length-int-timeout-bool-convert_to_utf8-string-from_encoding-falsestring">file_get_contents</a>
+</td><td><a href="#static-file_has_bomstring-file_path-bool">file_has_bom</a>
+</td><td><a href="#static-filterarrayobjectstring-var-int-normalization_form-string-leading_combining-mixed">filter</a>
+</td><td><a href="#static-filter_inputint-type-string-variable_name-int-filter-intintnull-options-mixed">filter_input</a>
+</td></tr><tr><td><a href="#static-filter_input_arrayint-type-arraystring-mixednull-definition-bool-add_empty-arraystring-mixedfalsenull">filter_input_array</a>
+</td><td><a href="#static-filter_varfloatintstringnull-variable-int-filter-intint-options-mixed">filter_var</a>
+</td><td><a href="#static-filter_var_arrayarraystring-mixed-data-arraystring-mixedint-definition-bool-add_empty-arraystring-mixedfalsenull">filter_var_array</a>
+</td><td><a href="#static-finfo_loaded-bool">finfo_loaded</a>
+</td></tr><tr><td><a href="#static-first_charstring-str-int1-max-n-string-encoding-string">first_char</a>
+</td><td><a href="#static-fits_insidestring-str-int-box_size-bool">fits_inside</a>
+</td><td><a href="#static-fix_simple_utf8string-str-string">fix_simple_utf8</a>
+</td><td><a href="#static-fix_utf8mixed-str-mixed">fix_utf8</a>
+</td></tr><tr><td><a href="#static-getchardirectionstring-char-string">getCharDirection</a>
+</td><td><a href="#static-getsupportinfostringnull-key-mixed">getSupportInfo</a>
+</td><td><a href="#static-geturlparamfromarraystring-param-arrayarray-key-mixed-data-mixed">getUrlParamFromArray</a>
+</td><td><a href="#static-get_file_typestring-str-arrayext-nullstring-mime-nullstring-type-nullstring-fallback-arrayext-nullstring-mime-nullstring-type-nullstring">get_file_type</a>
+</td></tr><tr><td><a href="#static-get_random_stringint1-max-length-string-possible_chars-string-encoding-string">get_random_string</a>
+</td><td><a href="#static-get_unique_stringintstring-extra_entropy-bool-use_md5-non-empty-string">get_unique_string</a>
+</td><td><a href="#static-has_lowercasestring-str-bool">has_lowercase</a>
+</td><td><a href="#static-has_uppercasestring-str-bool">has_uppercase</a>
+</td></tr><tr><td><a href="#static-has_whitespacestring-str-bool">has_whitespace</a>
+</td><td><a href="#static-hex_to_chrstring-hexdec-string">hex_to_chr</a>
+</td><td><a href="#static-hex_to_intstring-hexdec-falseint">hex_to_int</a>
+</td><td><a href="#static-html_encodestring-str-bool-keep_ascii_chars-string-encoding-string">html_encode</a>
+</td></tr><tr><td><a href="#static-html_entity_decodestring-str-intnull-flags-string-encoding-string">html_entity_decode</a>
+</td><td><a href="#static-html_escapestring-str-string-encoding-string">html_escape</a>
+</td><td><a href="#static-html_stripe_empty_tagsstring-str-string">html_stripe_empty_tags</a>
+</td><td><a href="#static-htmlentitiesstring-str-int-flags-string-encoding-bool-double_encode-string">htmlentities</a>
+</td></tr><tr><td><a href="#static-htmlspecialcharsstring-str-int-flags-string-encoding-bool-double_encode-string">htmlspecialchars</a>
+</td><td><a href="#static-iconv_loaded-bool">iconv_loaded</a>
+</td><td><a href="#static-int_to_hexint-int-string-prefix-string">int_to_hex</a>
+</td><td><a href="#static-intlchar_loaded-bool">intlChar_loaded</a>
+</td></tr><tr><td><a href="#static-intl_loaded-bool">intl_loaded</a>
+</td><td><a href="#static-is_alphastring-str-bool">is_alpha</a>
+</td><td><a href="#static-is_alphanumericstring-str-bool">is_alphanumeric</a>
+</td><td><a href="#static-is_asciistring-str-bool">is_ascii</a>
+</td></tr><tr><td><a href="#static-is_base64stringnull-str-bool-empty_string_is_valid-bool">is_base64</a>
+</td><td><a href="#static-is_binaryintstring-input-bool-strict-bool">is_binary</a>
+</td><td><a href="#static-is_binary_filestring-file-bool">is_binary_file</a>
+</td><td><a href="#static-is_blankstring-str-bool">is_blank</a>
+</td></tr><tr><td><a href="#static-is_bomstring-str-bool">is_bom</a>
+</td><td><a href="#static-is_emptyarrayarray-key-mixedfloatintstring-str-bool">is_empty</a>
+</td><td><a href="#static-is_hexadecimalstring-str-bool">is_hexadecimal</a>
+</td><td><a href="#static-is_htmlstring-str-bool">is_html</a>
+</td></tr><tr><td><a href="#static-is_jsonstring-str-bool-only_array_or_object_results_are_valid-bool">is_json</a>
+</td><td><a href="#static-is_lowercasestring-str-bool">is_lowercase</a>
+</td><td><a href="#static-is_printablestring-str-bool-ignore_control_characters-bool">is_printable</a>
+</td><td><a href="#static-is_punctuationstring-str-bool">is_punctuation</a>
+</td></tr><tr><td><a href="#static-is_serializedstring-str-bool">is_serialized</a>
+</td><td><a href="#static-is_uppercasestring-str-bool">is_uppercase</a>
+</td><td><a href="#static-is_urlstring-url-bool-disallow_localhost-bool">is_url</a>
+</td><td><a href="#static-is_utf8intstringstringnull-str-bool-strict-bool">is_utf8</a>
+</td></tr><tr><td><a href="#static-is_utf16string-str-bool-check_if_string_is_binary-falseint">is_utf16</a>
+</td><td><a href="#static-is_utf32string-str-bool-check_if_string_is_binary-falseint">is_utf32</a>
+</td><td><a href="#static-json_decodestring-json-bool-assoc-int-depth-int-options-mixed">json_decode</a>
+</td><td><a href="#static-json_encodemixed-value-int-options-int-depth-falsestring">json_encode</a>
+</td></tr><tr><td><a href="#static-json_loaded-bool">json_loaded</a>
+</td><td><a href="#static-lcfirststring-str-string-encoding-bool-clean_utf8-stringnull-lang-bool-try_to_keep_the_string_length-string">lcfirst</a>
+</td><td><a href="#static-lcwordsstring-str-string-exceptions-string-char_list-string-encoding-bool-clean_utf8-stringnull-lang-bool-try_to_keep_the_string_length-string">lcwords</a>
+</td><td><a href="#static-levenshteinstring-str1-string-str2-int-insertioncost-int-replacementcost-int-deletioncost-int">levenshtein</a>
+</td></tr><tr><td><a href="#static-ltrimstring-str-stringnull-chars-string">ltrim</a>
+</td><td><a href="#static-maxstringstring-arg-stringnull">max</a>
+</td><td><a href="#static-max_chr_widthstring-str-int">max_chr_width</a>
+</td><td><a href="#static-mbstring_loaded-bool">mbstring_loaded</a>
+</td></tr><tr><td><a href="#static-minstringstring-arg-stringnull">min</a>
+</td><td><a href="#static-normalize_encodingmixed-encoding-mixed-fallback-mixedstring">normalize_encoding</a>
+</td><td><a href="#static-normalize_line_endingstring-str-stringstring-replacer-string">normalize_line_ending</a>
+</td><td><a href="#static-normalize_mswordstring-str-string">normalize_msword</a>
+</td></tr><tr><td><a href="#static-normalize_whitespacestring-str-bool-keep_non_breaking_space-bool-keep_bidi_unicode_controls-bool-normalize_control_characters-string">normalize_whitespace</a>
+</td><td><a href="#static-ordstring-chr-string-encoding-int">ord</a>
+</td><td><a href="#static-parse_strstring-str-arrayintstring-mixed-result-bool-clean_utf8-bool">parse_str</a>
+</td><td><a href="#static-pcre_utf8_support-bool">pcre_utf8_support</a>
+</td></tr><tr><td><a href="#static-rangeintstring-var1-intstring-var2-bool-use_ctype-string-encoding-floatint-step-liststring">range</a>
+</td><td><a href="#static-rawurldecodestring-str-bool-multi_decode-string">rawurldecode</a>
+</td><td><a href="#static-regex_replacestring-str-string-pattern-string-replacement-string-options-string-delimiter-string">regex_replace</a>
+</td><td><a href="#static-remove_bomstring-str-string">remove_bom</a>
+</td></tr><tr><td><a href="#static-remove_duplicatesstring-str-stringstring-what-string">remove_duplicates</a>
+</td><td><a href="#static-remove_htmlstring-str-string-allowable_tags-string">remove_html</a>
+</td><td><a href="#static-remove_html_breaksstring-str-string-replacement-string">remove_html_breaks</a>
+</td><td><a href="#static-remove_ileftstring-str-string-substring-string-encoding-string">remove_ileft</a>
+</td></tr><tr><td><a href="#static-remove_invisible_charactersstring-str-bool-url_encoded-string-replacement-bool-keep_basic_control_characters-string">remove_invisible_characters</a>
+</td><td><a href="#static-remove_irightstring-str-string-substring-string-encoding-string">remove_iright</a>
+</td><td><a href="#static-remove_leftstring-str-string-substring-string-encoding-string">remove_left</a>
+</td><td><a href="#static-remove_rightstring-str-string-substring-string-encoding-string">remove_right</a>
+</td></tr><tr><td><a href="#static-replacestring-str-string-search-string-replacement-bool-case_sensitive-string">replace</a>
+</td><td><a href="#static-replace_allstring-str-string-search-stringstring-replacement-bool-case_sensitive-string">replace_all</a>
+</td><td><a href="#static-replace_diamond_question_markstring-str-string-replacement_char-bool-process_invalid_utf8_chars-string">replace_diamond_question_mark</a>
+</td><td><a href="#static-rtrimstring-str-stringnull-chars-string">rtrim</a>
+</td></tr><tr><td><a href="#static-showsupportbool-useecho-string">showSupport</a>
+</td><td><a href="#static-single_chr_html_encodestring-char-bool-keep_ascii_chars-string-encoding-string">single_chr_html_encode</a>
+</td><td><a href="#static-spaces_to_tabsstring-str-int1-max-tab_length-string">spaces_to_tabs</a>
+</td><td><a href="#static-str_camelizestring-str-string-encoding-bool-clean_utf8-stringnull-lang-bool-try_to_keep_the_string_length-string">str_camelize</a>
+</td></tr><tr><td><a href="#static-str_capitalize_namestring-str-string">str_capitalize_name</a>
+</td><td><a href="#static-str_containsstring-haystack-string-needle-bool-case_sensitive-bool">str_contains</a>
+</td><td><a href="#static-str_contains_allstring-haystack-scalar-needles-bool-case_sensitive-bool">str_contains_all</a>
+</td><td><a href="#static-str_contains_anystring-haystack-scalar-needles-bool-case_sensitive-bool">str_contains_any</a>
+</td></tr><tr><td><a href="#static-str_dasherizestring-str-string-encoding-string">str_dasherize</a>
+</td><td><a href="#static-str_delimitstring-str-string-delimiter-string-encoding-bool-clean_utf8-stringnull-lang-bool-try_to_keep_the_string_length-string">str_delimit</a>
+</td><td><a href="#static-str_detect_encodingstring-str-falsestring">str_detect_encoding</a>
+</td><td><a href="#static-str_ends_withstring-haystack-string-needle-bool">str_ends_with</a>
+</td></tr><tr><td><a href="#static-str_ends_with_anystring-str-string-substrings-bool">str_ends_with_any</a>
+</td><td><a href="#static-str_ensure_leftstring-str-string-substring-string">str_ensure_left</a>
+</td><td><a href="#static-str_ensure_rightstring-str-string-substring-string">str_ensure_right</a>
+</td><td><a href="#static-str_humanizestring-str-string">str_humanize</a>
+</td></tr><tr><td><a href="#static-str_iends_withstring-haystack-string-needle-bool">str_iends_with</a>
+</td><td><a href="#static-str_iends_with_anystring-str-string-substrings-bool">str_iends_with_any</a>
+</td><td><a href="#static-str_insertstring-str-string-substring-int-index-string-encoding-string">str_insert</a>
+</td><td><a href="#static-str_ireplacestringstring-search-stringstring-replacement-stringstring-subject-int-count-stringstring">str_ireplace</a>
+</td></tr><tr><td><a href="#static-str_ireplace_beginningstring-str-string-search-string-replacement-string">str_ireplace_beginning</a>
+</td><td><a href="#static-str_ireplace_endingstring-str-string-search-string-replacement-string">str_ireplace_ending</a>
+</td><td><a href="#static-str_istarts_withstring-haystack-string-needle-bool">str_istarts_with</a>
+</td><td><a href="#static-str_istarts_with_anystring-str-scalar-substrings-bool">str_istarts_with_any</a>
+</td></tr><tr><td><a href="#static-str_isubstr_after_first_separatorstring-str-string-separator-string-encoding-string">str_isubstr_after_first_separator</a>
+</td><td><a href="#static-str_isubstr_after_last_separatorstring-str-string-separator-string-encoding-string">str_isubstr_after_last_separator</a>
+</td><td><a href="#static-str_isubstr_before_first_separatorstring-str-string-separator-string-encoding-string">str_isubstr_before_first_separator</a>
+</td><td><a href="#static-str_isubstr_before_last_separatorstring-str-string-separator-string-encoding-string">str_isubstr_before_last_separator</a>
+</td></tr><tr><td><a href="#static-str_isubstr_firststring-str-string-needle-bool-before_needle-string-encoding-string">str_isubstr_first</a>
+</td><td><a href="#static-str_isubstr_laststring-str-string-needle-bool-before_needle-string-encoding-string">str_isubstr_last</a>
+</td><td><a href="#static-str_last_charstring-str-int-n-string-encoding-string">str_last_char</a>
+</td><td><a href="#static-str_limitstring-str-int1-max-length-string-str_add_on-string-encoding-string">str_limit</a>
+</td></tr><tr><td><a href="#static-str_limit_after_wordstring-str-int1-max-length-string-str_add_on-string-encoding-string">str_limit_after_word</a>
+</td><td><a href="#static-str_limit_in_bytestring-str-int1-max-length-string-str_add_on-string-encoding-string">str_limit_in_byte</a>
+</td><td><a href="#static-str_longest_common_prefixstring-str1-string-str2-string-encoding-string">str_longest_common_prefix</a>
+</td><td><a href="#static-str_longest_common_substringstring-str1-string-str2-string-encoding-string">str_longest_common_substring</a>
+</td></tr><tr><td><a href="#static-str_longest_common_suffixstring-str1-string-str2-string-encoding-string">str_longest_common_suffix</a>
+</td><td><a href="#static-str_matches_patternstring-str-string-pattern-bool">str_matches_pattern</a>
+</td><td><a href="#static-str_obfuscatestring-str-float-percent-string-obfuscatechar-string-keepchars-string">str_obfuscate</a>
+</td><td><a href="#static-str_offset_existsstring-str-int-offset-string-encoding-bool">str_offset_exists</a>
+</td></tr><tr><td><a href="#static-str_offset_getstring-str-int1-max-index-string-encoding-string">str_offset_get</a>
+</td><td><a href="#static-str_padstring-str-int-pad_length-string-pad_string-intstring-pad_type-string-encoding-string">str_pad</a>
+</td><td><a href="#static-str_pad_bothstring-str-int-length-string-pad_str-string-encoding-string">str_pad_both</a>
+</td><td><a href="#static-str_pad_leftstring-str-int-length-string-pad_str-string-encoding-string">str_pad_left</a>
+</td></tr><tr><td><a href="#static-str_pad_rightstring-str-int-length-string-pad_str-string-encoding-string">str_pad_right</a>
+</td><td><a href="#static-str_repeatstring-str-int1-max-multiplier-string">str_repeat</a>
+</td><td><a href="#static-str_replace_beginningstring-str-string-search-string-replacement-string">str_replace_beginning</a>
+</td><td><a href="#static-str_replace_endingstring-str-string-search-string-replacement-string">str_replace_ending</a>
+</td></tr><tr><td><a href="#static-str_replace_firststring-search-string-replace-string-subject-string">str_replace_first</a>
+</td><td><a href="#static-str_replace_laststring-search-string-replace-string-subject-string">str_replace_last</a>
+</td><td><a href="#static-str_shufflestring-str-string-encoding-string">str_shuffle</a>
+</td><td><a href="#static-str_slicestring-str-int-start-intnull-end-string-encoding-falsestring">str_slice</a>
+</td></tr><tr><td><a href="#static-str_snakeizestring-str-string-encoding-string">str_snakeize</a>
+</td><td><a href="#static-str_sortstring-str-bool-unique-bool-desc-string">str_sort</a>
+</td><td><a href="#static-str_splitintstring-str-int1-max-length-bool-clean_utf8-bool-try_to_use_mb_functions-liststring">str_split</a>
+</td><td><a href="#static-str_split_arrayintstring-input-int1-max-length-bool-clean_utf8-bool-try_to_use_mb_functions-listliststring">str_split_array</a>
+</td></tr><tr><td><a href="#static-str_split_patternstring-str-string-pattern-int-limit-string">str_split_pattern</a>
+</td><td><a href="#static-str_starts_withstring-haystack-string-needle-bool">str_starts_with</a>
+</td><td><a href="#static-str_starts_with_anystring-str-scalar-substrings-bool">str_starts_with_any</a>
+</td><td><a href="#static-str_substr_after_first_separatorstring-str-string-separator-string-encoding-string">str_substr_after_first_separator</a>
+</td></tr><tr><td><a href="#static-str_substr_after_last_separatorstring-str-string-separator-string-encoding-string">str_substr_after_last_separator</a>
+</td><td><a href="#static-str_substr_before_first_separatorstring-str-string-separator-string-encoding-string">str_substr_before_first_separator</a>
+</td><td><a href="#static-str_substr_before_last_separatorstring-str-string-separator-string-encoding-string">str_substr_before_last_separator</a>
+</td><td><a href="#static-str_substr_firststring-str-string-needle-bool-before_needle-string-encoding-string">str_substr_first</a>
+</td></tr><tr><td><a href="#static-str_substr_laststring-str-string-needle-bool-before_needle-string-encoding-string">str_substr_last</a>
+</td><td><a href="#static-str_surroundstring-str-string-substring-string">str_surround</a>
+</td><td><a href="#static-str_titleizestring-str-stringnull-ignore-string-encoding-bool-clean_utf8-stringnull-lang-bool-try_to_keep_the_string_length-bool-use_trim_first-stringnull-word_define_chars-string">str_titleize</a>
+</td><td><a href="#static-str_titleize_for_humansstring-str-string-ignore-string-encoding-string">str_titleize_for_humans</a>
+</td></tr><tr><td><a href="#static-str_to_binarystring-str-falsestring">str_to_binary</a>
+</td><td><a href="#static-str_to_linesstring-str-bool-remove_empty_values-intnull-remove_short_values-string">str_to_lines</a>
+</td><td><a href="#static-str_to_wordsstring-str-string-char_list-bool-remove_empty_values-intnull-remove_short_values-liststring">str_to_words</a>
+</td><td><a href="#static-str_truncatestring-str-int-length-string-substring-string-encoding-string">str_truncate</a>
+</td></tr><tr><td><a href="#static-str_truncate_safestring-str-int-length-string-substring-string-encoding-bool-ignore_do_not_split_words_for_one_word-string">str_truncate_safe</a>
+</td><td><a href="#static-str_underscoredstring-str-string">str_underscored</a>
+</td><td><a href="#static-str_upper_camelizestring-str-string-encoding-bool-clean_utf8-stringnull-lang-bool-try_to_keep_the_string_length-string">str_upper_camelize</a>
+</td><td><a href="#static-str_word_countstring-str-int-format-string-char_list-intstring">str_word_count</a>
+</td></tr><tr><td><a href="#static-strcasecmpstring-str1-string-str2-string-encoding-int">strcasecmp</a>
+</td><td><a href="#static-strcmpstring-str1-string-str2-int">strcmp</a>
+</td><td><a href="#static-strcspnstring-str-string-char_list-int-offset-intnull-length-string-encoding-int">strcspn</a>
+</td><td><a href="#static-stringintintstringstring-intorhex-string">string</a>
+</td></tr><tr><td><a href="#static-string_has_bomstring-str-bool">string_has_bom</a>
+</td><td><a href="#static-strip_tagsstring-str-stringnull-allowable_tags-bool-clean_utf8-string">strip_tags</a>
+</td><td><a href="#static-strip_whitespacestring-str-string">strip_whitespace</a>
+</td><td><a href="#static-striposstring-haystack-string-needle-int-offset-string-encoding-bool-clean_utf8-falseint">stripos</a>
+</td></tr><tr><td><a href="#static-stripos_in_bytestring-haystack-string-needle-int-offset-falseint">stripos_in_byte</a>
+</td><td><a href="#static-stristrstring-haystack-string-needle-bool-before_needle-string-encoding-bool-clean_utf8-falsestring">stristr</a>
+</td><td><a href="#static-strlenstring-str-string-encoding-bool-clean_utf8-falseint">strlen</a>
+</td><td><a href="#static-strlen_in_bytestring-str-int">strlen_in_byte</a>
+</td></tr><tr><td><a href="#static-strnatcasecmpstring-str1-string-str2-string-encoding-int">strnatcasecmp</a>
+</td><td><a href="#static-strnatcmpstring-str1-string-str2-int">strnatcmp</a>
+</td><td><a href="#static-strncasecmpstring-str1-string-str2-int-len-string-encoding-int">strncasecmp</a>
+</td><td><a href="#static-strncmpstring-str1-string-str2-int-len-string-encoding-int">strncmp</a>
+</td></tr><tr><td><a href="#static-strpbrkstring-haystack-string-char_list-falsestring">strpbrk</a>
+</td><td><a href="#static-strposstring-haystack-intstring-needle-int-offset-string-encoding-bool-clean_utf8-falseint">strpos</a>
+</td><td><a href="#static-strpos_in_bytestring-haystack-string-needle-int-offset-falseint">strpos_in_byte</a>
+</td><td><a href="#static-strrchrstring-haystack-string-needle-bool-before_needle-string-encoding-bool-clean_utf8-falsestring">strrchr</a>
+</td></tr><tr><td><a href="#static-strrevstring-str-string-encoding-string">strrev</a>
+</td><td><a href="#static-strrichrstring-haystack-string-needle-bool-before_needle-string-encoding-bool-clean_utf8-falsestring">strrichr</a>
+</td><td><a href="#static-strriposstring-haystack-intstring-needle-int-offset-string-encoding-bool-clean_utf8-falseint">strripos</a>
+</td><td><a href="#static-strripos_in_bytestring-haystack-string-needle-int-offset-falseint">strripos_in_byte</a>
+</td></tr><tr><td><a href="#static-strrposstring-haystack-intstring-needle-int-offset-string-encoding-bool-clean_utf8-falseint">strrpos</a>
+</td><td><a href="#static-strrpos_in_bytestring-haystack-string-needle-int-offset-falseint">strrpos_in_byte</a>
+</td><td><a href="#static-strspnstring-str-string-mask-int-offset-intnull-length-string-encoding-int">strspn</a>
+</td><td><a href="#static-strstrstring-haystack-string-needle-bool-before_needle-string-encoding-bool-clean_utf8-falsestring">strstr</a>
+</td></tr><tr><td><a href="#static-strstr_in_bytestring-haystack-string-needle-bool-before_needle-falsestring">strstr_in_byte</a>
+</td><td><a href="#static-strtocasefoldstring-str-bool-full-bool-clean_utf8-string-encoding-stringnull-lang-bool-lower-string">strtocasefold</a>
+</td><td><a href="#static-strtolowerstring-str-string-encoding-bool-clean_utf8-stringnull-lang-bool-try_to_keep_the_string_length-string">strtolower</a>
+</td><td><a href="#static-strtoupperstring-str-string-encoding-bool-clean_utf8-stringnull-lang-bool-try_to_keep_the_string_length-string">strtoupper</a>
+</td></tr><tr><td><a href="#static-strtrstring-str-stringstring-from-stringstring-to-string">strtr</a>
+</td><td><a href="#static-strwidthstring-str-string-encoding-bool-clean_utf8-int">strwidth</a>
+</td><td><a href="#static-substrstring-str-int-offset-intnull-length-string-encoding-bool-clean_utf8-falsestring">substr</a>
+</td><td><a href="#static-substr_comparestring-str1-string-str2-int-offset-intnull-length-bool-case_insensitivity-string-encoding-int">substr_compare</a>
+</td></tr><tr><td><a href="#static-substr_countstring-haystack-string-needle-int-offset-intnull-length-string-encoding-bool-clean_utf8-falseint">substr_count</a>
+</td><td><a href="#static-substr_count_in_bytestring-haystack-string-needle-int-offset-intnull-length-falseint">substr_count_in_byte</a>
+</td><td><a href="#static-substr_count_simplestring-str-string-substring-bool-case_sensitive-string-encoding-int">substr_count_simple</a>
+</td><td><a href="#static-substr_ileftstring-haystack-string-needle-string">substr_ileft</a>
+</td></tr><tr><td><a href="#static-substr_in_bytestring-str-int-offset-intnull-length-string">substr_in_byte</a>
+</td><td><a href="#static-substr_irightstring-haystack-string-needle-string">substr_iright</a>
+</td><td><a href="#static-substr_leftstring-haystack-string-needle-string">substr_left</a>
+</td><td><a href="#static-substr_replacestringstring-str-stringstring-replacement-intint-offset-intintnull-length-string-encoding-stringstring">substr_replace</a>
+</td></tr><tr><td><a href="#static-substr_rightstring-haystack-string-needle-string-encoding-string">substr_right</a>
+</td><td><a href="#static-swapcasestring-str-string-encoding-bool-clean_utf8-string">swapCase</a>
+</td><td><a href="#static-symfony_polyfill_used-bool">symfony_polyfill_used</a>
+</td><td><a href="#static-tabs_to_spacesstring-str-int-tab_length-string">tabs_to_spaces</a>
+</td></tr><tr><td><a href="#static-titlecasestring-str-string-encoding-bool-clean_utf8-stringnull-lang-bool-try_to_keep_the_string_length-string">titlecase</a>
+</td><td><a href="#static-to_asciistring-str-string-unknown-bool-strict-string">to_ascii</a>
+</td><td><a href="#static-to_booleanboolfloatintstring-str-bool">to_boolean</a>
+</td><td><a href="#static-to_filenamestring-str-bool-use_transliterate-string-fallback_char-string">to_filename</a>
+</td></tr><tr><td><a href="#static-to_intstring-str-intnull">to_int</a>
+</td><td><a href="#static-to_iso8859stringstring-str-stringstring">to_iso8859</a>
+</td><td><a href="#static-to_stringfloatintobjectstringnull-input-stringnull">to_string</a>
+</td><td><a href="#static-to_utf8stringstring-str-bool-decode_html_entity_to_utf8-stringstring">to_utf8</a>
+</td></tr><tr><td><a href="#static-to_utf8_stringstring-str-bool-decode_html_entity_to_utf8-string">to_utf8_string</a>
+</td><td><a href="#static-trimstring-str-stringnull-chars-string">trim</a>
+</td><td><a href="#static-ucfirststring-str-string-encoding-bool-clean_utf8-stringnull-lang-bool-try_to_keep_the_string_length-string">ucfirst</a>
+</td><td><a href="#static-ucwordsstring-str-string-exceptions-string-char_list-string-encoding-bool-clean_utf8-string">ucwords</a>
+</td></tr><tr><td><a href="#static-urldecodestring-str-bool-multi_decode-string">urldecode</a>
+</td><td><a href="#static-utf8_decodestring-str-bool-keep_utf8_chars-string">utf8_decode</a>
+</td><td><a href="#static-utf8_encodestring-str-string">utf8_encode</a>
+</td><td><a href="#static-whitespace_table-string">whitespace_table</a>
+</td></tr><tr><td><a href="#static-words_limitstring-str-int1-max-limit-string-str_add_on-string">words_limit</a>
+</td><td><a href="#static-wordwrapstring-str-int1-max-width-string-break-bool-cut-string">wordwrap</a>
+</td><td><a href="#static-wordwrap_per_linestring-str-int1-max-width-string-break-bool-cut-bool-add_final_break-non-empty-stringnull-delimiter-string">wordwrap_per_line</a>
+</td><td><a href="#static-ws-string">ws</a>
 </td></tr></table>
 
-## access(string $str, int $pos, string $encoding): string
+## static access(string $str, int $pos, string $encoding): string
 <a href="#voku-php-readme-class-methods">↑</a>
 Return the character at the specified position: $str[1] like functionality.
 
@@ -442,7 +442,7 @@ EXAMPLE: <code>UTF8::access('fòô', 1); // 'ò'</code>
 
 --------
 
-## add_bom_to_string(string $str): non-empty-string
+## static add_bom_to_string(string $str): non-empty-string
 <a href="#voku-php-readme-class-methods">↑</a>
 Prepends UTF-8 BOM character to the string and returns the whole string.
 
@@ -458,14 +458,13 @@ EXAMPLE: <code>UTF8::add_bom_to_string('fòô'); // "\xEF\xBB\xBF" . 'fòô'</co
 
 --------
 
-## array_change_key_case(array $array, int $case, string $encoding): string[]
+## static array_change_key_case(array<string, mixed> $array, int $case, string $encoding): string[]
 <a href="#voku-php-readme-class-methods">↑</a>
 Changes all keys in an array.
 
 **Parameters:**
 - `array<string, mixed> $array <p>The array to work on</p>`
-- `int $case [optional] <p> Either <strong>CASE_UPPER</strong><br>
-or <strong>CASE_LOWER</strong> (default)</p>`
+- `int $case [optional] <p> Either <strong>CASE_UPPER</strong><br> or <strong>CASE_LOWER</strong> (default)</p>`
 - `string $encoding [optional] <p>Set the charset for e.g. "mb_" function</p>`
 
 **Return:**
@@ -473,7 +472,7 @@ or <strong>CASE_LOWER</strong> (default)</p>`
 
 --------
 
-## between(string $str, string $start, string $end, int $offset, string $encoding): string
+## static between(string $str, string $start, string $end, int $offset, string $encoding): string
 <a href="#voku-php-readme-class-methods">↑</a>
 Returns the substring between $start and $end, if found, or an empty
 string. An optional offset may be supplied from which to begin the
@@ -491,7 +490,7 @@ search for the start string.
 
 --------
 
-## binary_to_str(string $bin): string
+## static binary_to_str(string $bin): string
 <a href="#voku-php-readme-class-methods">↑</a>
 Convert binary into a string.
 
@@ -503,7 +502,7 @@ Convert binary into a string.
 
 --------
 
-## bom(): non-empty-string
+## static bom(): non-empty-string
 <a href="#voku-php-readme-class-methods">↑</a>
 Returns the UTF-8 Byte Order Mark Character.
 
@@ -519,7 +518,7 @@ __nothing__
 
 --------
 
-## callback(callable(string): string $callback, string $str): string[]
+## static callback(callable(string): string $callback, string $str): string[]
 <a href="#voku-php-readme-class-methods">↑</a>
 
 
@@ -532,7 +531,7 @@ __nothing__
 
 --------
 
-## char_at(string $str, int $index, string $encoding): string
+## static char_at(string $str, int<1, max> $index, string $encoding): string
 <a href="#voku-php-readme-class-methods">↑</a>
 Returns the character at $index, with indexes starting at 0.
 
@@ -546,7 +545,7 @@ Returns the character at $index, with indexes starting at 0.
 
 --------
 
-## chars(string $str): string[]
+## static chars(string $str): string[]
 <a href="#voku-php-readme-class-methods">↑</a>
 Returns an array consisting of the characters in the string.
 
@@ -558,7 +557,7 @@ Returns an array consisting of the characters in the string.
 
 --------
 
-## checkForSupport(): true|null
+## static checkForSupport(): true|null
 <a href="#voku-php-readme-class-methods">↑</a>
 This method will auto-detect your server environment for UTF-8 support.
 
@@ -570,7 +569,7 @@ __nothing__
 
 --------
 
-## chr(int $code_point, string $encoding): string|null
+## static chr(int $code_point, string $encoding): string|null
 <a href="#voku-php-readme-class-methods">↑</a>
 Generates a UTF-8 encoded character from the given code point.
 
@@ -583,14 +582,14 @@ Generates a UTF-8 encoded character from the given code point.
 
 --------
 
-## chr_map(callable(string): string $callback, string $str): string[]
+## static chr_map(callable(string): string $callback, string $str): string[]
 <a href="#voku-php-readme-class-methods">↑</a>
 Applies callback to all characters of a string.
 
 EXAMPLE: <code>UTF8::chr_map([UTF8::class, 'strtolower'], 'Κόσμε'); // ['κ','ό', 'σ', 'μ', 'ε']</code>
 
 **Parameters:**
-- `callable(string): string $callback`
+- `callable(string): string $callback <p>The callback function.</p>`
 - `string $str <p>UTF-8 string to run callback on.</p>`
 
 **Return:**
@@ -598,7 +597,7 @@ EXAMPLE: <code>UTF8::chr_map([UTF8::class, 'strtolower'], 'Κόσμε'); // ['�
 
 --------
 
-## chr_size_list(string $str): int[]
+## static chr_size_list(string $str): int[]
 <a href="#voku-php-readme-class-methods">↑</a>
 Generates an array of byte length of each character of a Unicode string.
 
@@ -617,7 +616,7 @@ EXAMPLE: <code>UTF8::chr_size_list('中文空白-test'); // [3, 3, 3, 3, 1, 1, 1
 
 --------
 
-## chr_to_decimal(string $char): int
+## static chr_to_decimal(string $char): int
 <a href="#voku-php-readme-class-methods">↑</a>
 Get a decimal code representation of a specific character.
 
@@ -629,7 +628,7 @@ Get a decimal code representation of a specific character.
 
 --------
 
-## chr_to_hex(int|string $char, string $prefix): string
+## static chr_to_hex(int|string $char, string $prefix): string
 <a href="#voku-php-readme-class-methods">↑</a>
 Get hexadecimal code point (U+xxxx) of a UTF-8 encoded character.
 
@@ -642,7 +641,7 @@ Get hexadecimal code point (U+xxxx) of a UTF-8 encoded character.
 
 --------
 
-## chunk_split(string $str, int $chunk_length, string $end): string
+## static chunk_split(string $str, int<1, max> $chunk_length, string $end): string
 <a href="#voku-php-readme-class-methods">↑</a>
 Splits a string into smaller chunks and multiple lines, using the specified line ending character.
 
@@ -658,7 +657,7 @@ EXAMPLE: <code>UTF8::chunk_split('ABC-ÖÄÜ-中文空白-κόσμε', 3); // "
 
 --------
 
-## clean(string $str, bool $remove_bom, bool $normalize_whitespace, bool $normalize_msword, bool $keep_non_breaking_space, bool $replace_diamond_question_mark, bool $remove_invisible_characters, bool $remove_invisible_characters_url_encoded): string
+## static clean(string $str, bool $remove_bom, bool $normalize_whitespace, bool $normalize_msword, bool $keep_non_breaking_space, bool $replace_diamond_question_mark, bool $remove_invisible_characters, bool $remove_invisible_characters_url_encoded): string
 <a href="#voku-php-readme-class-methods">↑</a>
 Accepts a string and removes all non-UTF-8 characters from it + extras if needed.
 
@@ -666,32 +665,20 @@ EXAMPLE: <code>UTF8::clean("\xEF\xBB\xBF„Abcdef\xc2\xa0\x20…” — 😃 - D
 
 **Parameters:**
 - `string $str <p>The string to be sanitized.</p>`
-- `bool $remove_bom [optional] <p>Set to true, if you need to remove
-UTF-BOM.</p>`
-- `bool $normalize_whitespace [optional] <p>Set to true, if you need to normalize the
-whitespace.</p>`
-- `bool $normalize_msword [optional] <p>Set to true, if you need to normalize MS
-Word chars e.g.: "…"
-=> "..."</p>`
-- `bool $keep_non_breaking_space [optional] <p>Set to true, to keep non-breaking-spaces,
-in
-combination with
-$normalize_whitespace</p>`
-- `bool $replace_diamond_question_mark [optional] <p>Set to true, if you need to remove diamond
-question mark e.g.: "�"</p>`
-- `bool $remove_invisible_characters [optional] <p>Set to false, if you not want to remove
-invisible characters e.g.: "\0"</p>`
-- `bool $remove_invisible_characters_url_encoded [optional] <p>Set to true, if you not want to remove
-invisible url encoded characters e.g.: "%0B"<br> WARNING:
-maybe contains false-positives e.g. aa%0Baa -> aaaa.
-</p>`
+- `bool $remove_bom [optional] <p>Set to true, if you need to remove UTF-BOM.</p>`
+- `bool $normalize_whitespace [optional] <p>Set to true, if you need to normalize the whitespace.</p>`
+- `bool $normalize_msword [optional] <p>Set to true, if you need to normalize MS Word chars e.g.: "…" => "..."</p>`
+- `bool $keep_non_breaking_space [optional] <p>Set to true, to keep non-breaking-spaces, in combination with $normalize_whitespace</p>`
+- `bool $replace_diamond_question_mark [optional] <p>Set to true, if you need to remove diamond question mark e.g.: "�"</p>`
+- `bool $remove_invisible_characters [optional] <p>Set to false, if you not want to remove invisible characters e.g.: "\0"</p>`
+- `bool $remove_invisible_characters_url_encoded [optional] <p>Set to true, if you not want to remove invisible url encoded characters e.g.: "%0B"<br> WARNING: maybe contains false-positives e.g. aa%0Baa -> aaaa. </p>`
 
 **Return:**
 - `string <p>An clean UTF-8 encoded string.</p>`
 
 --------
 
-## cleanup(string $str): string
+## static cleanup(string $str): string
 <a href="#voku-php-readme-class-methods">↑</a>
 Clean-up a string and show only printable UTF-8 chars at the end  + fix UTF-8 encoding.
 
@@ -705,25 +692,20 @@ EXAMPLE: <code>UTF8::cleanup("\xEF\xBB\xBF„Abcdef\xc2\xa0\x20…” — 😃 -
 
 --------
 
-## codepoints(string|string[] $arg, bool $use_u_style): int[]|string[]
+## static codepoints(string|string[] $arg, bool $use_u_style): int[]|string[]
 <a href="#voku-php-readme-class-methods">↑</a>
 Accepts a string or an array of chars and returns an array of Unicode code points.
 
 **Parameters:**
 - `string|string[] $arg <p>A UTF-8 encoded string or an array of such chars.</p>`
-- `bool $use_u_style <p>If True, will return code points in U+xxxx format,
-default, code points will be returned as integers.</p>`
+- `bool $use_u_style <p>If True, will return code points in U+xxxx format, default, code points will be returned as integers.</p>`
 
 **Return:**
-- `int[]|string[] <p>
-The array of code points:<br>
-int[] for $u_style === false<br>
-string[] for $u_style === true<br>
-</p>`
+- `int[]|string[] <p> The array of code points:<br> int[] for $u_style === false<br> string[] for $u_style === true<br> </p>`
 
 --------
 
-## collapse_whitespace(string $str): string
+## static collapse_whitespace(string $str): string
 <a href="#voku-php-readme-class-methods">↑</a>
 Trims the string and replaces consecutive whitespace characters with a
 single space. This includes tabs and newline characters, as well as
@@ -737,7 +719,7 @@ multibyte whitespace such as the thin space and ideographic space.
 
 --------
 
-## count_chars(string $str, bool $clean_utf8, bool $try_to_use_mb_functions): int[]
+## static count_chars(string $str, bool $clean_utf8, bool $try_to_use_mb_functions): int[]
 <a href="#voku-php-readme-class-methods">↑</a>
 Returns count of characters used in a string.
 
@@ -749,12 +731,11 @@ EXAMPLE: <code>UTF8::count_chars('κaκbκc'); // array('κ' => 3, 'a' => 1, 'b'
 - `bool $try_to_use_mb_functions [optional] <p>Set to false, if you don't want to use`
 
 **Return:**
-- `int[] <p>An associative array of Character as keys and
-their count as values.</p>`
+- `int[] <p>An associative array of Character as keys and their count as values.</p>`
 
 --------
 
-## css_identifier(string $str, string[] $filter, bool $strip_tags, bool $strtolower): string
+## static css_identifier(string $str, string[] $filter, bool $strip_tags, bool $strtolower): string
 <a href="#voku-php-readme-class-methods">↑</a>
 Create a valid CSS identifier for e.g. "class"- or "id"-attributes.
 
@@ -773,7 +754,7 @@ copy&paste from https://github.com/drupal/core/blob/8.8.x/lib/Drupal/Component/U
 
 --------
 
-## css_stripe_media_queries(string $str): string
+## static css_stripe_media_queries(string $str): string
 <a href="#voku-php-readme-class-methods">↑</a>
 Remove css media-queries.
 
@@ -785,7 +766,7 @@ Remove css media-queries.
 
 --------
 
-## ctype_loaded(): bool
+## static ctype_loaded(): bool
 <a href="#voku-php-readme-class-methods">↑</a>
 Checks whether ctype is available on the server.
 
@@ -797,7 +778,7 @@ __nothing__
 
 --------
 
-## decimal_to_chr(int|string $int): string
+## static decimal_to_chr(int|string $int): string
 <a href="#voku-php-readme-class-methods">↑</a>
 Converts an int value into a UTF-8 character.
 
@@ -809,7 +790,7 @@ Converts an int value into a UTF-8 character.
 
 --------
 
-## decode_mimeheader(string $str, string $encoding): false|string
+## static decode_mimeheader(string $str, string $encoding): false|string
 <a href="#voku-php-readme-class-methods">↑</a>
 Decodes a MIME header field
 
@@ -818,42 +799,37 @@ Decodes a MIME header field
 - `string $encoding [optional] <p>Set the charset for e.g. "mb_" function</p>`
 
 **Return:**
-- `false|string <p>A decoded MIME field on success,
-or false if an error occurs during the decoding.</p>`
+- `false|string <p>A decoded MIME field on success, or false if an error occurs during the decoding.</p>`
 
 --------
 
-## emoji_decode(string $str, bool $use_reversible_string_mappings): string
+## static emoji_decode(string $str, bool $use_reversible_string_mappings): string
 <a href="#voku-php-readme-class-methods">↑</a>
 Decodes a string which was encoded by "UTF8::emoji_encode()".
 
 **Parameters:**
 - `string $str <p>The input string.</p>`
-- `bool $use_reversible_string_mappings [optional] <p>
-When <b>TRUE</b>, we se a reversible string mapping
-between "emoji_encode" and "emoji_decode".</p>`
+- `bool $use_reversible_string_mappings [optional] <p> When <b>TRUE</b>, we se a reversible string mapping between "emoji_encode" and "emoji_decode".</p>`
 
 **Return:**
 - `string`
 
 --------
 
-## emoji_encode(string $str, bool $use_reversible_string_mappings): string
+## static emoji_encode(string $str, bool $use_reversible_string_mappings): string
 <a href="#voku-php-readme-class-methods">↑</a>
 Encode a string with emoji chars into a non-emoji string.
 
 **Parameters:**
 - `string $str <p>The input string</p>`
-- `bool $use_reversible_string_mappings [optional] <p>
-when <b>TRUE</b>, we use a reversible string mapping
-between "emoji_encode" and "emoji_decode"</p>`
+- `bool $use_reversible_string_mappings [optional] <p> when <b>TRUE</b>, we use a reversible string mapping between "emoji_encode" and "emoji_decode"</p>`
 
 **Return:**
 - `string`
 
 --------
 
-## emoji_from_country_code(string $country_code_iso_3166_1): string
+## static emoji_from_country_code(string $country_code_iso_3166_1): string
 <a href="#voku-php-readme-class-methods">↑</a>
 Convert any two-letter country code (ISO 3166-1) to the corresponding Emoji.
 
@@ -865,7 +841,7 @@ Convert any two-letter country code (ISO 3166-1) to the corresponding Emoji.
 
 --------
 
-## encode(string $to_encoding, string $str, bool $auto_detect_the_from_encoding, string $from_encoding): string
+## static encode(string $to_encoding, string $str, bool $auto_detect_the_from_encoding, string $from_encoding): string
 <a href="#voku-php-readme-class-methods">↑</a>
 Encode a string with a new charset-encoding.
 
@@ -885,18 +861,15 @@ UTF8::encode('BASE64', '-ABC-中文空白-'); // 'LUFCQy3kuK3mlofnqbrnmb0t'
 **Parameters:**
 - `string $to_encoding <p>e.g. 'UTF-16', 'UTF-8', 'ISO-8859-1', etc.</p>`
 - `string $str <p>The input string</p>`
-- `bool $auto_detect_the_from_encoding [optional] <p>Force the new encoding (we try to fix broken / double
-encoding for UTF-8)<br> otherwise we auto-detect the current
-string-encoding</p>`
-- `string $from_encoding [optional] <p>e.g. 'UTF-16', 'UTF-8', 'ISO-8859-1', etc.<br>
-A empty string will trigger the autodetect anyway.</p>`
+- `bool $auto_detect_the_from_encoding [optional] <p>Force the new encoding (we try to fix broken / double encoding for UTF-8)<br> otherwise we auto-detect the current string-encoding</p>`
+- `string $from_encoding [optional] <p>e.g. 'UTF-16', 'UTF-8', 'ISO-8859-1', etc.<br> A empty string will trigger the autodetect anyway.</p>`
 
 **Return:**
 - `string`
 
 --------
 
-## encode_mimeheader(string $str, string $from_charset, string $to_charset, string $transfer_encoding, string $linefeed, int $indent): false|string
+## static encode_mimeheader(string $str, string $from_charset, string $to_charset, string $transfer_encoding, string $linefeed, int<1, max> $indent): false|string
 <a href="#voku-php-readme-class-methods">↑</a>
 
 
@@ -909,12 +882,11 @@ A empty string will trigger the autodetect anyway.</p>`
 - `int<1, max> $indent [optional] <p>Set the max length indent.</p>`
 
 **Return:**
-- `false|string <p>An encoded MIME field on success,
-or false if an error occurs during the encoding.</p>`
+- `false|string <p>An encoded MIME field on success, or false if an error occurs during the encoding.</p>`
 
 --------
 
-## extract_text(string $str, string $search, int|null $length, string $replacer_for_skipped_text, string $encoding): string
+## static extract_text(string $str, string $search, int|null $length, string $replacer_for_skipped_text, string $encoding): string
 <a href="#voku-php-readme-class-methods">↑</a>
 Create an extract from a sentence, so if the search-string was found, it tries to center in the output.
 
@@ -930,7 +902,7 @@ Create an extract from a sentence, so if the search-string was found, it tries t
 
 --------
 
-## file_get_contents(string $filename, bool $use_include_path, resource|null $context, int|null $offset, int|null $max_length, int $timeout, bool $convert_to_utf8, string $from_encoding): false|string
+## static file_get_contents(string $filename, bool $use_include_path, resource|null $context, int|null $offset, int<0, max>|null $max_length, int $timeout, bool $convert_to_utf8, string $from_encoding): false|string
 <a href="#voku-php-readme-class-methods">↑</a>
 Reads entire file into a string.
 
@@ -939,41 +911,21 @@ EXAMPLE: <code>UTF8::file_get_contents('utf-16-le.txt'); // ...</code>
 WARNING: Do not use UTF-8 Option ($convert_to_utf8) for binary files (e.g.: images) !!!
 
 **Parameters:**
-- `string $filename <p>
-Name of the file to read.
-</p>`
-- `bool $use_include_path [optional] <p>
-Prior to PHP 5, this parameter is called
-use_include_path and is a bool.
-As of PHP 5 the FILE_USE_INCLUDE_PATH can be used
-to trigger include path
-search.
-</p>`
-- `resource|null $context [optional] <p>
-A valid context resource created with
-stream_context_create. If you don't need to use a
-custom context, you can skip this parameter by &null;.
-</p>`
-- `int|null $offset [optional] <p>
-The offset where the reading starts.
-</p>`
-- `int<0, max>|null $max_length [optional] <p>
-Maximum length of data read. The default is to read until end
-of file is reached.
-</p>`
+- `string $filename <p> Name of the file to read. </p>`
+- `bool $use_include_path [optional] <p> Prior to PHP 5, this parameter is called use_include_path and is a bool. As of PHP 5 the FILE_USE_INCLUDE_PATH can be used to trigger include path search. </p>`
+- `resource|null $context [optional] <p> A valid context resource created with stream_context_create. If you don't need to use a custom context, you can skip this parameter by &null;. </p>`
+- `int|null $offset [optional] <p> The offset where the reading starts. </p>`
+- `int<0, max>|null $max_length [optional] <p> Maximum length of data read. The default is to read until end of file is reached. </p>`
 - `int $timeout <p>The time in seconds for the timeout.</p>`
-- `bool $convert_to_utf8 <strong>WARNING!!!</strong> <p>Maybe you can't use this option for
-some files, because they used non default utf-8 chars. Binary files
-like images or pdf will not be converted.</p>`
-- `string $from_encoding [optional] <p>e.g. 'UTF-16', 'UTF-8', 'ISO-8859-1', etc.<br>
-A empty string will trigger the autodetect anyway.</p>`
+- `bool $convert_to_utf8 <strong>WARNING!!!</strong> <p>Maybe you can't use this option for some files, because they used non default utf-8 chars. Binary files like images or pdf will not be converted.</p>`
+- `string $from_encoding [optional] <p>e.g. 'UTF-16', 'UTF-8', 'ISO-8859-1', etc.<br> A empty string will trigger the autodetect anyway.</p>`
 
 **Return:**
 - `false|string <p>The function returns the read data as string or <b>false</b> on failure.</p>`
 
 --------
 
-## file_has_bom(string $file_path): bool
+## static file_has_bom(string $file_path): bool
 <a href="#voku-php-readme-class-methods">↑</a>
 Checks if a file starts with BOM (Byte Order Mark) character.
 
@@ -987,7 +939,7 @@ EXAMPLE: <code>UTF8::file_has_bom('utf8_with_bom.txt'); // true</code>
 
 --------
 
-## filter(array|object|string $var, int $normalization_form, string $leading_combining): mixed
+## static filter(array|object|string $var, int $normalization_form, string $leading_combining): mixed
 <a href="#voku-php-readme-class-methods">↑</a>
 Normalizes to UTF-8 NFC, converting from WINDOWS-1252 when needed.
 
@@ -1003,7 +955,7 @@ EXAMPLE: <code>UTF8::filter(array("\xE9", 'à', 'a')); // array('é', 'à', 'a')
 
 --------
 
-## filter_input(int $type, string $variable_name, int $filter, int|int[]|null $options): mixed
+## static filter_input(int $type, string $variable_name, int $filter, int|int[]|null $options): mixed
 <a href="#voku-php-readme-class-methods">↑</a>
 "filter_input()"-wrapper with normalizes to UTF-8 NFC, converting from WINDOWS-1252 when needed.
 
@@ -1015,33 +967,17 @@ UTF8::filter_input(INPUT_GET, 'foo', FILTER_UNSAFE_RAW); // 'bar'
 </code>
 
 **Parameters:**
-- `int $type <p>
-One of <b>INPUT_GET</b>, <b>INPUT_POST</b>,
-<b>INPUT_COOKIE</b>, <b>INPUT_SERVER</b>, or
-<b>INPUT_ENV</b>.
-</p>`
-- `string $variable_name <p>
-Name of a variable to get.
-</p>`
-- `int $filter [optional] <p>
-The ID of the filter to apply. The
-manual page lists the available filters.
-</p>`
-- `int|int[]|null $options [optional] <p>
-Associative array of options or bitwise disjunction of flags. If filter
-accepts options, flags can be provided in "flags" field of array.
-</p>`
+- `int $type <p> One of <b>INPUT_GET</b>, <b>INPUT_POST</b>, <b>INPUT_COOKIE</b>, <b>INPUT_SERVER</b>, or <b>INPUT_ENV</b>. </p>`
+- `string $variable_name <p> Name of a variable to get. </p>`
+- `int $filter [optional] <p> The ID of the filter to apply. The manual page lists the available filters. </p>`
+- `int|int[]|null $options [optional] <p> Associative array of options or bitwise disjunction of flags. If filter accepts options, flags can be provided in "flags" field of array. </p>`
 
 **Return:**
-- `mixed <p>
-Value of the requested variable on success, <b>FALSE</b> if the filter fails, or <b>NULL</b> if the
-<i>variable_name</i> variable is not set. If the flag <b>FILTER_NULL_ON_FAILURE</b> is used, it
-returns <b>FALSE</b> if the variable is not set and <b>NULL</b> if the filter fails.
-</p>`
+- `mixed <p> Value of the requested variable on success, <b>FALSE</b> if the filter fails, or <b>NULL</b> if the <i>variable_name</i> variable is not set. If the flag <b>FILTER_NULL_ON_FAILURE</b> is used, it returns <b>FALSE</b> if the variable is not set and <b>NULL</b> if the filter fails. </p>`
 
 --------
 
-## filter_input_array(int $type, array|null $definition, bool $add_empty): array<string,mixed>|false|null
+## static filter_input_array(int $type, array<string, mixed>|null $definition, bool $add_empty): array<string, mixed>|false|null
 <a href="#voku-php-readme-class-methods">↑</a>
 "filter_input_array()"-wrapper with normalizes to UTF-8 NFC, converting from WINDOWS-1252 when needed.
 
@@ -1053,40 +989,16 @@ UTF8::filter_input_array(INPUT_GET, array('foo' => FILTER_UNSAFE_RAW)); // array
 </code>
 
 **Parameters:**
-- `int $type <p>
-One of <b>INPUT_GET</b>, <b>INPUT_POST</b>,
-<b>INPUT_COOKIE</b>, <b>INPUT_SERVER</b>, or
-<b>INPUT_ENV</b>.
-</p>`
-- `array<string, mixed>|null $definition [optional] <p>
-An array defining the arguments. A valid key is a string
-containing a variable name and a valid value is either a filter type, or an array
-optionally specifying the filter, flags and options. If the value is an
-array, valid keys are filter which specifies the
-filter type,
-flags which specifies any flags that apply to the
-filter, and options which specifies any options that
-apply to the filter. See the example below for a better understanding.
-</p>
-<p>
-This parameter can be also an integer holding a filter constant. Then all values in the
-input array are filtered by this filter.
-</p>`
-- `bool $add_empty [optional] <p>
-Add missing keys as <b>NULL</b> to the return value.
-</p>`
+- `int $type <p> One of <b>INPUT_GET</b>, <b>INPUT_POST</b>, <b>INPUT_COOKIE</b>, <b>INPUT_SERVER</b>, or <b>INPUT_ENV</b>. </p>`
+- `array<string, mixed>|null $definition [optional] <p> An array defining the arguments. A valid key is a string containing a variable name and a valid value is either a filter type, or an array optionally specifying the filter, flags and options. If the value is an array, valid keys are filter which specifies the filter type, flags which specifies any flags that apply to the filter, and options which specifies any options that apply to the filter. See the example below for a better understanding. </p> <p> This parameter can be also an integer holding a filter constant. Then all values in the input array are filtered by this filter. </p>`
+- `bool $add_empty [optional] <p> Add missing keys as <b>NULL</b> to the return value. </p>`
 
 **Return:**
-- `array<string,mixed>|false|null <p>
-An array containing the values of the requested variables on success, or <b>FALSE</b> on failure.
-An array value will be <b>FALSE</b> if the filter fails, or <b>NULL</b> if the variable is not
-set. Or if the flag <b>FILTER_NULL_ON_FAILURE</b> is used, it returns <b>FALSE</b> if the variable
-is not set and <b>NULL</b> if the filter fails.
-</p>`
+- `array<string, mixed>|false|null <p> An array containing the values of the requested variables on success, or <b>FALSE</b> on failure. An array value will be <b>FALSE</b> if the filter fails, or <b>NULL</b> if the variable is not set. Or if the flag <b>FILTER_NULL_ON_FAILURE</b> is used, it returns <b>FALSE</b> if the variable is not set and <b>NULL</b> if the filter fails. </p>`
 
 --------
 
-## filter_var(float|int|string|null $variable, int $filter, int|int[] $options): mixed
+## static filter_var(float|int|string|null $variable, int $filter, int|int[] $options): mixed
 <a href="#voku-php-readme-class-methods">↑</a>
 "filter_var()"-wrapper with normalizes to UTF-8 NFC, converting from WINDOWS-1252 when needed.
 
@@ -1095,61 +1007,16 @@ Filters a variable with a specified filter.
 EXAMPLE: <code>UTF8::filter_var('-ABC-中文空白-', FILTER_VALIDATE_URL); // false</code>
 
 **Parameters:**
-- `float|int|string|null $variable <p>
-Value to filter.
-</p>`
-- `int $filter [optional] <p>
-The ID of the filter to apply. The
-manual page lists the available filters.
-</p>`
-- `int|int[] $options [optional] <p>
-Associative array of options or bitwise disjunction of flags. If filter
-accepts options, flags can be provided in "flags" field of array. For
-the "callback" filter, callable type should be passed. The
-callback must accept one argument, the value to be filtered, and return
-the value after filtering/sanitizing it.
-</p>
-<p>
-<code>
-// for filters that accept options, use this format
-$options = array(
-'options' => array(
-'default' => 3, // value to return if the filter fails
-// other options here
-'min_range' => 0
-),
-'flags' => FILTER_FLAG_ALLOW_OCTAL,
-);
-$var = filter_var('0755', FILTER_VALIDATE_INT, $options);
-// for filter that only accept flags, you can pass them directly
-$var = filter_var('oops', FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
-// for filter that only accept flags, you can also pass as an array
-$var = filter_var('oops', FILTER_VALIDATE_BOOLEAN,
-array('flags' => FILTER_NULL_ON_FAILURE));
-// callback validate filter
-function foo($value)
-{
-// Expected format: Surname, GivenNames
-if (strpos($value, ", ") === false) return false;
-list($surname, $givennames) = explode(", ", $value, 2);
-$empty = (empty($surname) || empty($givennames));
-$notstrings = (!is_string($surname) || !is_string($givennames));
-if ($empty || $notstrings) {
-return false;
-} else {
-return $value;
-}
-}
-$var = filter_var('Doe, Jane Sue', FILTER_CALLBACK, array('options' => 'foo'));
-</code>
-</p>`
+- `float|int|string|null $variable <p> Value to filter. </p>`
+- `int $filter [optional] <p> The ID of the filter to apply. The manual page lists the available filters. </p>`
+- `int|int[] $options [optional] <p> Associative array of options or bitwise disjunction of flags. If filter accepts options, flags can be provided in "flags" field of array. For the "callback" filter, callable type should be passed. The callback must accept one argument, the value to be filtered, and return the value after filtering/sanitizing it. </p> <p> <code> // for filters that accept options, use this format $options = array( 'options' => array( 'default' => 3, // value to return if the filter fails // other options here 'min_range' => 0 ), 'flags' => FILTER_FLAG_ALLOW_OCTAL, ); $var = filter_var('0755', FILTER_VALIDATE_INT, $options); // for filter that only accept flags, you can pass them directly $var = filter_var('oops', FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE); // for filter that only accept flags, you can also pass as an array $var = filter_var('oops', FILTER_VALIDATE_BOOLEAN, array('flags' => FILTER_NULL_ON_FAILURE)); // callback validate filter function foo($value) { // Expected format: Surname, GivenNames if (strpos($value, ", ") === false) return false; list($surname, $givennames) = explode(", ", $value, 2); $empty = (empty($surname) || empty($givennames)); $notstrings = (!is_string($surname) || !is_string($givennames)); if ($empty || $notstrings) { return false; } else { return $value; } } $var = filter_var('Doe, Jane Sue', FILTER_CALLBACK, array('options' => 'foo')); </code> </p>`
 
 **Return:**
 - `mixed <p>The filtered data, or <b>FALSE</b> if the filter fails.</p>`
 
 --------
 
-## filter_var_array(array $data, array|int $definition, bool $add_empty): array<string,mixed>|false|null
+## static filter_var_array(array<string, mixed> $data, array<string, mixed>|int $definition, bool $add_empty): array<string, mixed>|false|null
 <a href="#voku-php-readme-class-methods">↑</a>
 "filter_var_array()"-wrapper with normalizes to UTF-8 NFC, converting from WINDOWS-1252 when needed.
 
@@ -1172,38 +1039,16 @@ UTF8::filter_var_array($data, $filters, true); // ['name' => 'Κόσμε', 'age'
 </code>
 
 **Parameters:**
-- `array<string, mixed> $data <p>
-An array with string keys containing the data to filter.
-</p>`
-- `array<string, mixed>|int $definition [optional] <p>
-An array defining the arguments. A valid key is a string
-containing a variable name and a valid value is either a
-filter type, or an
-array optionally specifying the filter, flags and options.
-If the value is an array, valid keys are filter
-which specifies the filter type,
-flags which specifies any flags that apply to the
-filter, and options which specifies any options that
-apply to the filter. See the example below for a better understanding.
-</p>
-<p>
-This parameter can be also an integer holding a filter constant. Then all values
-in the input array are filtered by this filter.
-</p>`
-- `bool $add_empty [optional] <p>
-Add missing keys as <b>NULL</b> to the return value.
-</p>`
+- `array<string, mixed> $data <p> An array with string keys containing the data to filter. </p>`
+- `array<string, mixed>|int $definition [optional] <p> An array defining the arguments. A valid key is a string containing a variable name and a valid value is either a filter type, or an array optionally specifying the filter, flags and options. If the value is an array, valid keys are filter which specifies the filter type, flags which specifies any flags that apply to the filter, and options which specifies any options that apply to the filter. See the example below for a better understanding. </p> <p> This parameter can be also an integer holding a filter constant. Then all values in the input array are filtered by this filter. </p>`
+- `bool $add_empty [optional] <p> Add missing keys as <b>NULL</b> to the return value. </p>`
 
 **Return:**
-- `array<string,mixed>|false|null <p>
-An array containing the values of the requested variables on success, or <b>FALSE</b> on failure.
-An array value will be <b>FALSE</b> if the filter fails, or <b>NULL</b> if the variable is not
-set.
-</p>`
+- `array<string, mixed>|false|null <p> An array containing the values of the requested variables on success, or <b>FALSE</b> on failure. An array value will be <b>FALSE</b> if the filter fails, or <b>NULL</b> if the variable is not set. </p>`
 
 --------
 
-## finfo_loaded(): bool
+## static finfo_loaded(): bool
 <a href="#voku-php-readme-class-methods">↑</a>
 Checks whether finfo is available on the server.
 
@@ -1215,7 +1060,7 @@ __nothing__
 
 --------
 
-## first_char(string $str, int $n, string $encoding): string
+## static first_char(string $str, int<1, max> $n, string $encoding): string
 <a href="#voku-php-readme-class-methods">↑</a>
 Returns the first $n characters of the string.
 
@@ -1229,7 +1074,7 @@ Returns the first $n characters of the string.
 
 --------
 
-## fits_inside(string $str, int $box_size): bool
+## static fits_inside(string $str, int $box_size): bool
 <a href="#voku-php-readme-class-methods">↑</a>
 Check if the number of Unicode characters isn't greater than the specified integer.
 
@@ -1244,7 +1089,7 @@ EXAMPLE: <code>UTF8::fits_inside('κόσμε', 6); // false</code>
 
 --------
 
-## fix_simple_utf8(string $str): string
+## static fix_simple_utf8(string $str): string
 <a href="#voku-php-readme-class-methods">↑</a>
 Try to fix simple broken UTF-8 strings.
 
@@ -1264,7 +1109,7 @@ See: http://en.wikipedia.org/wiki/Windows-1252
 
 --------
 
-## fix_utf8(mixed $str): mixed
+## static fix_utf8(mixed $str): mixed
 <a href="#voku-php-readme-class-methods">↑</a>
 Fix a broken, double or multiple encoded UTF8 string.
 
@@ -1274,12 +1119,11 @@ EXAMPLE: <code>UTF8::fix_utf8('FÃÂÂÂÂ©dÃÂÂÂÂ©ration'); // 'Fédérat
 - `mixed $str you can use a string or an array of strings`
 
 **Return:**
-- `mixed <p>Will return the fixed input-"array" or
-the fixed input-"string".</p>`
+- `mixed <p>Will return the fixed input-"array" or the fixed input-"string".</p>`
 
 --------
 
-## getCharDirection(string $char): string
+## static getCharDirection(string $char): string
 <a href="#voku-php-readme-class-methods">↑</a>
 Get character of a specific character.
 
@@ -1293,7 +1137,7 @@ EXAMPLE: <code>UTF8::getCharDirection('ا'); // 'RTL'</code>
 
 --------
 
-## getSupportInfo(string|null $key): mixed
+## static getSupportInfo(string|null $key): mixed
 <a href="#voku-php-readme-class-methods">↑</a>
 Check for php-support.
 
@@ -1301,20 +1145,18 @@ Check for php-support.
 - `string|null $key`
 
 **Return:**
-- `mixed Return the full support-"array", if $key === null<br>
-return bool-value, if $key is used and available<br>
-otherwise return <strong>null</strong>`
+- `mixed Return the full support-"array", if $key === null<br> return bool-value, if $key is used and available<br> otherwise return <strong>null</strong>`
 
 --------
 
-## getUrlParamFromArray(string $param, array $data): mixed
+## static getUrlParamFromArray(string $param, array<array-key, mixed> $data): mixed
 <a href="#voku-php-readme-class-methods">↑</a>
 Get data from an array via array like string.
 
 EXAMPLE: <code>$array['foo'][123] = 'lall'; UTF8::getUrlParamFromArray('foo[123]', $array); // 'lall'</code>
 
 **Parameters:**
-- `array<array-key, mixed> $param`
+- `string $param`
 - `array<array-key, mixed> $data`
 
 **Return:**
@@ -1322,21 +1164,21 @@ EXAMPLE: <code>$array['foo'][123] = 'lall'; UTF8::getUrlParamFromArray('foo[123]
 
 --------
 
-## get_file_type(string $str, array{ext: null|string, mime: null|string, type: null|string} $fallback): array{ext: null|string, mime: null|string, type: null|string}
+## static get_file_type(string $str, array{ext: null|string, mime: null|string, type: null|string} $fallback): array{ext: null|string, mime: null|string, type: null|string}
 <a href="#voku-php-readme-class-methods">↑</a>
 Warning: this method only works for some file-types (png, jpg)
          if you need more supported types, please use e.g. "finfo"
 
 **Parameters:**
 - `string $str`
-- `array{ext: (null|string), mime: (null|string), type: (null|string)} $fallback`
+- `array{ext: null|string, mime: null|string, type: null|string} $fallback`
 
 **Return:**
 - `array{ext: null|string, mime: null|string, type: null|string}`
 
 --------
 
-## get_random_string(int $length, string $possible_chars, string $encoding): string
+## static get_random_string(int<1, max> $length, string $possible_chars, string $encoding): string
 <a href="#voku-php-readme-class-methods">↑</a>
 
 
@@ -1350,7 +1192,7 @@ Warning: this method only works for some file-types (png, jpg)
 
 --------
 
-## get_unique_string(int|string $extra_entropy, bool $use_md5): non-empty-string
+## static get_unique_string(int|string $extra_entropy, bool $use_md5): non-empty-string
 <a href="#voku-php-readme-class-methods">↑</a>
 
 
@@ -1363,7 +1205,7 @@ Warning: this method only works for some file-types (png, jpg)
 
 --------
 
-## has_lowercase(string $str): bool
+## static has_lowercase(string $str): bool
 <a href="#voku-php-readme-class-methods">↑</a>
 Returns true if the string contains a lower case char, false otherwise.
 
@@ -1375,7 +1217,7 @@ Returns true if the string contains a lower case char, false otherwise.
 
 --------
 
-## has_uppercase(string $str): bool
+## static has_uppercase(string $str): bool
 <a href="#voku-php-readme-class-methods">↑</a>
 Returns true if the string contains an upper case char, false otherwise.
 
@@ -1387,7 +1229,7 @@ Returns true if the string contains an upper case char, false otherwise.
 
 --------
 
-## has_whitespace(string $str): bool
+## static has_whitespace(string $str): bool
 <a href="#voku-php-readme-class-methods">↑</a>
 Returns true if the string contains whitespace, false otherwise.
 
@@ -1399,7 +1241,7 @@ Returns true if the string contains whitespace, false otherwise.
 
 --------
 
-## hex_to_chr(string $hexdec): string
+## static hex_to_chr(string $hexdec): string
 <a href="#voku-php-readme-class-methods">↑</a>
 Converts a hexadecimal value into a UTF-8 character.
 
@@ -1411,7 +1253,7 @@ Converts a hexadecimal value into a UTF-8 character.
 
 --------
 
-## hex_to_int(string $hexdec): false|int
+## static hex_to_int(string $hexdec): false|int
 <a href="#voku-php-readme-class-methods">↑</a>
 Converts hexadecimal U+xxxx code point representation to integer.
 
@@ -1423,7 +1265,7 @@ Converts hexadecimal U+xxxx code point representation to integer.
 
 --------
 
-## html_encode(string $str, bool $keep_ascii_chars, string $encoding): string
+## static html_encode(string $str, bool $keep_ascii_chars, string $encoding): string
 <a href="#voku-php-readme-class-methods">↑</a>
 Converts a UTF-8 string to a series of HTML numbered entities.
 
@@ -1437,7 +1279,7 @@ Converts a UTF-8 string to a series of HTML numbered entities.
 
 --------
 
-## html_entity_decode(string $str, int|null $flags, string $encoding): string
+## static html_entity_decode(string $str, int|null $flags, string $encoding): string
 <a href="#voku-php-readme-class-methods">↑</a>
 UTF-8 version of html_entity_decode()
 
@@ -1450,56 +1292,8 @@ semicolons, so we are left with our own little solution here. Bummer.
 Convert all HTML entities to their applicable characters.
 
 **Parameters:**
-- `string $str <p>
-The input string.
-</p>`
-- `int|null $flags [optional] <p>
-A bitmask of one or more of the following flags, which specify how to handle quotes
-and which document type to use. The default is ENT_COMPAT | ENT_HTML401.
-<table>
-Available <i>flags</i> constants
-<tr valign="top">
-<td>Constant Name</td>
-<td>Description</td>
-</tr>
-<tr valign="top">
-<td><b>ENT_COMPAT</b></td>
-<td>Will convert double-quotes and leave single-quotes alone.</td>
-</tr>
-<tr valign="top">
-<td><b>ENT_QUOTES</b></td>
-<td>Will convert both double and single quotes.</td>
-</tr>
-<tr valign="top">
-<td><b>ENT_NOQUOTES</b></td>
-<td>Will leave both double and single quotes unconverted.</td>
-</tr>
-<tr valign="top">
-<td><b>ENT_HTML401</b></td>
-<td>
-Handle code as HTML 4.01.
-</td>
-</tr>
-<tr valign="top">
-<td><b>ENT_XML1</b></td>
-<td>
-Handle code as XML 1.
-</td>
-</tr>
-<tr valign="top">
-<td><b>ENT_XHTML</b></td>
-<td>
-Handle code as XHTML.
-</td>
-</tr>
-<tr valign="top">
-<td><b>ENT_HTML5</b></td>
-<td>
-Handle code as HTML 5.
-</td>
-</tr>
-</table>
-</p>`
+- `string $str <p> The input string. </p>`
+- `int|null $flags [optional] <p> A bitmask of one or more of the following flags, which specify how to handle quotes and which document type to use. The default is ENT_COMPAT | ENT_HTML401. <table> Available <i>flags</i> constants <tr valign="top"> <td>Constant Name</td> <td>Description</td> </tr> <tr valign="top"> <td><b>ENT_COMPAT</b></td> <td>Will convert double-quotes and leave single-quotes alone.</td> </tr> <tr valign="top"> <td><b>ENT_QUOTES</b></td> <td>Will convert both double and single quotes.</td> </tr> <tr valign="top"> <td><b>ENT_NOQUOTES</b></td> <td>Will leave both double and single quotes unconverted.</td> </tr> <tr valign="top"> <td><b>ENT_HTML401</b></td> <td> Handle code as HTML 4.01. </td> </tr> <tr valign="top"> <td><b>ENT_XML1</b></td> <td> Handle code as XML 1. </td> </tr> <tr valign="top"> <td><b>ENT_XHTML</b></td> <td> Handle code as XHTML. </td> </tr> <tr valign="top"> <td><b>ENT_HTML5</b></td> <td> Handle code as HTML 5. </td> </tr> </table> </p>`
 - `string $encoding [optional] <p>Set the charset for e.g. "mb_" function</p>`
 
 **Return:**
@@ -1507,7 +1301,7 @@ Handle code as HTML 5.
 
 --------
 
-## html_escape(string $str, string $encoding): string
+## static html_escape(string $str, string $encoding): string
 <a href="#voku-php-readme-class-methods">↑</a>
 Create an escaped HTML version of the string via `UTF8::htmlspecialchars()`.
 
@@ -1520,7 +1314,7 @@ Create an escaped HTML version of the string via `UTF8::htmlspecialchars()`.
 
 --------
 
-## html_stripe_empty_tags(string $str): string
+## static html_stripe_empty_tags(string $str): string
 <a href="#voku-php-readme-class-methods">↑</a>
 Remove empty html-tag.
 
@@ -1534,116 +1328,24 @@ e.g.: <pre><tag></tag></pre>
 
 --------
 
-## htmlentities(string $str, int $flags, string $encoding, bool $double_encode): string
+## static htmlentities(string $str, int $flags, string $encoding, bool $double_encode): string
 <a href="#voku-php-readme-class-methods">↑</a>
 Convert all applicable characters to HTML entities: UTF-8 version of htmlentities().
 
 EXAMPLE: <code>UTF8::htmlentities('<白-öäü>'); // '&lt;&#30333;-&ouml;&auml;&uuml;&gt;'</code>
 
 **Parameters:**
-- `string $str <p>
-The input string.
-</p>`
-- `int $flags [optional] <p>
-A bitmask of one or more of the following flags, which specify how to handle
-quotes, invalid code unit sequences and the used document type. The default is
-ENT_COMPAT | ENT_HTML401.
-<table>
-Available <i>flags</i> constants
-<tr valign="top">
-<td>Constant Name</td>
-<td>Description</td>
-</tr>
-<tr valign="top">
-<td><b>ENT_COMPAT</b></td>
-<td>Will convert double-quotes and leave single-quotes alone.</td>
-</tr>
-<tr valign="top">
-<td><b>ENT_QUOTES</b></td>
-<td>Will convert both double and single quotes.</td>
-</tr>
-<tr valign="top">
-<td><b>ENT_NOQUOTES</b></td>
-<td>Will leave both double and single quotes unconverted.</td>
-</tr>
-<tr valign="top">
-<td><b>ENT_IGNORE</b></td>
-<td>
-Silently discard invalid code unit sequences instead of returning
-an empty string. Using this flag is discouraged as it
-may have security implications.
-</td>
-</tr>
-<tr valign="top">
-<td><b>ENT_SUBSTITUTE</b></td>
-<td>
-Replace invalid code unit sequences with a Unicode Replacement Character
-U+FFFD (UTF-8) or &#38;#38;#FFFD; (otherwise) instead of returning an empty
-string.
-</td>
-</tr>
-<tr valign="top">
-<td><b>ENT_DISALLOWED</b></td>
-<td>
-Replace invalid code points for the given document type with a
-Unicode Replacement Character U+FFFD (UTF-8) or &#38;#38;#FFFD;
-(otherwise) instead of leaving them as is. This may be useful, for
-instance, to ensure the well-formedness of XML documents with
-embedded external content.
-</td>
-</tr>
-<tr valign="top">
-<td><b>ENT_HTML401</b></td>
-<td>
-Handle code as HTML 4.01.
-</td>
-</tr>
-<tr valign="top">
-<td><b>ENT_XML1</b></td>
-<td>
-Handle code as XML 1.
-</td>
-</tr>
-<tr valign="top">
-<td><b>ENT_XHTML</b></td>
-<td>
-Handle code as XHTML.
-</td>
-</tr>
-<tr valign="top">
-<td><b>ENT_HTML5</b></td>
-<td>
-Handle code as HTML 5.
-</td>
-</tr>
-</table>
-</p>`
-- `string $encoding [optional] <p>
-Like <b>htmlspecialchars</b>,
-<b>htmlentities</b> takes an optional third argument
-<i>encoding</i> which defines encoding used in
-conversion.
-Although this argument is technically optional, you are highly
-encouraged to specify the correct value for your code.
-</p>`
-- `bool $double_encode [optional] <p>
-When <i>double_encode</i> is turned off PHP will not
-encode existing html entities. The default is to convert everything.
-</p>`
+- `string $str <p> The input string. </p>`
+- `int $flags [optional] <p> A bitmask of one or more of the following flags, which specify how to handle quotes, invalid code unit sequences and the used document type. The default is ENT_COMPAT | ENT_HTML401. <table> Available <i>flags</i> constants <tr valign="top"> <td>Constant Name</td> <td>Description</td> </tr> <tr valign="top"> <td><b>ENT_COMPAT</b></td> <td>Will convert double-quotes and leave single-quotes alone.</td> </tr> <tr valign="top"> <td><b>ENT_QUOTES</b></td> <td>Will convert both double and single quotes.</td> </tr> <tr valign="top"> <td><b>ENT_NOQUOTES</b></td> <td>Will leave both double and single quotes unconverted.</td> </tr> <tr valign="top"> <td><b>ENT_IGNORE</b></td> <td> Silently discard invalid code unit sequences instead of returning an empty string. Using this flag is discouraged as it may have security implications. </td> </tr> <tr valign="top"> <td><b>ENT_SUBSTITUTE</b></td> <td> Replace invalid code unit sequences with a Unicode Replacement Character U+FFFD (UTF-8) or &#38;#38;#FFFD; (otherwise) instead of returning an empty string. </td> </tr> <tr valign="top"> <td><b>ENT_DISALLOWED</b></td> <td> Replace invalid code points for the given document type with a Unicode Replacement Character U+FFFD (UTF-8) or &#38;#38;#FFFD; (otherwise) instead of leaving them as is. This may be useful, for instance, to ensure the well-formedness of XML documents with embedded external content. </td> </tr> <tr valign="top"> <td><b>ENT_HTML401</b></td> <td> Handle code as HTML 4.01. </td> </tr> <tr valign="top"> <td><b>ENT_XML1</b></td> <td> Handle code as XML 1. </td> </tr> <tr valign="top"> <td><b>ENT_XHTML</b></td> <td> Handle code as XHTML. </td> </tr> <tr valign="top"> <td><b>ENT_HTML5</b></td> <td> Handle code as HTML 5. </td> </tr> </table> </p>`
+- `string $encoding [optional] <p> Like <b>htmlspecialchars</b>, <b>htmlentities</b> takes an optional third argument <i>encoding</i> which defines encoding used in conversion. Although this argument is technically optional, you are highly encouraged to specify the correct value for your code. </p>`
+- `bool $double_encode [optional] <p> When <i>double_encode</i> is turned off PHP will not encode existing html entities. The default is to convert everything. </p>`
 
 **Return:**
-- `string <p>
-The encoded string.
-<br><br>
-If the input <i>string</i> contains an invalid code unit
-sequence within the given <i>encoding</i> an empty string
-will be returned, unless either the <b>ENT_IGNORE</b> or
-<b>ENT_SUBSTITUTE</b> flags are set.
-</p>`
+- `string <p> The encoded string. <br><br> If the input <i>string</i> contains an invalid code unit sequence within the given <i>encoding</i> an empty string will be returned, unless either the <b>ENT_IGNORE</b> or <b>ENT_SUBSTITUTE</b> flags are set. </p>`
 
 --------
 
-## htmlspecialchars(string $str, int $flags, string $encoding, bool $double_encode): string
+## static htmlspecialchars(string $str, int $flags, string $encoding, bool $double_encode): string
 <a href="#voku-php-readme-class-methods">↑</a>
 Convert only special characters to HTML entities: UTF-8 version of htmlspecialchars()
 
@@ -1652,112 +1354,17 @@ INFO: Take a look at "UTF8::htmlentities()"
 EXAMPLE: <code>UTF8::htmlspecialchars('<白-öäü>'); // '&lt;白-öäü&gt;'</code>
 
 **Parameters:**
-- `string $str <p>
-The string being converted.
-</p>`
-- `int $flags [optional] <p>
-A bitmask of one or more of the following flags, which specify how to handle
-quotes, invalid code unit sequences and the used document type. The default is
-ENT_COMPAT | ENT_HTML401.
-<table>
-Available <i>flags</i> constants
-<tr valign="top">
-<td>Constant Name</td>
-<td>Description</td>
-</tr>
-<tr valign="top">
-<td><b>ENT_COMPAT</b></td>
-<td>Will convert double-quotes and leave single-quotes alone.</td>
-</tr>
-<tr valign="top">
-<td><b>ENT_QUOTES</b></td>
-<td>Will convert both double and single quotes.</td>
-</tr>
-<tr valign="top">
-<td><b>ENT_NOQUOTES</b></td>
-<td>Will leave both double and single quotes unconverted.</td>
-</tr>
-<tr valign="top">
-<td><b>ENT_IGNORE</b></td>
-<td>
-Silently discard invalid code unit sequences instead of returning
-an empty string. Using this flag is discouraged as it
-may have security implications.
-</td>
-</tr>
-<tr valign="top">
-<td><b>ENT_SUBSTITUTE</b></td>
-<td>
-Replace invalid code unit sequences with a Unicode Replacement Character
-U+FFFD (UTF-8) or &#38;#38;#FFFD; (otherwise) instead of returning an empty
-string.
-</td>
-</tr>
-<tr valign="top">
-<td><b>ENT_DISALLOWED</b></td>
-<td>
-Replace invalid code points for the given document type with a
-Unicode Replacement Character U+FFFD (UTF-8) or &#38;#38;#FFFD;
-(otherwise) instead of leaving them as is. This may be useful, for
-instance, to ensure the well-formedness of XML documents with
-embedded external content.
-</td>
-</tr>
-<tr valign="top">
-<td><b>ENT_HTML401</b></td>
-<td>
-Handle code as HTML 4.01.
-</td>
-</tr>
-<tr valign="top">
-<td><b>ENT_XML1</b></td>
-<td>
-Handle code as XML 1.
-</td>
-</tr>
-<tr valign="top">
-<td><b>ENT_XHTML</b></td>
-<td>
-Handle code as XHTML.
-</td>
-</tr>
-<tr valign="top">
-<td><b>ENT_HTML5</b></td>
-<td>
-Handle code as HTML 5.
-</td>
-</tr>
-</table>
-</p>`
-- `string $encoding [optional] <p>
-Defines encoding used in conversion.
-</p>
-<p>
-For the purposes of this function, the encodings
-ISO-8859-1, ISO-8859-15,
-UTF-8, cp866,
-cp1251, cp1252, and
-KOI8-R are effectively equivalent, provided the
-<i>string</i> itself is valid for the encoding, as
-the characters affected by <b>htmlspecialchars</b> occupy
-the same positions in all of these encodings.
-</p>`
-- `bool $double_encode [optional] <p>
-When <i>double_encode</i> is turned off PHP will not
-encode existing html entities, the default is to convert everything.
-</p>`
+- `string $str <p> The string being converted. </p>`
+- `int $flags [optional] <p> A bitmask of one or more of the following flags, which specify how to handle quotes, invalid code unit sequences and the used document type. The default is ENT_COMPAT | ENT_HTML401. <table> Available <i>flags</i> constants <tr valign="top"> <td>Constant Name</td> <td>Description</td> </tr> <tr valign="top"> <td><b>ENT_COMPAT</b></td> <td>Will convert double-quotes and leave single-quotes alone.</td> </tr> <tr valign="top"> <td><b>ENT_QUOTES</b></td> <td>Will convert both double and single quotes.</td> </tr> <tr valign="top"> <td><b>ENT_NOQUOTES</b></td> <td>Will leave both double and single quotes unconverted.</td> </tr> <tr valign="top"> <td><b>ENT_IGNORE</b></td> <td> Silently discard invalid code unit sequences instead of returning an empty string. Using this flag is discouraged as it may have security implications. </td> </tr> <tr valign="top"> <td><b>ENT_SUBSTITUTE</b></td> <td> Replace invalid code unit sequences with a Unicode Replacement Character U+FFFD (UTF-8) or &#38;#38;#FFFD; (otherwise) instead of returning an empty string. </td> </tr> <tr valign="top"> <td><b>ENT_DISALLOWED</b></td> <td> Replace invalid code points for the given document type with a Unicode Replacement Character U+FFFD (UTF-8) or &#38;#38;#FFFD; (otherwise) instead of leaving them as is. This may be useful, for instance, to ensure the well-formedness of XML documents with embedded external content. </td> </tr> <tr valign="top"> <td><b>ENT_HTML401</b></td> <td> Handle code as HTML 4.01. </td> </tr> <tr valign="top"> <td><b>ENT_XML1</b></td> <td> Handle code as XML 1. </td> </tr> <tr valign="top"> <td><b>ENT_XHTML</b></td> <td> Handle code as XHTML. </td> </tr> <tr valign="top"> <td><b>ENT_HTML5</b></td> <td> Handle code as HTML 5. </td> </tr> </table> </p>`
+- `string $encoding [optional] <p> Defines encoding used in conversion. </p> <p> For the purposes of this function, the encodings ISO-8859-1, ISO-8859-15, UTF-8, cp866, cp1251, cp1252, and KOI8-R are effectively equivalent, provided the <i>string</i> itself is valid for the encoding, as the characters affected by <b>htmlspecialchars</b> occupy the same positions in all of these encodings. </p>`
+- `bool $double_encode [optional] <p> When <i>double_encode</i> is turned off PHP will not encode existing html entities, the default is to convert everything. </p>`
 
 **Return:**
-- `string <p>The converted string.</p>
-<p>
-If the input <i>string</i> contains an invalid code unit
-sequence within the given <i>encoding</i> an empty string
-will be returned, unless either the <b>ENT_IGNORE</b> or
-<b>ENT_SUBSTITUTE</b> flags are set.</p>`
+- `string <p>The converted string.</p> <p> If the input <i>string</i> contains an invalid code unit sequence within the given <i>encoding</i> an empty string will be returned, unless either the <b>ENT_IGNORE</b> or <b>ENT_SUBSTITUTE</b> flags are set.</p>`
 
 --------
 
-## iconv_loaded(): bool
+## static iconv_loaded(): bool
 <a href="#voku-php-readme-class-methods">↑</a>
 Checks whether iconv is available on the server.
 
@@ -1769,7 +1376,7 @@ __nothing__
 
 --------
 
-## int_to_hex(int $int, string $prefix): string
+## static int_to_hex(int $int, string $prefix): string
 <a href="#voku-php-readme-class-methods">↑</a>
 Converts Integer to hexadecimal U+xxxx code point representation.
 
@@ -1782,7 +1389,7 @@ Converts Integer to hexadecimal U+xxxx code point representation.
 
 --------
 
-## intlChar_loaded(): bool
+## static intlChar_loaded(): bool
 <a href="#voku-php-readme-class-methods">↑</a>
 Checks whether intl-char is available on the server.
 
@@ -1794,7 +1401,7 @@ __nothing__
 
 --------
 
-## intl_loaded(): bool
+## static intl_loaded(): bool
 <a href="#voku-php-readme-class-methods">↑</a>
 Checks whether intl is available on the server.
 
@@ -1806,7 +1413,7 @@ __nothing__
 
 --------
 
-## is_alpha(string $str): bool
+## static is_alpha(string $str): bool
 <a href="#voku-php-readme-class-methods">↑</a>
 Returns true if the string contains only alphabetic chars, false otherwise.
 
@@ -1818,7 +1425,7 @@ Returns true if the string contains only alphabetic chars, false otherwise.
 
 --------
 
-## is_alphanumeric(string $str): bool
+## static is_alphanumeric(string $str): bool
 <a href="#voku-php-readme-class-methods">↑</a>
 Returns true if the string contains only alphabetic and numeric chars, false otherwise.
 
@@ -1830,7 +1437,7 @@ Returns true if the string contains only alphabetic and numeric chars, false oth
 
 --------
 
-## is_ascii(string $str): bool
+## static is_ascii(string $str): bool
 <a href="#voku-php-readme-class-methods">↑</a>
 Checks if a string is 7 bit ASCII.
 
@@ -1840,14 +1447,11 @@ EXAMPLE: <code>UTF8::is_ascii('白'); // false</code>
 - `string $str <p>The string to check.</p>`
 
 **Return:**
-- `bool <p>
-<strong>true</strong> if it is ASCII<br>
-<strong>false</strong> otherwise
-</p>`
+- `bool <p> <strong>true</strong> if it is ASCII<br> <strong>false</strong> otherwise </p>`
 
 --------
 
-## is_base64(string|null $str, bool $empty_string_is_valid): bool
+## static is_base64(string|null $str, bool $empty_string_is_valid): bool
 <a href="#voku-php-readme-class-methods">↑</a>
 Returns true if the string is base64 encoded, false otherwise.
 
@@ -1862,7 +1466,7 @@ EXAMPLE: <code>UTF8::is_base64('4KSu4KWL4KSo4KS/4KSa'); // true</code>
 
 --------
 
-## is_binary(int|string $input, bool $strict): bool
+## static is_binary(int|string $input, bool $strict): bool
 <a href="#voku-php-readme-class-methods">↑</a>
 Check if the input is binary... (is look like a hack).
 
@@ -1877,7 +1481,7 @@ EXAMPLE: <code>UTF8::is_binary(01); // true</code>
 
 --------
 
-## is_binary_file(string $file): bool
+## static is_binary_file(string $file): bool
 <a href="#voku-php-readme-class-methods">↑</a>
 Check if the file is binary.
 
@@ -1891,7 +1495,7 @@ EXAMPLE: <code>UTF8::is_binary_file('./utf-16-le.txt'); // true</code>
 
 --------
 
-## is_blank(string $str): bool
+## static is_blank(string $str): bool
 <a href="#voku-php-readme-class-methods">↑</a>
 Returns true if the string contains only whitespace chars, false otherwise.
 
@@ -1903,7 +1507,7 @@ Returns true if the string contains only whitespace chars, false otherwise.
 
 --------
 
-## is_bom(string $str): bool
+## static is_bom(string $str): bool
 <a href="#voku-php-readme-class-methods">↑</a>
 Checks if the given string is equal to any "Byte Order Mark".
 
@@ -1919,7 +1523,7 @@ EXAMPLE: <code>UTF8::is_bom("\xef\xbb\xbf"); // true</code>
 
 --------
 
-## is_empty(array|float|int|string $str): bool
+## static is_empty(array<array-key, mixed>|float|int|string $str): bool
 <a href="#voku-php-readme-class-methods">↑</a>
 Determine whether the string is considered to be empty.
 
@@ -1934,7 +1538,7 @@ empty() does not generate a warning if the variable does not exist.
 
 --------
 
-## is_hexadecimal(string $str): bool
+## static is_hexadecimal(string $str): bool
 <a href="#voku-php-readme-class-methods">↑</a>
 Returns true if the string contains only hexadecimal chars, false otherwise.
 
@@ -1946,7 +1550,7 @@ Returns true if the string contains only hexadecimal chars, false otherwise.
 
 --------
 
-## is_html(string $str): bool
+## static is_html(string $str): bool
 <a href="#voku-php-readme-class-methods">↑</a>
 Check if the string contains any HTML tags.
 
@@ -1960,7 +1564,7 @@ EXAMPLE: <code>UTF8::is_html('<b>lall</b>'); // true</code>
 
 --------
 
-## is_json(string $str, bool $only_array_or_object_results_are_valid): bool
+## static is_json(string $str, bool $only_array_or_object_results_are_valid): bool
 <a href="#voku-php-readme-class-methods">↑</a>
 Try to check if "$str" is a JSON-string.
 
@@ -1968,15 +1572,14 @@ EXAMPLE: <code>UTF8::is_json('{"array":[1,"¥","ä"]}'); // true</code>
 
 **Parameters:**
 - `string $str <p>The input string.</p>`
-- `bool $only_array_or_object_results_are_valid [optional] <p>Only array and objects are valid json
-results.</p>`
+- `bool $only_array_or_object_results_are_valid [optional] <p>Only array and objects are valid json results.</p>`
 
 **Return:**
 - `bool <p>Whether or not the $str is in JSON format.</p>`
 
 --------
 
-## is_lowercase(string $str): bool
+## static is_lowercase(string $str): bool
 <a href="#voku-php-readme-class-methods">↑</a>
 
 
@@ -1988,7 +1591,7 @@ results.</p>`
 
 --------
 
-## is_printable(string $str, bool $ignore_control_characters): bool
+## static is_printable(string $str, bool $ignore_control_characters): bool
 <a href="#voku-php-readme-class-methods">↑</a>
 Returns true if the string contains only printable (non-invisible) chars, false otherwise.
 
@@ -2001,7 +1604,7 @@ Returns true if the string contains only printable (non-invisible) chars, false 
 
 --------
 
-## is_punctuation(string $str): bool
+## static is_punctuation(string $str): bool
 <a href="#voku-php-readme-class-methods">↑</a>
 Returns true if the string contains only punctuation chars, false otherwise.
 
@@ -2013,7 +1616,7 @@ Returns true if the string contains only punctuation chars, false otherwise.
 
 --------
 
-## is_serialized(string $str): bool
+## static is_serialized(string $str): bool
 <a href="#voku-php-readme-class-methods">↑</a>
 Returns true if the string is serialized, false otherwise.
 
@@ -2025,7 +1628,7 @@ Returns true if the string is serialized, false otherwise.
 
 --------
 
-## is_uppercase(string $str): bool
+## static is_uppercase(string $str): bool
 <a href="#voku-php-readme-class-methods">↑</a>
 Returns true if the string contains only lower case chars, false
 otherwise.
@@ -2038,7 +1641,7 @@ otherwise.
 
 --------
 
-## is_url(string $url, bool $disallow_localhost): bool
+## static is_url(string $url, bool $disallow_localhost): bool
 <a href="#voku-php-readme-class-methods">↑</a>
 Check if $url is an correct url.
 
@@ -2051,7 +1654,7 @@ Check if $url is an correct url.
 
 --------
 
-## is_utf8(int|string|string[]|null $str, bool $strict): bool
+## static is_utf8(int|string|string[]|null $str, bool $strict): bool
 <a href="#voku-php-readme-class-methods">↑</a>
 Checks whether the passed input contains only byte sequences that appear valid UTF-8.
 
@@ -2070,7 +1673,7 @@ UTF8::is_utf8(["Iñtërnâtiônàlizætiøn\xA0\xA1", 'bar']); // false
 
 --------
 
-## is_utf16(string $str, bool $check_if_string_is_binary): false|int
+## static is_utf16(string $str, bool $check_if_string_is_binary): false|int
 <a href="#voku-php-readme-class-methods">↑</a>
 Check if the string is UTF-16.
 
@@ -2087,13 +1690,11 @@ UTF8::is_utf16(file_get_contents('utf-8.txt')); // false
 - `bool $check_if_string_is_binary`
 
 **Return:**
-- `false|int <strong>false</strong> if is't not UTF-16,<br>
-<strong>1</strong> for UTF-16LE,<br>
-<strong>2</strong> for UTF-16BE`
+- `false|int <strong>false</strong> if is't not UTF-16,<br> <strong>1</strong> for UTF-16LE,<br> <strong>2</strong> for UTF-16BE`
 
 --------
 
-## is_utf32(string $str, bool $check_if_string_is_binary): false|int
+## static is_utf32(string $str, bool $check_if_string_is_binary): false|int
 <a href="#voku-php-readme-class-methods">↑</a>
 Check if the string is UTF-32.
 
@@ -2110,13 +1711,11 @@ UTF8::is_utf32(file_get_contents('utf-8.txt')); // false
 - `bool $check_if_string_is_binary`
 
 **Return:**
-- `false|int <strong>false</strong> if is't not UTF-32,<br>
-<strong>1</strong> for UTF-32LE,<br>
-<strong>2</strong> for UTF-32BE`
+- `false|int <strong>false</strong> if is't not UTF-32,<br> <strong>1</strong> for UTF-32LE,<br> <strong>2</strong> for UTF-32BE`
 
 --------
 
-## json_decode(string $json, bool $assoc, int $depth, int $options): mixed
+## static json_decode(string $json, bool $assoc, int $depth, int $options): mixed
 <a href="#voku-php-readme-class-methods">↑</a>
 (PHP 5 &gt;= 5.2.0, PECL json &gt;= 1.2.0)<br/>
 Decodes a JSON string
@@ -2124,38 +1723,17 @@ Decodes a JSON string
 EXAMPLE: <code>UTF8::json_decode('[1,"\u00a5","\u00e4"]'); // array(1, '¥', 'ä')</code>
 
 **Parameters:**
-- `string $json <p>
-The <i>json</i> string being decoded.
-</p>
-<p>
-This function only works with UTF-8 encoded strings.
-</p>
-<p>PHP implements a superset of
-JSON - it will also encode and decode scalar types and <b>NULL</b>. The JSON standard
-only supports these values when they are nested inside an array or an object.
-</p>`
-- `bool $assoc [optional] <p>
-When <b>TRUE</b>, returned objects will be converted into
-associative arrays.
-</p>`
-- `int $depth [optional] <p>
-User specified recursion depth.
-</p>`
-- `int $options [optional] <p>
-Bitmask of JSON decode options. Currently only
-<b>JSON_BIGINT_AS_STRING</b>
-is supported (default is to cast large integers as floats)
-</p>`
+- `string $json <p> The <i>json</i> string being decoded. </p> <p> This function only works with UTF-8 encoded strings. </p> <p>PHP implements a superset of JSON - it will also encode and decode scalar types and <b>NULL</b>. The JSON standard only supports these values when they are nested inside an array or an object. </p>`
+- `bool $assoc [optional] <p> When <b>TRUE</b>, returned objects will be converted into associative arrays. </p>`
+- `int $depth [optional] <p> User specified recursion depth. </p>`
+- `int $options [optional] <p> Bitmask of JSON decode options. Currently only <b>JSON_BIGINT_AS_STRING</b> is supported (default is to cast large integers as floats) </p>`
 
 **Return:**
-- `mixed <p>The value encoded in <i>json</i> in appropriate PHP type. Values true, false and
-null (case-insensitive) are returned as <b>TRUE</b>, <b>FALSE</b> and <b>NULL</b> respectively.
-<b>NULL</b> is returned if the <i>json</i> cannot be decoded or if the encoded data
-is deeper than the recursion limit.</p>`
+- `mixed <p>The value encoded in <i>json</i> in appropriate PHP type. Values true, false and null (case-insensitive) are returned as <b>TRUE</b>, <b>FALSE</b> and <b>NULL</b> respectively. <b>NULL</b> is returned if the <i>json</i> cannot be decoded or if the encoded data is deeper than the recursion limit.</p>`
 
 --------
 
-## json_encode(mixed $value, int $options, int $depth): false|string
+## static json_encode(mixed $value, int $options, int $depth): false|string
 <a href="#voku-php-readme-class-methods">↑</a>
 (PHP 5 &gt;= 5.2.0, PECL json &gt;= 1.2.0)<br/>
 Returns the JSON representation of a value.
@@ -2163,41 +1741,16 @@ Returns the JSON representation of a value.
 EXAMPLE: <code>UTF8::json_encode(array(1, '¥', 'ä')); // '[1,"\u00a5","\u00e4"]'</code>
 
 **Parameters:**
-- `mixed $value <p>
-The <i>value</i> being encoded. Can be any type except
-a resource.
-</p>
-<p>
-All string data must be UTF-8 encoded.
-</p>
-<p>PHP implements a superset of
-JSON - it will also encode and decode scalar types and <b>NULL</b>. The JSON standard
-only supports these values when they are nested inside an array or an object.
-</p>`
-- `int $options [optional] <p>
-Bitmask consisting of <b>JSON_HEX_QUOT</b>,
-<b>JSON_HEX_TAG</b>,
-<b>JSON_HEX_AMP</b>,
-<b>JSON_HEX_APOS</b>,
-<b>JSON_NUMERIC_CHECK</b>,
-<b>JSON_PRETTY_PRINT</b>,
-<b>JSON_UNESCAPED_SLASHES</b>,
-<b>JSON_FORCE_OBJECT</b>,
-<b>JSON_UNESCAPED_UNICODE</b>. The behaviour of these
-constants is described on
-the JSON constants page.
-</p>`
-- `int $depth [optional] <p>
-Set the maximum depth. Must be greater than zero.
-</p>`
+- `mixed $value <p> The <i>value</i> being encoded. Can be any type except a resource. </p> <p> All string data must be UTF-8 encoded. </p> <p>PHP implements a superset of JSON - it will also encode and decode scalar types and <b>NULL</b>. The JSON standard only supports these values when they are nested inside an array or an object. </p>`
+- `int $options [optional] <p> Bitmask consisting of <b>JSON_HEX_QUOT</b>, <b>JSON_HEX_TAG</b>, <b>JSON_HEX_AMP</b>, <b>JSON_HEX_APOS</b>, <b>JSON_NUMERIC_CHECK</b>, <b>JSON_PRETTY_PRINT</b>, <b>JSON_UNESCAPED_SLASHES</b>, <b>JSON_FORCE_OBJECT</b>, <b>JSON_UNESCAPED_UNICODE</b>. The behaviour of these constants is described on the JSON constants page. </p>`
+- `int $depth [optional] <p> Set the maximum depth. Must be greater than zero. </p>`
 
 **Return:**
-- `false|string <p>A JSON encoded <strong>string</strong> on success or<br>
-<strong>FALSE</strong> on failure.</p>`
+- `false|string <p>A JSON encoded <strong>string</strong> on success or<br> <strong>FALSE</strong> on failure.</p>`
 
 --------
 
-## json_loaded(): bool
+## static json_loaded(): bool
 <a href="#voku-php-readme-class-methods">↑</a>
 Checks whether JSON is available on the server.
 
@@ -2209,7 +1762,7 @@ __nothing__
 
 --------
 
-## lcfirst(string $str, string $encoding, bool $clean_utf8, string|null $lang, bool $try_to_keep_the_string_length): string
+## static lcfirst(string $str, string $encoding, bool $clean_utf8, string|null $lang, bool $try_to_keep_the_string_length): string
 <a href="#voku-php-readme-class-methods">↑</a>
 Makes string's first char lowercase.
 
@@ -2219,38 +1772,33 @@ EXAMPLE: <code>UTF8::lcfirst('ÑTËRNÂTIÔNÀLIZÆTIØN'); // ñTËRNÂTIÔNÀL
 - `string $str <p>The input string</p>`
 - `string $encoding [optional] <p>Set the charset for e.g. "mb_" function</p>`
 - `bool $clean_utf8 [optional] <p>Remove non UTF-8 chars from the string.</p>`
-- `string|null $lang [optional] <p>Set the language for special cases: az, el, lt,
-tr</p>`
-- `bool $try_to_keep_the_string_length [optional] <p>true === try to keep the string length: e.g. ẞ
--> ß</p>`
+- `string|null $lang [optional] <p>Set the language for special cases: az, el, lt, tr</p>`
+- `bool $try_to_keep_the_string_length [optional] <p>true === try to keep the string length: e.g. ẞ -> ß</p>`
 
 **Return:**
 - `string <p>The resulting string.</p>`
 
 --------
 
-## lcwords(string $str, string[] $exceptions, string $char_list, string $encoding, bool $clean_utf8, string|null $lang, bool $try_to_keep_the_string_length): string
+## static lcwords(string $str, string[] $exceptions, string $char_list, string $encoding, bool $clean_utf8, string|null $lang, bool $try_to_keep_the_string_length): string
 <a href="#voku-php-readme-class-methods">↑</a>
 Lowercase for all words in the string.
 
 **Parameters:**
 - `string $str <p>The input string.</p>`
 - `string[] $exceptions [optional] <p>Exclusion for some words.</p>`
-- `string $char_list [optional] <p>Additional chars that contains to words and do
-not start a new word.</p>`
+- `string $char_list [optional] <p>Additional chars that contains to words and do not start a new word.</p>`
 - `string $encoding [optional] <p>Set the charset.</p>`
 - `bool $clean_utf8 [optional] <p>Remove non UTF-8 chars from the string.</p>`
-- `string|null $lang [optional] <p>Set the language for special cases: az, el, lt,
-tr</p>`
-- `bool $try_to_keep_the_string_length [optional] <p>true === try to keep the string length: e.g. ẞ
--> ß</p>`
+- `string|null $lang [optional] <p>Set the language for special cases: az, el, lt, tr</p>`
+- `bool $try_to_keep_the_string_length [optional] <p>true === try to keep the string length: e.g. ẞ -> ß</p>`
 
 **Return:**
 - `string`
 
 --------
 
-## levenshtein(string $str1, string $str2, int $insertionCost, int $replacementCost, int $deletionCost): int
+## static levenshtein(string $str1, string $str2, int $insertionCost, int $replacementCost, int $deletionCost): int
 <a href="#voku-php-readme-class-methods">↑</a>
 Calculate Levenshtein distance between two strings.
 
@@ -2272,7 +1820,7 @@ Source: https://github.com/KEINOS/mb_levenshtein
 
 --------
 
-## ltrim(string $str, string|null $chars): string
+## static ltrim(string $str, string|null $chars): string
 <a href="#voku-php-readme-class-methods">↑</a>
 Strip whitespace or other characters from the beginning of a UTF-8 string.
 
@@ -2287,7 +1835,7 @@ EXAMPLE: <code>UTF8::ltrim('　中文空白　 '); // '中文空白　 '</code>
 
 --------
 
-## max(string|string[] $arg): string|null
+## static max(string|string[] $arg): string|null
 <a href="#voku-php-readme-class-methods">↑</a>
 Returns the UTF-8 character with the maximum code point in the given data.
 
@@ -2301,7 +1849,7 @@ EXAMPLE: <code>UTF8::max('abc-äöü-中文空白'); // 'ø'</code>
 
 --------
 
-## max_chr_width(string $str): int
+## static max_chr_width(string $str): int
 <a href="#voku-php-readme-class-methods">↑</a>
 Calculates and returns the maximum number of bytes taken by any
 UTF-8 encoded character in the given string.
@@ -2316,7 +1864,7 @@ EXAMPLE: <code>UTF8::max_chr_width('Intërnâtiônàlizætiøn'); // 2</code>
 
 --------
 
-## mbstring_loaded(): bool
+## static mbstring_loaded(): bool
 <a href="#voku-php-readme-class-methods">↑</a>
 Checks whether mbstring is available on the server.
 
@@ -2328,7 +1876,7 @@ __nothing__
 
 --------
 
-## min(string|string[] $arg): string|null
+## static min(string|string[] $arg): string|null
 <a href="#voku-php-readme-class-methods">↑</a>
 Returns the UTF-8 character with the minimum code point in the given data.
 
@@ -2342,7 +1890,7 @@ EXAMPLE: <code>UTF8::min('abc-äöü-中文空白'); // '-'</code>
 
 --------
 
-## normalize_encoding(mixed $encoding, mixed $fallback): mixed|string
+## static normalize_encoding(mixed $encoding, mixed $fallback): mixed|string
 <a href="#voku-php-readme-class-methods">↑</a>
 Normalize the encoding-"name" input.
 
@@ -2357,21 +1905,20 @@ EXAMPLE: <code>UTF8::normalize_encoding('UTF8'); // 'UTF-8'</code>
 
 --------
 
-## normalize_line_ending(string $str, string|string[] $replacer): string
+## static normalize_line_ending(string $str, string|string[] $replacer): string
 <a href="#voku-php-readme-class-methods">↑</a>
 Standardize line ending to unix-like.
 
 **Parameters:**
 - `string $str <p>The input string.</p>`
-- `string|string[] $replacer <p>The replacer char e.g. "\n" (Linux) or "\r\n" (Windows). You can also use \PHP_EOL
-here.</p>`
+- `string|string[] $replacer <p>The replacer char e.g. "\n" (Linux) or "\r\n" (Windows). You can also use \PHP_EOL here.</p>`
 
 **Return:**
 - `string <p>A string with normalized line ending.</p>`
 
 --------
 
-## normalize_msword(string $str): string
+## static normalize_msword(string $str): string
 <a href="#voku-php-readme-class-methods">↑</a>
 Normalize some MS Word special characters.
 
@@ -2385,7 +1932,7 @@ EXAMPLE: <code>UTF8::normalize_msword('„Abcdef…”'); // '"Abcdef..."'</code
 
 --------
 
-## normalize_whitespace(string $str, bool $keep_non_breaking_space, bool $keep_bidi_unicode_controls, bool $normalize_control_characters): string
+## static normalize_whitespace(string $str, bool $keep_non_breaking_space, bool $keep_bidi_unicode_controls, bool $normalize_control_characters): string
 <a href="#voku-php-readme-class-methods">↑</a>
 Normalize the whitespace.
 
@@ -2394,8 +1941,7 @@ EXAMPLE: <code>UTF8::normalize_whitespace("abc-\xc2\xa0-öäü-\xe2\x80\xaf-\xE2
 **Parameters:**
 - `string $str <p>The string to be normalized.</p>`
 - `bool $keep_non_breaking_space [optional] <p>Set to true, to keep non-breaking-spaces.</p>`
-- `bool $keep_bidi_unicode_controls [optional] <p>Set to true, to keep non-printable (for the web)
-bidirectional text chars.</p>`
+- `bool $keep_bidi_unicode_controls [optional] <p>Set to true, to keep non-printable (for the web) bidirectional text chars.</p>`
 - `bool $normalize_control_characters [optional] <p>Set to true, to convert e.g. LINE-, PARAGRAPH-SEPARATOR with "\n" and LINE TABULATION with "\t".</p>`
 
 **Return:**
@@ -2403,7 +1949,7 @@ bidirectional text chars.</p>`
 
 --------
 
-## ord(string $chr, string $encoding): int
+## static ord(string $chr, string $encoding): int
 <a href="#voku-php-readme-class-methods">↑</a>
 Calculates Unicode code point of the given UTF-8 encoded character.
 
@@ -2412,12 +1958,11 @@ Calculates Unicode code point of the given UTF-8 encoded character.
 - `string $encoding [optional] <p>Set the charset for e.g. "mb_" function</p>`
 
 **Return:**
-- `int <p>Unicode code point of the given character,<br>
-0 on invalid UTF-8 byte sequence</p>`
+- `int <p>Unicode code point of the given character,<br> 0 on invalid UTF-8 byte sequence</p>`
 
 --------
 
-## parse_str(string $str, array $result, bool $clean_utf8): bool
+## static parse_str(string $str, array<int|string, mixed> $result, bool $clean_utf8): bool
 <a href="#voku-php-readme-class-methods">↑</a>
 Parses the string into an array (into the the second parameter).
 
@@ -2431,7 +1976,7 @@ echo $array['Iñtërnâtiônéàlizætiøn']; // '測試'
 
 **Parameters:**
 - `string $str <p>The input string.</p>`
-- `array<(int|string), mixed> $result <p>The result will be returned into this reference parameter.</p>`
+- `array<int|string, mixed> $result <p>The result will be returned into this reference parameter.</p>`
 - `bool $clean_utf8 [optional] <p>Remove non UTF-8 chars from the string.</p>`
 
 **Return:**
@@ -2439,7 +1984,7 @@ echo $array['Iñtërnâtiônéàlizætiøn']; // '測試'
 
 --------
 
-## pcre_utf8_support(): bool
+## static pcre_utf8_support(): bool
 <a href="#voku-php-readme-class-methods">↑</a>
 Checks if \u modifier is available that enables Unicode support in PCRE.
 
@@ -2447,14 +1992,11 @@ Checks if \u modifier is available that enables Unicode support in PCRE.
 __nothing__
 
 **Return:**
-- `bool <p>
-<strong>true</strong> if support is available,<br>
-<strong>false</strong> otherwise
-</p>`
+- `bool <p> <strong>true</strong> if support is available,<br> <strong>false</strong> otherwise </p>`
 
 --------
 
-## range(int|string $var1, int|string $var2, bool $use_ctype, string $encoding, float|int $step): list<string>
+## static range(int|string $var1, int|string $var2, bool $use_ctype, string $encoding, float|int $step): list<string>
 <a href="#voku-php-readme-class-methods">↑</a>
 Create an array containing a range of UTF-8 characters.
 
@@ -2463,22 +2005,16 @@ EXAMPLE: <code>UTF8::range('κ', 'ζ'); // array('κ', 'ι', 'θ', 'η', 'ζ',)<
 **Parameters:**
 - `int|string $var1 <p>Numeric or hexadecimal code points, or a UTF-8 character to start from.</p>`
 - `int|string $var2 <p>Numeric or hexadecimal code points, or a UTF-8 character to end at.</p>`
-- `bool $use_ctype <p>use ctype to detect numeric and hexadecimal, otherwise we will use a simple
-"is_numeric"</p>`
+- `bool $use_ctype <p>use ctype to detect numeric and hexadecimal, otherwise we will use a simple "is_numeric"</p>`
 - `string $encoding [optional] <p>Set the charset for e.g. "mb_" function</p>`
-- `float|int $step [optional] <p>
-If a step value is given, it will be used as the
-increment between elements in the sequence. step
-should be given as a positive number. If not specified,
-step will default to 1.
-</p>`
+- `float|int $step [optional] <p> If a step value is given, it will be used as the increment between elements in the sequence. step should be given as a positive number. If not specified, step will default to 1. </p>`
 
 **Return:**
 - `list<string>`
 
 --------
 
-## rawurldecode(string $str, bool $multi_decode): string
+## static rawurldecode(string $str, bool $multi_decode): string
 <a href="#voku-php-readme-class-methods">↑</a>
 Multi decode HTML entity + fix urlencoded-win1252-chars.
 
@@ -2504,7 +2040,7 @@ e.g:
 
 --------
 
-## regex_replace(string $str, string $pattern, string $replacement, string $options, string $delimiter): string
+## static regex_replace(string $str, string $pattern, string $replacement, string $options, string $delimiter): string
 <a href="#voku-php-readme-class-methods">↑</a>
 Replaces all occurrences of $pattern in $str by $replacement.
 
@@ -2520,7 +2056,7 @@ Replaces all occurrences of $pattern in $str by $replacement.
 
 --------
 
-## remove_bom(string $str): string
+## static remove_bom(string $str): string
 <a href="#voku-php-readme-class-methods">↑</a>
 Remove the BOM from UTF-8 / UTF-16 / UTF-32 strings.
 
@@ -2534,7 +2070,7 @@ EXAMPLE: <code>UTF8::remove_bom("\xEF\xBB\xBFΜπορώ να"); // 'Μπορώ �
 
 --------
 
-## remove_duplicates(string $str, string|string[] $what): string
+## static remove_duplicates(string $str, string|string[] $what): string
 <a href="#voku-php-readme-class-methods">↑</a>
 Removes duplicate occurrences of a string in another string.
 
@@ -2549,22 +2085,20 @@ EXAMPLE: <code>UTF8::remove_duplicates('öäü-κόσμεκόσμε-äöü', '
 
 --------
 
-## remove_html(string $str, string $allowable_tags): string
+## static remove_html(string $str, string $allowable_tags): string
 <a href="#voku-php-readme-class-methods">↑</a>
 Remove html via "strip_tags()" from the string.
 
 **Parameters:**
 - `string $str <p>The input string.</p>`
-- `string $allowable_tags [optional] <p>You can use the optional second parameter to specify tags which
-should not be stripped. Default: null
-</p>`
+- `string $allowable_tags [optional] <p>You can use the optional second parameter to specify tags which should not be stripped. Default: null </p>`
 
 **Return:**
 - `string <p>A string with without html tags.</p>`
 
 --------
 
-## remove_html_breaks(string $str, string $replacement): string
+## static remove_html_breaks(string $str, string $replacement): string
 <a href="#voku-php-readme-class-methods">↑</a>
 Remove all breaks [<br> | \r\n | \r | \n | ...] from the string.
 
@@ -2577,7 +2111,7 @@ Remove all breaks [<br> | \r\n | \r | \n | ...] from the string.
 
 --------
 
-## remove_ileft(string $str, string $substring, string $encoding): string
+## static remove_ileft(string $str, string $substring, string $encoding): string
 <a href="#voku-php-readme-class-methods">↑</a>
 Returns a new string with the prefix $substring removed, if present and case-insensitive.
 
@@ -2591,7 +2125,7 @@ Returns a new string with the prefix $substring removed, if present and case-ins
 
 --------
 
-## remove_invisible_characters(string $str, bool $url_encoded, string $replacement, bool $keep_basic_control_characters): string
+## static remove_invisible_characters(string $str, bool $url_encoded, string $replacement, bool $keep_basic_control_characters): string
 <a href="#voku-php-readme-class-methods">↑</a>
 Remove invisible characters from a string.
 
@@ -2603,12 +2137,7 @@ copy&paste from https://github.com/bcit-ci/CodeIgniter/blob/develop/system/core/
 
 **Parameters:**
 - `string $str <p>The input string.</p>`
-- `bool $url_encoded [optional] <p>
-Try to remove url encoded control character.
-WARNING: maybe contains false-positives e.g. aa%0Baa -> aaaa.
-<br>
-Default: false
-</p>`
+- `bool $url_encoded [optional] <p> Try to remove url encoded control character. WARNING: maybe contains false-positives e.g. aa%0Baa -> aaaa. <br> Default: false </p>`
 - `string $replacement [optional] <p>The replacement character.</p>`
 - `bool $keep_basic_control_characters [optional] <p>Keep control characters like [LRM] or [LSEP].</p>`
 
@@ -2617,7 +2146,7 @@ Default: false
 
 --------
 
-## remove_iright(string $str, string $substring, string $encoding): string
+## static remove_iright(string $str, string $substring, string $encoding): string
 <a href="#voku-php-readme-class-methods">↑</a>
 Returns a new string with the suffix $substring removed, if present and case-insensitive.
 
@@ -2631,7 +2160,7 @@ Returns a new string with the suffix $substring removed, if present and case-ins
 
 --------
 
-## remove_left(string $str, string $substring, string $encoding): string
+## static remove_left(string $str, string $substring, string $encoding): string
 <a href="#voku-php-readme-class-methods">↑</a>
 Returns a new string with the prefix $substring removed, if present.
 
@@ -2645,7 +2174,7 @@ Returns a new string with the prefix $substring removed, if present.
 
 --------
 
-## remove_right(string $str, string $substring, string $encoding): string
+## static remove_right(string $str, string $substring, string $encoding): string
 <a href="#voku-php-readme-class-methods">↑</a>
 Returns a new string with the suffix $substring removed, if present.
 
@@ -2659,7 +2188,7 @@ Returns a new string with the suffix $substring removed, if present.
 
 --------
 
-## replace(string $str, string $search, string $replacement, bool $case_sensitive): string
+## static replace(string $str, string $search, string $replacement, bool $case_sensitive): string
 <a href="#voku-php-readme-class-methods">↑</a>
 Replaces all occurrences of $search in $str by $replacement.
 
@@ -2674,7 +2203,7 @@ Replaces all occurrences of $search in $str by $replacement.
 
 --------
 
-## replace_all(string $str, string[] $search, string|string[] $replacement, bool $case_sensitive): string
+## static replace_all(string $str, string[] $search, string|string[] $replacement, bool $case_sensitive): string
 <a href="#voku-php-readme-class-methods">↑</a>
 Replaces all occurrences of $search in $str by $replacement.
 
@@ -2689,7 +2218,7 @@ Replaces all occurrences of $search in $str by $replacement.
 
 --------
 
-## replace_diamond_question_mark(string $str, string $replacement_char, bool $process_invalid_utf8_chars): string
+## static replace_diamond_question_mark(string $str, string $replacement_char, bool $process_invalid_utf8_chars): string
 <a href="#voku-php-readme-class-methods">↑</a>
 Replace the diamond question mark (�) and invalid-UTF8 chars with the replacement.
 
@@ -2705,7 +2234,7 @@ EXAMPLE: <code>UTF8::replace_diamond_question_mark('中文空白�', ''); // '�
 
 --------
 
-## rtrim(string $str, string|null $chars): string
+## static rtrim(string $str, string|null $chars): string
 <a href="#voku-php-readme-class-methods">↑</a>
 Strip whitespace or other characters from the end of a UTF-8 string.
 
@@ -2720,7 +2249,7 @@ EXAMPLE: <code>UTF8::rtrim('-ABC-中文空白-  '); // '-ABC-中文空白-'</cod
 
 --------
 
-## showSupport(bool $useEcho): string
+## static showSupport(bool $useEcho): string
 <a href="#voku-php-readme-class-methods">↑</a>
 WARNING: Print native UTF-8 support (libs) by default, e.g. for debugging.
 
@@ -2732,7 +2261,7 @@ WARNING: Print native UTF-8 support (libs) by default, e.g. for debugging.
 
 --------
 
-## single_chr_html_encode(string $char, bool $keep_ascii_chars, string $encoding): string
+## static single_chr_html_encode(string $char, bool $keep_ascii_chars, string $encoding): string
 <a href="#voku-php-readme-class-methods">↑</a>
 Converts a UTF-8 character to HTML Numbered Entity like "&#123;".
 
@@ -2748,7 +2277,7 @@ EXAMPLE: <code>UTF8::single_chr_html_encode('κ'); // '&#954;'</code>
 
 --------
 
-## spaces_to_tabs(string $str, int $tab_length): string
+## static spaces_to_tabs(string $str, int<1, max> $tab_length): string
 <a href="#voku-php-readme-class-methods">↑</a>
 
 
@@ -2761,7 +2290,7 @@ EXAMPLE: <code>UTF8::single_chr_html_encode('κ'); // '&#954;'</code>
 
 --------
 
-## str_camelize(string $str, string $encoding, bool $clean_utf8, string|null $lang, bool $try_to_keep_the_string_length): string
+## static str_camelize(string $str, string $encoding, bool $clean_utf8, string|null $lang, bool $try_to_keep_the_string_length): string
 <a href="#voku-php-readme-class-methods">↑</a>
 Returns a camelCase version of the string. Trims surrounding spaces,
 capitalizes letters following digits, spaces, dashes and underscores,
@@ -2771,17 +2300,15 @@ and removes spaces, dashes, as well as underscores.
 - `string $str <p>The input string.</p>`
 - `string $encoding [optional] <p>Default: 'UTF-8'</p>`
 - `bool $clean_utf8 [optional] <p>Remove non UTF-8 chars from the string.</p>`
-- `string|null $lang [optional] <p>Set the language for special cases: az, el, lt,
-tr</p>`
-- `bool $try_to_keep_the_string_length [optional] <p>true === try to keep the string length: e.g. ẞ
--> ß</p>`
+- `string|null $lang [optional] <p>Set the language for special cases: az, el, lt, tr</p>`
+- `bool $try_to_keep_the_string_length [optional] <p>true === try to keep the string length: e.g. ẞ -> ß</p>`
 
 **Return:**
 - `string`
 
 --------
 
-## str_capitalize_name(string $str): string
+## static str_capitalize_name(string $str): string
 <a href="#voku-php-readme-class-methods">↑</a>
 Returns the string with the first letter of each word capitalized,
 except for when the word is a name which shouldn't be capitalized.
@@ -2794,7 +2321,7 @@ except for when the word is a name which shouldn't be capitalized.
 
 --------
 
-## str_contains(string $haystack, string $needle, bool $case_sensitive): bool
+## static str_contains(string $haystack, string $needle, bool $case_sensitive): bool
 <a href="#voku-php-readme-class-methods">↑</a>
 Returns true if the string contains $needle, false otherwise. By default
 the comparison is case-sensitive, but can be made insensitive by setting
@@ -2810,7 +2337,7 @@ $case_sensitive to false.
 
 --------
 
-## str_contains_all(string $haystack, scalar[] $needles, bool $case_sensitive): bool
+## static str_contains_all(string $haystack, scalar[] $needles, bool $case_sensitive): bool
 <a href="#voku-php-readme-class-methods">↑</a>
 Returns true if the string contains all $needles, false otherwise. By
 default, the comparison is case-sensitive, but can be made insensitive by
@@ -2826,7 +2353,7 @@ setting $case_sensitive to false.
 
 --------
 
-## str_contains_any(string $haystack, scalar[] $needles, bool $case_sensitive): bool
+## static str_contains_any(string $haystack, scalar[] $needles, bool $case_sensitive): bool
 <a href="#voku-php-readme-class-methods">↑</a>
 Returns true if the string contains any $needles, false otherwise. By
 default the comparison is case-sensitive, but can be made insensitive by
@@ -2842,7 +2369,7 @@ setting $case_sensitive to false.
 
 --------
 
-## str_dasherize(string $str, string $encoding): string
+## static str_dasherize(string $str, string $encoding): string
 <a href="#voku-php-readme-class-methods">↑</a>
 Returns a lowercase and trimmed string separated by dashes. Dashes are
 inserted before uppercase characters (with the exception of the first
@@ -2857,7 +2384,7 @@ character of the string), and in place of spaces as well as underscores.
 
 --------
 
-## str_delimit(string $str, string $delimiter, string $encoding, bool $clean_utf8, string|null $lang, bool $try_to_keep_the_string_length): string
+## static str_delimit(string $str, string $delimiter, string $encoding, bool $clean_utf8, string|null $lang, bool $try_to_keep_the_string_length): string
 <a href="#voku-php-readme-class-methods">↑</a>
 Returns a lowercase and trimmed string separated by the given delimiter.
 
@@ -2875,17 +2402,15 @@ UTF8::str_delimit('test -case', '**'); // 'test**case'
 - `string $delimiter <p>Sequence used to separate parts of the string.</p>`
 - `string $encoding [optional] <p>Set the charset for e.g. "mb_" function</p>`
 - `bool $clean_utf8 [optional] <p>Remove non UTF-8 chars from the string.</p>`
-- `string|null $lang [optional] <p>Set the language for special cases: az, el, lt,
-tr</p>`
-- `bool $try_to_keep_the_string_length [optional] <p>true === try to keep the string length: e.g. ẞ ->
-ß</p>`
+- `string|null $lang [optional] <p>Set the language for special cases: az, el, lt, tr</p>`
+- `bool $try_to_keep_the_string_length [optional] <p>true === try to keep the string length: e.g. ẞ -> ß</p>`
 
 **Return:**
 - `string`
 
 --------
 
-## str_detect_encoding(string $str): false|string
+## static str_detect_encoding(string $str): false|string
 <a href="#voku-php-readme-class-methods">↑</a>
 Optimized "mb_detect_encoding()"-function -> with support for UTF-16 and UTF-32.
 
@@ -2898,14 +2423,11 @@ UTF8::str_detect_encoding('Abc'); // 'ASCII'
 - `string $str <p>The input string.</p>`
 
 **Return:**
-- `false|string <p>
-The detected string-encoding e.g. UTF-8 or UTF-16BE,<br>
-otherwise it will return false e.g. for BINARY or not detected encoding.
-</p>`
+- `false|string <p> The detected string-encoding e.g. UTF-8 or UTF-16BE,<br> otherwise it will return false e.g. for BINARY or not detected encoding. </p>`
 
 --------
 
-## str_ends_with(string $haystack, string $needle): bool
+## static str_ends_with(string $haystack, string $needle): bool
 <a href="#voku-php-readme-class-methods">↑</a>
 Check if the string ends with the given substring.
 
@@ -2923,7 +2445,7 @@ UTF8::str_ends_with('BeginMiddleΚόσμε', 'κόσμε'); // false
 
 --------
 
-## str_ends_with_any(string $str, string[] $substrings): bool
+## static str_ends_with_any(string $str, string[] $substrings): bool
 <a href="#voku-php-readme-class-methods">↑</a>
 Returns true if the string ends with any of $substrings, false otherwise.
 
@@ -2938,34 +2460,34 @@ Returns true if the string ends with any of $substrings, false otherwise.
 
 --------
 
-## str_ensure_left(string $str, string $substring): 
+## static str_ensure_left(string $str, string $substring): string
 <a href="#voku-php-readme-class-methods">↑</a>
 Ensures that the string begins with $substring. If it doesn't, it's
 prepended.
 
 **Parameters:**
 - `string $str <p>The input string.</p>`
-- `TSub $substring <p>The substring to add if not present.</p>`
-
-**Return:**
-- `TSub is non-empty-string ? non-empty-string : (T is non-empty-string ? non-empty-string : string`
-
---------
-
-## str_ensure_right(string $str, string $substring): string
-<a href="#voku-php-readme-class-methods">↑</a>
-Ensures that the string ends with $substring. If it doesn't, it's appended.
-
-**Parameters:**
-- `string $str <p>The input string.</p>`
-- `TSub $substring <p>The substring to add if not present.</p>`
+- `string $substring <p>The substring to add if not present.</p>`
 
 **Return:**
 - `string`
 
 --------
 
-## str_humanize(string $str): string
+## static str_ensure_right(string $str, string $substring): string
+<a href="#voku-php-readme-class-methods">↑</a>
+Ensures that the string ends with $substring. If it doesn't, it's appended.
+
+**Parameters:**
+- `string $str <p>The input string.</p>`
+- `string $substring <p>The substring to add if not present.</p>`
+
+**Return:**
+- `string`
+
+--------
+
+## static str_humanize(string $str): string
 <a href="#voku-php-readme-class-methods">↑</a>
 Capitalizes the first word of the string, replaces underscores with
 spaces, and strips '_id'.
@@ -2978,7 +2500,7 @@ spaces, and strips '_id'.
 
 --------
 
-## str_iends_with(string $haystack, string $needle): bool
+## static str_iends_with(string $haystack, string $needle): bool
 <a href="#voku-php-readme-class-methods">↑</a>
 Check if the string ends with the given substring, case-insensitive.
 
@@ -2996,7 +2518,7 @@ UTF8::str_iends_with('BeginMiddleΚόσμε', 'κόσμε'); // true
 
 --------
 
-## str_iends_with_any(string $str, string[] $substrings): bool
+## static str_iends_with_any(string $str, string[] $substrings): bool
 <a href="#voku-php-readme-class-methods">↑</a>
 Returns true if the string ends with any of $substrings, false otherwise.
 
@@ -3011,7 +2533,7 @@ Returns true if the string ends with any of $substrings, false otherwise.
 
 --------
 
-## str_insert(string $str, string $substring, int $index, string $encoding): string
+## static str_insert(string $str, string $substring, int $index, string $encoding): string
 <a href="#voku-php-readme-class-methods">↑</a>
 Inserts $substring into the string at the $index provided.
 
@@ -3026,7 +2548,7 @@ Inserts $substring into the string at the $index provided.
 
 --------
 
-## str_ireplace(string|string[] $search, string|string[] $replacement, string|string[] $subject, int $count): string|string[]
+## static str_ireplace(string|string[] $search, string|string[] $replacement, string|string[] $subject, int $count): string|string[]
 <a href="#voku-php-readme-class-methods">↑</a>
 Case-insensitive and UTF-8 safe version of <function>str_replace</function>.
 
@@ -3035,29 +2557,17 @@ UTF8::str_ireplace('lIzÆ', 'lise', 'Iñtërnâtiônàlizætiøn'); // 'Iñtërn
 </code>
 
 **Parameters:**
-- `string|string[] $search <p>
-Every replacement with search array is
-performed on the result of previous replacement.
-</p>`
+- `string|string[] $search <p> Every replacement with search array is performed on the result of previous replacement. </p>`
 - `string|string[] $replacement <p>The replacement.</p>`
-- `string|string[] $subject <p>
-If subject is an array, then the search and
-replace is performed with every entry of
-subject, and the return value is an array as
-well.
-</p>`
-- `int $count [optional] <p>
-The number of matched and replaced needles will
-be returned in count which is passed by
-reference.
-</p>`
+- `string|string[] $subject <p> If subject is an array, then the search and replace is performed with every entry of subject, and the return value is an array as well. </p>`
+- `int $count [optional] <p> The number of matched and replaced needles will be returned in count which is passed by reference. </p>`
 
 **Return:**
 - `string|string[] <p>A string or an array of replacements.</p>`
 
 --------
 
-## str_ireplace_beginning(string $str, string $search, string $replacement): string
+## static str_ireplace_beginning(string $str, string $search, string $replacement): string
 <a href="#voku-php-readme-class-methods">↑</a>
 Replaces $search from the beginning of string with $replacement.
 
@@ -3071,7 +2581,7 @@ Replaces $search from the beginning of string with $replacement.
 
 --------
 
-## str_ireplace_ending(string $str, string $search, string $replacement): string
+## static str_ireplace_ending(string $str, string $search, string $replacement): string
 <a href="#voku-php-readme-class-methods">↑</a>
 Replaces $search from the ending of string with $replacement.
 
@@ -3085,7 +2595,7 @@ Replaces $search from the ending of string with $replacement.
 
 --------
 
-## str_istarts_with(string $haystack, string $needle): bool
+## static str_istarts_with(string $haystack, string $needle): bool
 <a href="#voku-php-readme-class-methods">↑</a>
 Check if the string starts with the given substring, case-insensitive.
 
@@ -3103,7 +2613,7 @@ UTF8::str_istarts_with('ΚόσμεMiddleEnd', 'κόσμε'); // true
 
 --------
 
-## str_istarts_with_any(string $str, scalar[] $substrings): bool
+## static str_istarts_with_any(string $str, scalar[] $substrings): bool
 <a href="#voku-php-readme-class-methods">↑</a>
 Returns true if the string begins with any of $substrings, false otherwise.
 
@@ -3118,7 +2628,7 @@ Returns true if the string begins with any of $substrings, false otherwise.
 
 --------
 
-## str_isubstr_after_first_separator(string $str, string $separator, string $encoding): string
+## static str_isubstr_after_first_separator(string $str, string $separator, string $encoding): string
 <a href="#voku-php-readme-class-methods">↑</a>
 Gets the substring after the first occurrence of a separator.
 
@@ -3132,7 +2642,7 @@ Gets the substring after the first occurrence of a separator.
 
 --------
 
-## str_isubstr_after_last_separator(string $str, string $separator, string $encoding): string
+## static str_isubstr_after_last_separator(string $str, string $separator, string $encoding): string
 <a href="#voku-php-readme-class-methods">↑</a>
 Gets the substring after the last occurrence of a separator.
 
@@ -3146,7 +2656,7 @@ Gets the substring after the last occurrence of a separator.
 
 --------
 
-## str_isubstr_before_first_separator(string $str, string $separator, string $encoding): string
+## static str_isubstr_before_first_separator(string $str, string $separator, string $encoding): string
 <a href="#voku-php-readme-class-methods">↑</a>
 Gets the substring before the first occurrence of a separator.
 
@@ -3160,7 +2670,7 @@ Gets the substring before the first occurrence of a separator.
 
 --------
 
-## str_isubstr_before_last_separator(string $str, string $separator, string $encoding): string
+## static str_isubstr_before_last_separator(string $str, string $separator, string $encoding): string
 <a href="#voku-php-readme-class-methods">↑</a>
 Gets the substring before the last occurrence of a separator.
 
@@ -3174,7 +2684,7 @@ Gets the substring before the last occurrence of a separator.
 
 --------
 
-## str_isubstr_first(string $str, string $needle, bool $before_needle, string $encoding): string
+## static str_isubstr_first(string $str, string $needle, bool $before_needle, string $encoding): string
 <a href="#voku-php-readme-class-methods">↑</a>
 Gets the substring after (or before via "$before_needle") the first occurrence of the "$needle".
 
@@ -3189,7 +2699,7 @@ Gets the substring after (or before via "$before_needle") the first occurrence o
 
 --------
 
-## str_isubstr_last(string $str, string $needle, bool $before_needle, string $encoding): string
+## static str_isubstr_last(string $str, string $needle, bool $before_needle, string $encoding): string
 <a href="#voku-php-readme-class-methods">↑</a>
 Gets the substring after (or before via "$before_needle") the last occurrence of the "$needle".
 
@@ -3204,7 +2714,7 @@ Gets the substring after (or before via "$before_needle") the last occurrence of
 
 --------
 
-## str_last_char(string $str, int $n, string $encoding): string
+## static str_last_char(string $str, int $n, string $encoding): string
 <a href="#voku-php-readme-class-methods">↑</a>
 Returns the last $n characters of the string.
 
@@ -3218,7 +2728,7 @@ Returns the last $n characters of the string.
 
 --------
 
-## str_limit(string $str, int $length, string $str_add_on, string $encoding): string
+## static str_limit(string $str, int<1, max> $length, string $str_add_on, string $encoding): string
 <a href="#voku-php-readme-class-methods">↑</a>
 Limit the number of characters in a string.
 
@@ -3233,7 +2743,7 @@ Limit the number of characters in a string.
 
 --------
 
-## str_limit_after_word(string $str, int $length, string $str_add_on, string $encoding): string
+## static str_limit_after_word(string $str, int<1, max> $length, string $str_add_on, string $encoding): string
 <a href="#voku-php-readme-class-methods">↑</a>
 Limit the number of characters in a string, but also after the next word.
 
@@ -3250,7 +2760,7 @@ EXAMPLE: <code>UTF8::str_limit_after_word('fòô bàř fòô', 8, ''); // 'fòô
 
 --------
 
-## str_limit_in_byte(string $str, int $length, string $str_add_on, string $encoding): string
+## static str_limit_in_byte(string $str, int<1, max> $length, string $str_add_on, string $encoding): string
 <a href="#voku-php-readme-class-methods">↑</a>
 Limit the number of characters in a string in bytes.
 
@@ -3265,7 +2775,7 @@ Limit the number of characters in a string in bytes.
 
 --------
 
-## str_longest_common_prefix(string $str1, string $str2, string $encoding): string
+## static str_longest_common_prefix(string $str1, string $str2, string $encoding): string
 <a href="#voku-php-readme-class-methods">↑</a>
 Returns the longest common prefix between the $str1 and $str2.
 
@@ -3279,7 +2789,7 @@ Returns the longest common prefix between the $str1 and $str2.
 
 --------
 
-## str_longest_common_substring(string $str1, string $str2, string $encoding): string
+## static str_longest_common_substring(string $str1, string $str2, string $encoding): string
 <a href="#voku-php-readme-class-methods">↑</a>
 Returns the longest common substring between the $str1 and $str2.
 
@@ -3295,7 +2805,7 @@ In the case of ties, it returns that which occurs first.
 
 --------
 
-## str_longest_common_suffix(string $str1, string $str2, string $encoding): string
+## static str_longest_common_suffix(string $str1, string $str2, string $encoding): string
 <a href="#voku-php-readme-class-methods">↑</a>
 Returns the longest common suffix between the $str1 and $str2.
 
@@ -3309,7 +2819,7 @@ Returns the longest common suffix between the $str1 and $str2.
 
 --------
 
-## str_matches_pattern(string $str, string $pattern): bool
+## static str_matches_pattern(string $str, string $pattern): bool
 <a href="#voku-php-readme-class-methods">↑</a>
 Returns true if $str matches the supplied pattern, false otherwise.
 
@@ -3322,7 +2832,7 @@ Returns true if $str matches the supplied pattern, false otherwise.
 
 --------
 
-## str_obfuscate(string $str, float $percent, string $obfuscateChar, string[] $keepChars): string
+## static str_obfuscate(string $str, float $percent, string $obfuscateChar, string[] $keepChars): string
 <a href="#voku-php-readme-class-methods">↑</a>
 Convert a string into a obfuscate string.
 
@@ -3342,7 +2852,7 @@ UTF8::str_obfuscate('lars@moelleken.org', 0.5, '*', ['@', '.']); // e.g. "l***@m
 
 --------
 
-## str_offset_exists(string $str, int $offset, string $encoding): bool
+## static str_offset_exists(string $str, int $offset, string $encoding): bool
 <a href="#voku-php-readme-class-methods">↑</a>
 Returns whether or not a character exists at an index. Offsets may be
 negative to count from the last character in the string. Implements
@@ -3358,7 +2868,7 @@ part of the ArrayAccess interface.
 
 --------
 
-## str_offset_get(string $str, int $index, string $encoding): string
+## static str_offset_get(string $str, int<1, max> $index, string $encoding): string
 <a href="#voku-php-readme-class-methods">↑</a>
 Returns the character at the given index. Offsets may be negative to
 count from the last character in the string. Implements part of the
@@ -3375,7 +2885,7 @@ does not exist.
 
 --------
 
-## str_pad(string $str, int $pad_length, string $pad_string, int|string $pad_type, string $encoding): string
+## static str_pad(string $str, int $pad_length, string $pad_string, int|string $pad_type, string $encoding): string
 <a href="#voku-php-readme-class-methods">↑</a>
 Pad a UTF-8 string to a given length with another string.
 
@@ -3385,11 +2895,7 @@ EXAMPLE: <code>UTF8::str_pad('中文空白', 10, '_', STR_PAD_BOTH); // '___中�
 - `string $str <p>The input string.</p>`
 - `int $pad_length <p>The length of return string.</p>`
 - `string $pad_string [optional] <p>String to use for padding the input string.</p>`
-- `int|string $pad_type [optional] <p>
-Can be <strong>STR_PAD_RIGHT</strong> (default), [or string "right"]<br>
-<strong>STR_PAD_LEFT</strong> [or string "left"] or<br>
-<strong>STR_PAD_BOTH</strong> [or string "both"]
-</p>`
+- `int|string $pad_type [optional] <p> Can be <strong>STR_PAD_RIGHT</strong> (default), [or string "right"]<br> <strong>STR_PAD_LEFT</strong> [or string "left"] or<br> <strong>STR_PAD_BOTH</strong> [or string "both"] </p>`
 - `string $encoding [optional] <p>Default: 'UTF-8'</p>`
 
 **Return:**
@@ -3397,7 +2903,7 @@ Can be <strong>STR_PAD_RIGHT</strong> (default), [or string "right"]<br>
 
 --------
 
-## str_pad_both(string $str, int $length, string $pad_str, string $encoding): string
+## static str_pad_both(string $str, int $length, string $pad_str, string $encoding): string
 <a href="#voku-php-readme-class-methods">↑</a>
 Returns a new string of a given length such that both sides of the
 string are padded. Alias for "UTF8::str_pad()" with a $pad_type of 'both'.
@@ -3413,7 +2919,7 @@ string are padded. Alias for "UTF8::str_pad()" with a $pad_type of 'both'.
 
 --------
 
-## str_pad_left(string $str, int $length, string $pad_str, string $encoding): string
+## static str_pad_left(string $str, int $length, string $pad_str, string $encoding): string
 <a href="#voku-php-readme-class-methods">↑</a>
 Returns a new string of a given length such that the beginning of the
 string is padded. Alias for "UTF8::str_pad()" with a $pad_type of 'left'.
@@ -3429,7 +2935,7 @@ string is padded. Alias for "UTF8::str_pad()" with a $pad_type of 'left'.
 
 --------
 
-## str_pad_right(string $str, int $length, string $pad_str, string $encoding): string
+## static str_pad_right(string $str, int $length, string $pad_str, string $encoding): string
 <a href="#voku-php-readme-class-methods">↑</a>
 Returns a new string of a given length such that the end of the string
 is padded. Alias for "UTF8::str_pad()" with a $pad_type of 'right'.
@@ -3445,32 +2951,22 @@ is padded. Alias for "UTF8::str_pad()" with a $pad_type of 'right'.
 
 --------
 
-## str_repeat(string $str, int $multiplier): string
+## static str_repeat(string $str, int<1, max> $multiplier): string
 <a href="#voku-php-readme-class-methods">↑</a>
 Repeat a string.
 
 EXAMPLE: <code>UTF8::str_repeat("°~\xf0\x90\x28\xbc", 2); // '°~ð(¼°~ð(¼'</code>
 
 **Parameters:**
-- `string $str <p>
-The string to be repeated.
-</p>`
-- `int<1, max> $multiplier <p>
-Number of time the input string should be
-repeated.
-</p>
-<p>
-multiplier has to be greater than or equal to 0.
-If the multiplier is set to 0, the function
-will return an empty string.
-</p>`
+- `string $str <p> The string to be repeated. </p>`
+- `int<1, max> $multiplier <p> Number of time the input string should be repeated. </p> <p> multiplier has to be greater than or equal to 0. If the multiplier is set to 0, the function will return an empty string. </p>`
 
 **Return:**
 - `string <p>The repeated string.</p>`
 
 --------
 
-## str_replace_beginning(string $str, string $search, string $replacement): string
+## static str_replace_beginning(string $str, string $search, string $replacement): string
 <a href="#voku-php-readme-class-methods">↑</a>
 Replaces $search from the beginning of string with $replacement.
 
@@ -3484,7 +2980,7 @@ Replaces $search from the beginning of string with $replacement.
 
 --------
 
-## str_replace_ending(string $str, string $search, string $replacement): string
+## static str_replace_ending(string $str, string $search, string $replacement): string
 <a href="#voku-php-readme-class-methods">↑</a>
 Replaces $search from the ending of string with $replacement.
 
@@ -3498,7 +2994,7 @@ Replaces $search from the ending of string with $replacement.
 
 --------
 
-## str_replace_first(string $search, string $replace, string $subject): string
+## static str_replace_first(string $search, string $replace, string $subject): string
 <a href="#voku-php-readme-class-methods">↑</a>
 Replace the first "$search"-term with the "$replace"-term.
 
@@ -3512,7 +3008,7 @@ Replace the first "$search"-term with the "$replace"-term.
 
 --------
 
-## str_replace_last(string $search, string $replace, string $subject): string
+## static str_replace_last(string $search, string $replace, string $subject): string
 <a href="#voku-php-readme-class-methods">↑</a>
 Replace the last "$search"-term with the "$replace"-term.
 
@@ -3526,7 +3022,7 @@ Replace the last "$search"-term with the "$replace"-term.
 
 --------
 
-## str_shuffle(string $str, string $encoding): string
+## static str_shuffle(string $str, string $encoding): string
 <a href="#voku-php-readme-class-methods">↑</a>
 Shuffles all the characters in the string.
 
@@ -3543,7 +3039,7 @@ EXAMPLE: <code>UTF8::str_shuffle('fòô bàř fòô'); // 'àòôřb ffòô '</c
 
 --------
 
-## str_slice(string $str, int $start, int|null $end, string $encoding): false|string
+## static str_slice(string $str, int $start, int|null $end, string $encoding): false|string
 <a href="#voku-php-readme-class-methods">↑</a>
 Returns the substring beginning at $start, and up to, but not including
 the index specified by $end. If $end is omitted, the function extracts
@@ -3557,12 +3053,11 @@ of the string.
 - `string $encoding [optional] <p>Set the charset for e.g. "mb_" function</p>`
 
 **Return:**
-- `false|string <p>The extracted substring.</p><p>If <i>str</i> is shorter than <i>start</i>
-characters long, <b>FALSE</b> will be returned.`
+- `false|string <p>The extracted substring.</p><p>If <i>str</i> is shorter than <i>start</i> characters long, <b>FALSE</b> will be returned.`
 
 --------
 
-## str_snakeize(string $str, string $encoding): string
+## static str_snakeize(string $str, string $encoding): string
 <a href="#voku-php-readme-class-methods">↑</a>
 Convert a string to e.g.: "snake_case"
 
@@ -3575,7 +3070,7 @@ Convert a string to e.g.: "snake_case"
 
 --------
 
-## str_sort(string $str, bool $unique, bool $desc): string
+## static str_sort(string $str, bool $unique, bool $desc): string
 <a href="#voku-php-readme-class-methods">↑</a>
 Sort all characters according to code points.
 
@@ -3591,7 +3086,7 @@ EXAMPLE: <code>UTF8::str_sort('  -ABC-中文空白-  '); // '    ---ABC中文白
 
 --------
 
-## str_split(int|string $str, int $length, bool $clean_utf8, bool $try_to_use_mb_functions): list<string>
+## static str_split(int|string $str, int<1, max> $length, bool $clean_utf8, bool $try_to_use_mb_functions): list<string>
 <a href="#voku-php-readme-class-methods">↑</a>
 Convert a string to an array of unicode characters.
 
@@ -3599,19 +3094,16 @@ EXAMPLE: <code>UTF8::str_split('中文空白'); // array('中', '文', '空', '�
 
 **Parameters:**
 - `int|string $str <p>The string or int to split into array.</p>`
-- `int<1, max> $length [optional] <p>Max character length of each array
-element.</p>`
-- `bool $clean_utf8 [optional] <p>Remove non UTF-8 chars from the
-string.</p>`
-- `bool $try_to_use_mb_functions [optional] <p>Set to false, if you don't want to use
-"mb_substr"</p>`
+- `int<1, max> $length [optional] <p>Max character length of each array element.</p>`
+- `bool $clean_utf8 [optional] <p>Remove non UTF-8 chars from the string.</p>`
+- `bool $try_to_use_mb_functions [optional] <p>Set to false, if you don't want to use "mb_substr"</p>`
 
 **Return:**
 - `list<string> <p>An array containing chunks of chars from the input.</p>`
 
 --------
 
-## str_split_array(int[]|string[] $input, int $length, bool $clean_utf8, bool $try_to_use_mb_functions): list<list<string>>
+## static str_split_array(int[]|string[] $input, int<1, max> $length, bool $clean_utf8, bool $try_to_use_mb_functions): list<list<string>>
 <a href="#voku-php-readme-class-methods">↑</a>
 Convert a string to an array of Unicode characters.
 
@@ -3621,19 +3113,16 @@ UTF8::str_split_array(['中文空白', 'test'], 2); // [['中文', '空白'], ['
 
 **Parameters:**
 - `int[]|string[] $input <p>The string[] or int[] to split into array.</p>`
-- `int<1, max> $length [optional] <p>Max character length of each array
-element.</p>`
-- `bool $clean_utf8 [optional] <p>Remove non UTF-8 chars from the
-string.</p>`
-- `bool $try_to_use_mb_functions [optional] <p>Set to false, if you don't want to use
-"mb_substr"</p>`
+- `int<1, max> $length [optional] <p>Max character length of each array element.</p>`
+- `bool $clean_utf8 [optional] <p>Remove non UTF-8 chars from the string.</p>`
+- `bool $try_to_use_mb_functions [optional] <p>Set to false, if you don't want to use "mb_substr"</p>`
 
 **Return:**
 - `list<list<string>> <p>An array containing chunks of the input.</p>`
 
 --------
 
-## str_split_pattern(string $str, string $pattern, int $limit): string[]
+## static str_split_pattern(string $str, string $pattern, int $limit): string[]
 <a href="#voku-php-readme-class-methods">↑</a>
 Splits the string with the provided regular expression, returning an
 array of strings. An optional integer $limit will truncate the
@@ -3649,7 +3138,7 @@ results.
 
 --------
 
-## str_starts_with(string $haystack, string $needle): bool
+## static str_starts_with(string $haystack, string $needle): bool
 <a href="#voku-php-readme-class-methods">↑</a>
 Check if the string starts with the given substring.
 
@@ -3667,7 +3156,7 @@ UTF8::str_starts_with('ΚόσμεMiddleEnd', 'κόσμε'); // false
 
 --------
 
-## str_starts_with_any(string $str, scalar[] $substrings): bool
+## static str_starts_with_any(string $str, scalar[] $substrings): bool
 <a href="#voku-php-readme-class-methods">↑</a>
 Returns true if the string begins with any of $substrings, false otherwise.
 
@@ -3682,7 +3171,7 @@ Returns true if the string begins with any of $substrings, false otherwise.
 
 --------
 
-## str_substr_after_first_separator(string $str, string $separator, string $encoding): string
+## static str_substr_after_first_separator(string $str, string $separator, string $encoding): string
 <a href="#voku-php-readme-class-methods">↑</a>
 Gets the substring after the first occurrence of a separator.
 
@@ -3696,7 +3185,7 @@ Gets the substring after the first occurrence of a separator.
 
 --------
 
-## str_substr_after_last_separator(string $str, string $separator, string $encoding): string
+## static str_substr_after_last_separator(string $str, string $separator, string $encoding): string
 <a href="#voku-php-readme-class-methods">↑</a>
 Gets the substring after the last occurrence of a separator.
 
@@ -3710,7 +3199,7 @@ Gets the substring after the last occurrence of a separator.
 
 --------
 
-## str_substr_before_first_separator(string $str, string $separator, string $encoding): string
+## static str_substr_before_first_separator(string $str, string $separator, string $encoding): string
 <a href="#voku-php-readme-class-methods">↑</a>
 Gets the substring before the first occurrence of a separator.
 
@@ -3724,7 +3213,7 @@ Gets the substring before the first occurrence of a separator.
 
 --------
 
-## str_substr_before_last_separator(string $str, string $separator, string $encoding): string
+## static str_substr_before_last_separator(string $str, string $separator, string $encoding): string
 <a href="#voku-php-readme-class-methods">↑</a>
 Gets the substring before the last occurrence of a separator.
 
@@ -3738,7 +3227,7 @@ Gets the substring before the last occurrence of a separator.
 
 --------
 
-## str_substr_first(string $str, string $needle, bool $before_needle, string $encoding): string
+## static str_substr_first(string $str, string $needle, bool $before_needle, string $encoding): string
 <a href="#voku-php-readme-class-methods">↑</a>
 Gets the substring after (or before via "$before_needle") the first occurrence of the "$needle".
 
@@ -3753,7 +3242,7 @@ Gets the substring after (or before via "$before_needle") the first occurrence o
 
 --------
 
-## str_substr_last(string $str, string $needle, bool $before_needle, string $encoding): string
+## static str_substr_last(string $str, string $needle, bool $before_needle, string $encoding): string
 <a href="#voku-php-readme-class-methods">↑</a>
 Gets the substring after (or before via "$before_needle") the last occurrence of the "$needle".
 
@@ -3768,12 +3257,12 @@ Gets the substring after (or before via "$before_needle") the last occurrence of
 
 --------
 
-## str_surround(string $str, string $substring): string
+## static str_surround(string $str, string $substring): string
 <a href="#voku-php-readme-class-methods">↑</a>
 Surrounds $str with the given substring.
 
 **Parameters:**
-- `T $str`
+- `string $str`
 - `string $substring <p>The substring to add to both sides.</p>`
 
 **Return:**
@@ -3781,7 +3270,7 @@ Surrounds $str with the given substring.
 
 --------
 
-## str_titleize(string $str, string[]|null $ignore, string $encoding, bool $clean_utf8, string|null $lang, bool $try_to_keep_the_string_length, bool $use_trim_first, string|null $word_define_chars): string
+## static str_titleize(string $str, string[]|null $ignore, string $encoding, bool $clean_utf8, string|null $lang, bool $try_to_keep_the_string_length, bool $use_trim_first, string|null $word_define_chars): string
 <a href="#voku-php-readme-class-methods">↑</a>
 Returns a trimmed string with the first letter of each word capitalized.
 
@@ -3790,26 +3279,20 @@ capitalized.
 
 **Parameters:**
 - `string $str`
-- `string[]|null $ignore [optional] <p>An array of words not to capitalize or
-null. Default: null</p>`
+- `string[]|null $ignore [optional] <p>An array of words not to capitalize or null. Default: null</p>`
 - `string $encoding [optional] <p>Default: 'UTF-8'</p>`
-- `bool $clean_utf8 [optional] <p>Remove non UTF-8 chars from the
-string.</p>`
-- `string|null $lang [optional] <p>Set the language for special cases: az,
-el, lt, tr</p>`
-- `bool $try_to_keep_the_string_length [optional] <p>true === try to keep the string length:
-e.g. ẞ -> ß</p>`
-- `bool $use_trim_first [optional] <p>true === trim the input string,
-first</p>`
-- `string|null $word_define_chars [optional] <p>An string of chars that will be used as
-whitespace separator === words.</p>`
+- `bool $clean_utf8 [optional] <p>Remove non UTF-8 chars from the string.</p>`
+- `string|null $lang [optional] <p>Set the language for special cases: az, el, lt, tr</p>`
+- `bool $try_to_keep_the_string_length [optional] <p>true === try to keep the string length: e.g. ẞ -> ß</p>`
+- `bool $use_trim_first [optional] <p>true === trim the input string, first</p>`
+- `string|null $word_define_chars [optional] <p>An string of chars that will be used as whitespace separator === words.</p>`
 
 **Return:**
 - `string <p>The titleized string.</p>`
 
 --------
 
-## str_titleize_for_humans(string $str, string[] $ignore, string $encoding): string
+## static str_titleize_for_humans(string $str, string[] $ignore, string $encoding): string
 <a href="#voku-php-readme-class-methods">↑</a>
 Returns a trimmed string in proper title case.
 
@@ -3828,7 +3311,7 @@ Adapted from John Gruber's script.
 
 --------
 
-## str_to_binary(string $str): false|string
+## static str_to_binary(string $str): false|string
 <a href="#voku-php-readme-class-methods">↑</a>
 Get a binary representation of a specific string.
 
@@ -3840,7 +3323,7 @@ Get a binary representation of a specific string.
 
 --------
 
-## str_to_lines(string $str, bool $remove_empty_values, int|null $remove_short_values): string[]
+## static str_to_lines(string $str, bool $remove_empty_values, int|null $remove_short_values): string[]
 <a href="#voku-php-readme-class-methods">↑</a>
 
 
@@ -3854,7 +3337,7 @@ Get a binary representation of a specific string.
 
 --------
 
-## str_to_words(string $str, string $char_list, bool $remove_empty_values, int|null $remove_short_values): list<string>
+## static str_to_words(string $str, string $char_list, bool $remove_empty_values, int|null $remove_short_values): list<string>
 <a href="#voku-php-readme-class-methods">↑</a>
 Convert a string into an array of words.
 
@@ -3871,7 +3354,7 @@ EXAMPLE: <code>UTF8::str_to_words('中文空白 oöäü#s', '#') // array('', '�
 
 --------
 
-## str_truncate(string $str, int $length, string $substring, string $encoding): string
+## static str_truncate(string $str, int $length, string $substring, string $encoding): string
 <a href="#voku-php-readme-class-methods">↑</a>
 Truncates the string to a given length. If $substring is provided, and
 truncating occurs, the string is further truncated so that the substring
@@ -3888,7 +3371,7 @@ may be appended without exceeding the desired length.
 
 --------
 
-## str_truncate_safe(string $str, int $length, string $substring, string $encoding, bool $ignore_do_not_split_words_for_one_word): string
+## static str_truncate_safe(string $str, int $length, string $substring, string $encoding, bool $ignore_do_not_split_words_for_one_word): string
 <a href="#voku-php-readme-class-methods">↑</a>
 Truncates the string to a given length, while ensuring that it does not
 split words. If $substring is provided, and truncating occurs, the
@@ -3898,9 +3381,7 @@ exceeding the desired length.
 **Parameters:**
 - `string $str`
 - `int $length <p>Desired length of the truncated string.</p>`
-- `string $substring [optional] <p>The substring to append if it can fit.
-Default:
-''</p>`
+- `string $substring [optional] <p>The substring to append if it can fit. Default: ''</p>`
 - `string $encoding [optional] <p>Default: 'UTF-8'</p>`
 - `bool $ignore_do_not_split_words_for_one_word [optional] <p>Default: false</p>`
 
@@ -3909,7 +3390,7 @@ Default:
 
 --------
 
-## str_underscored(string $str): string
+## static str_underscored(string $str): string
 <a href="#voku-php-readme-class-methods">↑</a>
 Returns a lowercase and trimmed string separated by underscores.
 
@@ -3925,7 +3406,7 @@ dashes.
 
 --------
 
-## str_upper_camelize(string $str, string $encoding, bool $clean_utf8, string|null $lang, bool $try_to_keep_the_string_length): string
+## static str_upper_camelize(string $str, string $encoding, bool $clean_utf8, string|null $lang, bool $try_to_keep_the_string_length): string
 <a href="#voku-php-readme-class-methods">↑</a>
 Returns an UpperCamelCase version of the supplied string. It trims
 surrounding spaces, capitalizes letters following digits, spaces, dashes
@@ -3935,17 +3416,15 @@ and underscores, and removes spaces, dashes, underscores.
 - `string $str <p>The input string.</p>`
 - `string $encoding [optional] <p>Default: 'UTF-8'</p>`
 - `bool $clean_utf8 [optional] <p>Remove non UTF-8 chars from the string.</p>`
-- `string|null $lang [optional] <p>Set the language for special cases: az, el, lt,
-tr</p>`
-- `bool $try_to_keep_the_string_length [optional] <p>true === try to keep the string length: e.g. ẞ
--> ß</p>`
+- `string|null $lang [optional] <p>Set the language for special cases: az, el, lt, tr</p>`
+- `bool $try_to_keep_the_string_length [optional] <p>true === try to keep the string length: e.g. ẞ -> ß</p>`
 
 **Return:**
 - `string <p>A string in UpperCamelCase.</p>`
 
 --------
 
-## str_word_count(string $str, int $format, string $char_list): int|string[]
+## static str_word_count(string $str, int $format, string $char_list): int|string[]
 <a href="#voku-php-readme-class-methods">↑</a>
 Get the number of words in a specific string.
 
@@ -3968,11 +3447,7 @@ UTF8::str_word_count('中文空白 öäü ab#c', 2, '#'); // array(0 => '中文�
 
 **Parameters:**
 - `string $str <p>The input string.</p>`
-- `int $format [optional] <p>
-<strong>0</strong> => return a number of words (default)<br>
-<strong>1</strong> => return an array of words<br>
-<strong>2</strong> => return an array of words with word-offset as key
-</p>`
+- `int $format [optional] <p> <strong>0</strong> => return a number of words (default)<br> <strong>1</strong> => return an array of words<br> <strong>2</strong> => return an array of words with word-offset as key </p>`
 - `string $char_list [optional] <p>Additional chars that contains to words and do not start a new word.</p>`
 
 **Return:**
@@ -3980,7 +3455,7 @@ UTF8::str_word_count('中文空白 öäü ab#c', 2, '#'); // array(0 => '中文�
 
 --------
 
-## strcasecmp(string $str1, string $str2, string $encoding): int
+## static strcasecmp(string $str1, string $str2, string $encoding): int
 <a href="#voku-php-readme-class-methods">↑</a>
 Case-insensitive string comparison.
 
@@ -3994,13 +3469,11 @@ EXAMPLE: <code>UTF8::strcasecmp("iñtërnâtiôn\nàlizætiøn", "Iñtërnâtiô
 - `string $encoding [optional] <p>Set the charset for e.g. "mb_" function</p>`
 
 **Return:**
-- `int <strong>&lt; 0</strong> if str1 is less than str2;<br>
-<strong>&gt; 0</strong> if str1 is greater than str2,<br>
-<strong>0</strong> if they are equal`
+- `int <strong>&lt; 0</strong> if str1 is less than str2;<br> <strong>&gt; 0</strong> if str1 is greater than str2,<br> <strong>0</strong> if they are equal`
 
 --------
 
-## strcmp(string $str1, string $str2): int
+## static strcmp(string $str1, string $str2): int
 <a href="#voku-php-readme-class-methods">↑</a>
 Case-sensitive string comparison.
 
@@ -4011,13 +3484,11 @@ EXAMPLE: <code>UTF8::strcmp("iñtërnâtiôn\nàlizætiøn", "iñtërnâtiôn\n�
 - `string $str2 <p>The second string.</p>`
 
 **Return:**
-- `int <strong>&lt; 0</strong> if str1 is less than str2<br>
-<strong>&gt; 0</strong> if str1 is greater than str2<br>
-<strong>0</strong> if they are equal`
+- `int <strong>&lt; 0</strong> if str1 is less than str2<br> <strong>&gt; 0</strong> if str1 is greater than str2<br> <strong>0</strong> if they are equal`
 
 --------
 
-## strcspn(string $str, string $char_list, int $offset, int|null $length, string $encoding): int
+## static strcspn(string $str, string $char_list, int $offset, int|null $length, string $encoding): int
 <a href="#voku-php-readme-class-methods">↑</a>
 Find length of initial segment not matching mask.
 
@@ -4033,7 +3504,7 @@ Find length of initial segment not matching mask.
 
 --------
 
-## string(int|int[]|string|string[] $intOrHex): string
+## static string(int|int[]|string|string[] $intOrHex): string
 <a href="#voku-php-readme-class-methods">↑</a>
 Create a UTF-8 string from code points.
 
@@ -4045,7 +3516,7 @@ Create a UTF-8 string from code points.
 
 --------
 
-## string_has_bom(string $str): bool
+## static string_has_bom(string $str): bool
 <a href="#voku-php-readme-class-methods">↑</a>
 Checks if string starts with "BOM" (Byte Order Mark Character) character.
 
@@ -4055,31 +3526,19 @@ EXAMPLE: <code>UTF8::string_has_bom("\xef\xbb\xbf foobar"); // true</code>
 - `string $str <p>The input string.</p>`
 
 **Return:**
-- `bool <p>
-<strong>true</strong> if the string has BOM at the start,<br>
-<strong>false</strong> otherwise
-</p>`
+- `bool <p> <strong>true</strong> if the string has BOM at the start,<br> <strong>false</strong> otherwise </p>`
 
 --------
 
-## strip_tags(string $str, string|null $allowable_tags, bool $clean_utf8): string
+## static strip_tags(string $str, string|null $allowable_tags, bool $clean_utf8): string
 <a href="#voku-php-readme-class-methods">↑</a>
 Strip HTML and PHP tags from a string + clean invalid UTF-8.
 
 EXAMPLE: <code>UTF8::strip_tags("<span>κόσμε\xa0\xa1</span>"); // 'κόσμε'</code>
 
 **Parameters:**
-- `string $str <p>
-The input string.
-</p>`
-- `string|null $allowable_tags [optional] <p>
-You can use the optional second parameter to specify tags which should
-not be stripped.
-</p>
-<p>
-HTML comments and PHP tags are also stripped. This is hardcoded and
-can not be changed with allowable_tags.
-</p>`
+- `string $str <p> The input string. </p>`
+- `string|null $allowable_tags [optional] <p> You can use the optional second parameter to specify tags which should not be stripped. </p> <p> HTML comments and PHP tags are also stripped. This is hardcoded and can not be changed with allowable_tags. </p>`
 - `bool $clean_utf8 [optional] <p>Remove non UTF-8 chars from the string.</p>`
 
 **Return:**
@@ -4087,7 +3546,7 @@ can not be changed with allowable_tags.
 
 --------
 
-## strip_whitespace(string $str): string
+## static strip_whitespace(string $str): string
 <a href="#voku-php-readme-class-methods">↑</a>
 Strip all whitespace characters. This includes tabs and newline
 characters, as well as multibyte whitespace such as the thin space
@@ -4103,7 +3562,7 @@ EXAMPLE: <code>UTF8::strip_whitespace('   Ο     συγγραφέας  '); // '�
 
 --------
 
-## stripos(string $haystack, string $needle, int $offset, string $encoding, bool $clean_utf8): false|int
+## static stripos(string $haystack, string $needle, int $offset, string $encoding, bool $clean_utf8): false|int
 <a href="#voku-php-readme-class-methods">↑</a>
 Find the position of the first occurrence of a substring in a string, case-insensitive.
 
@@ -4119,33 +3578,25 @@ EXAMPLE: <code>UTF8::stripos('aσσb', 'ΣΣ'); // 1</code> (σσ == ΣΣ)
 - `bool $clean_utf8 [optional] <p>Remove non UTF-8 chars from the string.</p>`
 
 **Return:**
-- `false|int Return the <strong>(int)</strong> numeric position of the first occurrence of needle in the
-haystack string,<br> or <strong>false</strong> if needle is not found`
+- `false|int Return the <strong>(int)</strong> numeric position of the first occurrence of needle in the haystack string,<br> or <strong>false</strong> if needle is not found`
 
 --------
 
-## stripos_in_byte(string $haystack, string $needle, int $offset): false|int
+## static stripos_in_byte(string $haystack, string $needle, int $offset): false|int
 <a href="#voku-php-readme-class-methods">↑</a>
 Find the position of the first occurrence of a substring in a string, case-insensitive.
 
 **Parameters:**
-- `string $haystack <p>
-The string being checked.
-</p>`
-- `string $needle <p>
-The position counted from the beginning of haystack.
-</p>`
-- `int $offset [optional] <p>
-The search offset. If it is not specified, 0 is used.
-</p>`
+- `string $haystack <p> The string being checked. </p>`
+- `string $needle <p> The position counted from the beginning of haystack. </p>`
+- `int $offset [optional] <p> The search offset. If it is not specified, 0 is used. </p>`
 
 **Return:**
-- `false|int <p>The numeric position of the first occurrence of needle in the
-haystack string. If needle is not found, it returns false.</p>`
+- `false|int <p>The numeric position of the first occurrence of needle in the haystack string. If needle is not found, it returns false.</p>`
 
 --------
 
-## stristr(string $haystack, string $needle, bool $before_needle, string $encoding, bool $clean_utf8): false|string
+## static stristr(string $haystack, string $needle, bool $before_needle, string $encoding, bool $clean_utf8): false|string
 <a href="#voku-php-readme-class-methods">↑</a>
 Returns all of haystack starting from and including the first occurrence of needle to the end.
 
@@ -4160,10 +3611,7 @@ UTF8::stristr($str, $search, true); // 'iñtër'
 **Parameters:**
 - `string $haystack <p>The input string. Must be valid UTF-8.</p>`
 - `string $needle <p>The string to look for. Must be valid UTF-8.</p>`
-- `bool $before_needle [optional] <p>
-If <b>TRUE</b>, it returns the part of the
-haystack before the first occurrence of the needle (excluding the needle).
-</p>`
+- `bool $before_needle [optional] <p> If <b>TRUE</b>, it returns the part of the haystack before the first occurrence of the needle (excluding the needle). </p>`
 - `string $encoding [optional] <p>Set the charset for e.g. "mb_" function</p>`
 - `bool $clean_utf8 [optional] <p>Remove non UTF-8 chars from the string.</p>`
 
@@ -4172,7 +3620,7 @@ haystack before the first occurrence of the needle (excluding the needle).
 
 --------
 
-## strlen(string $str, string $encoding, bool $clean_utf8): false|int
+## static strlen(string $str, string $encoding, bool $clean_utf8): false|int
 <a href="#voku-php-readme-class-methods">↑</a>
 Get the string length, not the byte-length!
 
@@ -4186,18 +3634,11 @@ EXAMPLE: <code>UTF8::strlen('Iñtërnâtiônàlizætiøn'); // 20</code>
 - `bool $clean_utf8 [optional] <p>Remove non UTF-8 chars from the string.</p>`
 
 **Return:**
-- `false|int <p>
-The number <strong>(int)</strong> of characters in the string $str having character encoding
-$encoding.
-(One multi-byte character counted as +1).
-<br>
-Can return <strong>false</strong>, if e.g. mbstring is not installed and we process invalid
-chars.
-</p>`
+- `false|int <p> The number <strong>(int)</strong> of characters in the string $str having character encoding $encoding. (One multi-byte character counted as +1). <br> Can return <strong>false</strong>, if e.g. mbstring is not installed and we process invalid chars. </p>`
 
 --------
 
-## strlen_in_byte(string $str): int
+## static strlen_in_byte(string $str): int
 <a href="#voku-php-readme-class-methods">↑</a>
 Get string length in byte.
 
@@ -4209,7 +3650,7 @@ Get string length in byte.
 
 --------
 
-## strnatcasecmp(string $str1, string $str2, string $encoding): int
+## static strnatcasecmp(string $str1, string $str2, string $encoding): int
 <a href="#voku-php-readme-class-methods">↑</a>
 Case-insensitive string comparisons using a "natural order" algorithm.
 
@@ -4229,13 +3670,11 @@ UTF8::strcasecmp('10Hello world 中文空白!', '2Hello WORLD 中文空白!'); /
 - `string $encoding [optional] <p>Set the charset for e.g. "mb_" function</p>`
 
 **Return:**
-- `int <strong>&lt; 0</strong> if str1 is less than str2<br>
-<strong>&gt; 0</strong> if str1 is greater than str2<br>
-<strong>0</strong> if they are equal`
+- `int <strong>&lt; 0</strong> if str1 is less than str2<br> <strong>&gt; 0</strong> if str1 is greater than str2<br> <strong>0</strong> if they are equal`
 
 --------
 
-## strnatcmp(string $str1, string $str2): int
+## static strnatcmp(string $str1, string $str2): int
 <a href="#voku-php-readme-class-methods">↑</a>
 String comparisons using a "natural order" algorithm
 
@@ -4254,13 +3693,11 @@ UTF8::strcmp('10Hello world 中文空白!', '2Hello WORLD 中文空白!'); // -1
 - `string $str2 <p>The second string.</p>`
 
 **Return:**
-- `int <strong>&lt; 0</strong> if str1 is less than str2;<br>
-<strong>&gt; 0</strong> if str1 is greater than str2;<br>
-<strong>0</strong> if they are equal`
+- `int <strong>&lt; 0</strong> if str1 is less than str2;<br> <strong>&gt; 0</strong> if str1 is greater than str2;<br> <strong>0</strong> if they are equal`
 
 --------
 
-## strncasecmp(string $str1, string $str2, int $len, string $encoding): int
+## static strncasecmp(string $str1, string $str2, int $len, string $encoding): int
 <a href="#voku-php-readme-class-methods">↑</a>
 Case-insensitive string comparison of the first n characters.
 
@@ -4275,13 +3712,11 @@ UTF8::strcasecmp("iñtërnâtiôn\nàlizætiøn321", "iñtërnâtiôn\nàlizæti
 - `string $encoding [optional] <p>Set the charset for e.g. "mb_" function</p>`
 
 **Return:**
-- `int <strong>&lt; 0</strong> if <i>str1</i> is less than <i>str2</i>;<br>
-<strong>&gt; 0</strong> if <i>str1</i> is greater than <i>str2</i>;<br>
-<strong>0</strong> if they are equal`
+- `int <strong>&lt; 0</strong> if <i>str1</i> is less than <i>str2</i>;<br> <strong>&gt; 0</strong> if <i>str1</i> is greater than <i>str2</i>;<br> <strong>0</strong> if they are equal`
 
 --------
 
-## strncmp(string $str1, string $str2, int $len, string $encoding): int
+## static strncmp(string $str1, string $str2, int $len, string $encoding): int
 <a href="#voku-php-readme-class-methods">↑</a>
 String comparison of the first n characters.
 
@@ -4296,13 +3731,11 @@ UTF8::strncmp("Iñtërnâtiôn\nàlizætiøn321", "Iñtërnâtiôn\nàlizætiøn
 - `string $encoding [optional] <p>Set the charset for e.g. "mb_" function</p>`
 
 **Return:**
-- `int <strong>&lt; 0</strong> if <i>str1</i> is less than <i>str2</i>;<br>
-<strong>&gt; 0</strong> if <i>str1</i> is greater than <i>str2</i>;<br>
-<strong>0</strong> if they are equal`
+- `int <strong>&lt; 0</strong> if <i>str1</i> is less than <i>str2</i>;<br> <strong>&gt; 0</strong> if <i>str1</i> is greater than <i>str2</i>;<br> <strong>0</strong> if they are equal`
 
 --------
 
-## strpbrk(string $haystack, string $char_list): false|string
+## static strpbrk(string $haystack, string $char_list): false|string
 <a href="#voku-php-readme-class-methods">↑</a>
 Search a string for any of a set of characters.
 
@@ -4317,7 +3750,7 @@ EXAMPLE: <code>UTF8::strpbrk('-中文空白-', '白'); // '白-'</code>
 
 --------
 
-## strpos(string $haystack, int|string $needle, int $offset, string $encoding, bool $clean_utf8): false|int
+## static strpos(string $haystack, int|string $needle, int $offset, string $encoding, bool $clean_utf8): false|int
 <a href="#voku-php-readme-class-methods">↑</a>
 Find the position of the first occurrence of a substring in a string.
 
@@ -4333,33 +3766,25 @@ EXAMPLE: <code>UTF8::strpos('ABC-ÖÄÜ-中文空白-中文空白', '中'); // 8
 - `bool $clean_utf8 [optional] <p>Remove non UTF-8 chars from the string.</p>`
 
 **Return:**
-- `false|int The <strong>(int)</strong> numeric position of the first occurrence of needle in the haystack
-string.<br> If needle is not found it returns false.`
+- `false|int The <strong>(int)</strong> numeric position of the first occurrence of needle in the haystack string.<br> If needle is not found it returns false.`
 
 --------
 
-## strpos_in_byte(string $haystack, string $needle, int $offset): false|int
+## static strpos_in_byte(string $haystack, string $needle, int $offset): false|int
 <a href="#voku-php-readme-class-methods">↑</a>
 Find the position of the first occurrence of a substring in a string.
 
 **Parameters:**
-- `string $haystack <p>
-The string being checked.
-</p>`
-- `string $needle <p>
-The position counted from the beginning of haystack.
-</p>`
-- `int $offset [optional] <p>
-The search offset. If it is not specified, 0 is used.
-</p>`
+- `string $haystack <p> The string being checked. </p>`
+- `string $needle <p> The position counted from the beginning of haystack. </p>`
+- `int $offset [optional] <p> The search offset. If it is not specified, 0 is used. </p>`
 
 **Return:**
-- `false|int <p>The numeric position of the first occurrence of needle in the
-haystack string. If needle is not found, it returns false.</p>`
+- `false|int <p>The numeric position of the first occurrence of needle in the haystack string. If needle is not found, it returns false.</p>`
 
 --------
 
-## strrchr(string $haystack, string $needle, bool $before_needle, string $encoding, bool $clean_utf8): false|string
+## static strrchr(string $haystack, string $needle, bool $before_needle, string $encoding, bool $clean_utf8): false|string
 <a href="#voku-php-readme-class-methods">↑</a>
 Find the last occurrence of a character in a string within another.
 
@@ -4368,14 +3793,7 @@ EXAMPLE: <code>UTF8::strrchr('κόσμεκόσμε-äöü', 'κόσμε'); //
 **Parameters:**
 - `string $haystack <p>The string from which to get the last occurrence of needle.</p>`
 - `string $needle <p>The string to find in haystack</p>`
-- `bool $before_needle [optional] <p>
-Determines which portion of haystack
-this function returns.
-If set to true, it returns all of haystack
-from the beginning to the last occurrence of needle.
-If set to false, it returns all of haystack
-from the last occurrence of needle to the end,
-</p>`
+- `bool $before_needle [optional] <p> Determines which portion of haystack this function returns. If set to true, it returns all of haystack from the beginning to the last occurrence of needle. If set to false, it returns all of haystack from the last occurrence of needle to the end, </p>`
 - `string $encoding [optional] <p>Set the charset for e.g. "mb_" function</p>`
 - `bool $clean_utf8 [optional] <p>Remove non UTF-8 chars from the string.</p>`
 
@@ -4384,7 +3802,7 @@ from the last occurrence of needle to the end,
 
 --------
 
-## strrev(string $str, string $encoding): string
+## static strrev(string $str, string $encoding): string
 <a href="#voku-php-readme-class-methods">↑</a>
 Reverses characters order in the string.
 
@@ -4399,7 +3817,7 @@ EXAMPLE: <code>UTF8::strrev('κ-öäü'); // 'üäö-κ'</code>
 
 --------
 
-## strrichr(string $haystack, string $needle, bool $before_needle, string $encoding, bool $clean_utf8): false|string
+## static strrichr(string $haystack, string $needle, bool $before_needle, string $encoding, bool $clean_utf8): false|string
 <a href="#voku-php-readme-class-methods">↑</a>
 Find the last occurrence of a character in a string within another, case-insensitive.
 
@@ -4408,14 +3826,7 @@ EXAMPLE: <code>UTF8::strrichr('Aκόσμεκόσμε-äöü', 'aκόσμε');
 **Parameters:**
 - `string $haystack <p>The string from which to get the last occurrence of needle.</p>`
 - `string $needle <p>The string to find in haystack.</p>`
-- `bool $before_needle [optional] <p>
-Determines which portion of haystack
-this function returns.
-If set to true, it returns all of haystack
-from the beginning to the last occurrence of needle.
-If set to false, it returns all of haystack
-from the last occurrence of needle to the end,
-</p>`
+- `bool $before_needle [optional] <p> Determines which portion of haystack this function returns. If set to true, it returns all of haystack from the beginning to the last occurrence of needle. If set to false, it returns all of haystack from the last occurrence of needle to the end, </p>`
 - `string $encoding [optional] <p>Set the charset for e.g. "mb_" function</p>`
 - `bool $clean_utf8 [optional] <p>Remove non UTF-8 chars from the string.</p>`
 
@@ -4424,7 +3835,7 @@ from the last occurrence of needle to the end,
 
 --------
 
-## strripos(string $haystack, int|string $needle, int $offset, string $encoding, bool $clean_utf8): false|int
+## static strripos(string $haystack, int|string $needle, int $offset, string $encoding, bool $clean_utf8): false|int
 <a href="#voku-php-readme-class-methods">↑</a>
 Find the position of the last occurrence of a substring in a string, case-insensitive.
 
@@ -4438,35 +3849,25 @@ EXAMPLE: <code>UTF8::strripos('ABC-ÖÄÜ-中文空白-中文空白', '中'); //
 - `bool $clean_utf8 [optional] <p>Remove non UTF-8 chars from the string.</p>`
 
 **Return:**
-- `false|int <p>The <strong>(int)</strong> numeric position of the last occurrence of needle in the haystack
-string.<br>If needle is not found, it returns false.</p>`
+- `false|int <p>The <strong>(int)</strong> numeric position of the last occurrence of needle in the haystack string.<br>If needle is not found, it returns false.</p>`
 
 --------
 
-## strripos_in_byte(string $haystack, string $needle, int $offset): false|int
+## static strripos_in_byte(string $haystack, string $needle, int $offset): false|int
 <a href="#voku-php-readme-class-methods">↑</a>
 Finds position of last occurrence of a string within another, case-insensitive.
 
 **Parameters:**
-- `string $haystack <p>
-The string from which to get the position of the last occurrence
-of needle.
-</p>`
-- `string $needle <p>
-The string to find in haystack.
-</p>`
-- `int $offset [optional] <p>
-The position in haystack
-to start searching.
-</p>`
+- `string $haystack <p> The string from which to get the position of the last occurrence of needle. </p>`
+- `string $needle <p> The string to find in haystack. </p>`
+- `int $offset [optional] <p> The position in haystack to start searching. </p>`
 
 **Return:**
-- `false|int <p>eturn the numeric position of the last occurrence of needle in the
-haystack string, or false if needle is not found.</p>`
+- `false|int <p>eturn the numeric position of the last occurrence of needle in the haystack string, or false if needle is not found.</p>`
 
 --------
 
-## strrpos(string $haystack, int|string $needle, int $offset, string $encoding, bool $clean_utf8): false|int
+## static strrpos(string $haystack, int|string $needle, int $offset, string $encoding, bool $clean_utf8): false|int
 <a href="#voku-php-readme-class-methods">↑</a>
 Find the position of the last occurrence of a substring in a string.
 
@@ -4475,43 +3876,30 @@ EXAMPLE: <code>UTF8::strrpos('ABC-ÖÄÜ-中文空白-中文空白', '中'); // 
 **Parameters:**
 - `string $haystack <p>The string being checked, for the last occurrence of needle</p>`
 - `int|string $needle <p>The string to find in haystack.<br>Or a code point as int.</p>`
-- `int $offset [optional] <p>May be specified to begin searching an arbitrary number of characters
-into the string. Negative values will stop searching at an arbitrary point prior to
-the end of the string.
-</p>`
+- `int $offset [optional] <p>May be specified to begin searching an arbitrary number of characters into the string. Negative values will stop searching at an arbitrary point prior to the end of the string. </p>`
 - `string $encoding [optional] <p>Set the charset.</p>`
 - `bool $clean_utf8 [optional] <p>Remove non UTF-8 chars from the string.</p>`
 
 **Return:**
-- `false|int <p>The <strong>(int)</strong> numeric position of the last occurrence of needle in the haystack
-string.<br>If needle is not found, it returns false.</p>`
+- `false|int <p>The <strong>(int)</strong> numeric position of the last occurrence of needle in the haystack string.<br>If needle is not found, it returns false.</p>`
 
 --------
 
-## strrpos_in_byte(string $haystack, string $needle, int $offset): false|int
+## static strrpos_in_byte(string $haystack, string $needle, int $offset): false|int
 <a href="#voku-php-readme-class-methods">↑</a>
 Find the position of the last occurrence of a substring in a string.
 
 **Parameters:**
-- `string $haystack <p>
-The string being checked, for the last occurrence
-of needle.
-</p>`
-- `string $needle <p>
-The string to find in haystack.
-</p>`
-- `int $offset [optional] <p>May be specified to begin searching an arbitrary number of characters into
-the string. Negative values will stop searching at an arbitrary point
-prior to the end of the string.
-</p>`
+- `string $haystack <p> The string being checked, for the last occurrence of needle. </p>`
+- `string $needle <p> The string to find in haystack. </p>`
+- `int $offset [optional] <p>May be specified to begin searching an arbitrary number of characters into the string. Negative values will stop searching at an arbitrary point prior to the end of the string. </p>`
 
 **Return:**
-- `false|int <p>The numeric position of the last occurrence of needle in the
-haystack string. If needle is not found, it returns false.</p>`
+- `false|int <p>The numeric position of the last occurrence of needle in the haystack string. If needle is not found, it returns false.</p>`
 
 --------
 
-## strspn(string $str, string $mask, int $offset, int|null $length, string $encoding): int
+## static strspn(string $str, string $mask, int $offset, int|null $length, string $encoding): int
 <a href="#voku-php-readme-class-methods">↑</a>
 Finds the length of the initial segment of a string consisting entirely of characters contained within a given
 mask.
@@ -4530,7 +3918,7 @@ EXAMPLE: <code>UTF8::strspn('iñtërnâtiônàlizætiøn', 'itñ'); // '3'</code
 
 --------
 
-## strstr(string $haystack, string $needle, bool $before_needle, string $encoding, bool $clean_utf8): false|string
+## static strstr(string $haystack, string $needle, bool $before_needle, string $encoding, bool $clean_utf8): false|string
 <a href="#voku-php-readme-class-methods">↑</a>
 Returns part of haystack string from the first occurrence of needle to the end of haystack.
 
@@ -4545,10 +3933,7 @@ UTF8::strstr($str, $search, true); // 'iñtër'
 **Parameters:**
 - `string $haystack <p>The input string. Must be valid UTF-8.</p>`
 - `string $needle <p>The string to look for. Must be valid UTF-8.</p>`
-- `bool $before_needle [optional] <p>
-If <b>TRUE</b>, strstr() returns the part of the
-haystack before the first occurrence of the needle (excluding the needle).
-</p>`
+- `bool $before_needle [optional] <p> If <b>TRUE</b>, strstr() returns the part of the haystack before the first occurrence of the needle (excluding the needle). </p>`
 - `string $encoding [optional] <p>Set the charset for e.g. "mb_" function</p>`
 - `bool $clean_utf8 [optional] <p>Remove non UTF-8 chars from the string.</p>`
 
@@ -4557,34 +3942,21 @@ haystack before the first occurrence of the needle (excluding the needle).
 
 --------
 
-## strstr_in_byte(string $haystack, string $needle, bool $before_needle): false|string
+## static strstr_in_byte(string $haystack, string $needle, bool $before_needle): false|string
 <a href="#voku-php-readme-class-methods">↑</a>
 Finds first occurrence of a string within another.
 
 **Parameters:**
-- `string $haystack <p>
-The string from which to get the first occurrence
-of needle.
-</p>`
-- `string $needle <p>
-The string to find in haystack.
-</p>`
-- `bool $before_needle [optional] <p>
-Determines which portion of haystack
-this function returns.
-If set to true, it returns all of haystack
-from the beginning to the first occurrence of needle.
-If set to false, it returns all of haystack
-from the first occurrence of needle to the end,
-</p>`
+- `string $haystack <p> The string from which to get the first occurrence of needle. </p>`
+- `string $needle <p> The string to find in haystack. </p>`
+- `bool $before_needle [optional] <p> Determines which portion of haystack this function returns. If set to true, it returns all of haystack from the beginning to the first occurrence of needle. If set to false, it returns all of haystack from the first occurrence of needle to the end, </p>`
 
 **Return:**
-- `false|string <p>The portion of haystack,
-or false if needle is not found.</p>`
+- `false|string <p>The portion of haystack, or false if needle is not found.</p>`
 
 --------
 
-## strtocasefold(string $str, bool $full, bool $clean_utf8, string $encoding, string|null $lang, bool $lower): string
+## static strtocasefold(string $str, bool $full, bool $clean_utf8, string $encoding, string|null $lang, bool $lower): string
 <a href="#voku-php-readme-class-methods">↑</a>
 Unicode transformation for case-less matching.
 
@@ -4592,22 +3964,18 @@ EXAMPLE: <code>UTF8::strtocasefold('ǰ◌̱'); // 'ǰ◌̱'</code>
 
 **Parameters:**
 - `string $str <p>The input string.</p>`
-- `bool $full [optional] <p>
-<b>true</b>, replace full case folding chars (default)<br>
-<b>false</b>, use only limited static array [UTF8::$COMMON_CASE_FOLD]
-</p>`
+- `bool $full [optional] <p> <b>true</b>, replace full case folding chars (default)<br> <b>false</b>, use only limited static array [UTF8::$COMMON_CASE_FOLD] </p>`
 - `bool $clean_utf8 [optional] <p>Remove non UTF-8 chars from the string.</p>`
 - `string $encoding [optional] <p>Set the charset.</p>`
 - `string|null $lang [optional] <p>Set the language for special cases: az, el, lt, tr</p>`
-- `bool $lower [optional] <p>Use lowercase string, otherwise use uppercase string. PS: uppercase
-is for some languages better ...</p>`
+- `bool $lower [optional] <p>Use lowercase string, otherwise use uppercase string. PS: uppercase is for some languages better ...</p>`
 
 **Return:**
 - `string`
 
 --------
 
-## strtolower(string $str, string $encoding, bool $clean_utf8, string|null $lang, bool $try_to_keep_the_string_length): string
+## static strtolower(string $str, string $encoding, bool $clean_utf8, string|null $lang, bool $try_to_keep_the_string_length): string
 <a href="#voku-php-readme-class-methods">↑</a>
 Make a string lowercase.
 
@@ -4617,17 +3985,15 @@ EXAMPLE: <code>UTF8::strtolower('DÉJÀ Σσς Iıİi'); // 'déjà σσς iıii
 - `string $str <p>The string being lowercased.</p>`
 - `string $encoding [optional] <p>Set the charset for e.g. "mb_" function</p>`
 - `bool $clean_utf8 [optional] <p>Remove non UTF-8 chars from the string.</p>`
-- `string|null $lang [optional] <p>Set the language for special cases: az, el, lt,
-tr</p>`
-- `bool $try_to_keep_the_string_length [optional] <p>true === try to keep the string length: e.g. ẞ
--> ß</p>`
+- `string|null $lang [optional] <p>Set the language for special cases: az, el, lt, tr</p>`
+- `bool $try_to_keep_the_string_length [optional] <p>true === try to keep the string length: e.g. ẞ -> ß</p>`
 
 **Return:**
 - `string <p>String with all alphabetic characters converted to lowercase.</p>`
 
 --------
 
-## strtoupper(string $str, string $encoding, bool $clean_utf8, string|null $lang, bool $try_to_keep_the_string_length): string
+## static strtoupper(string $str, string $encoding, bool $clean_utf8, string|null $lang, bool $try_to_keep_the_string_length): string
 <a href="#voku-php-readme-class-methods">↑</a>
 Make a string uppercase.
 
@@ -4637,17 +4003,15 @@ EXAMPLE: <code>UTF8::strtoupper('Déjà Σσς Iıİi'); // 'DÉJÀ ΣΣΣ IIİI
 - `string $str <p>The string being uppercased.</p>`
 - `string $encoding [optional] <p>Set the charset.</p>`
 - `bool $clean_utf8 [optional] <p>Remove non UTF-8 chars from the string.</p>`
-- `string|null $lang [optional] <p>Set the language for special cases: az, el, lt,
-tr</p>`
-- `bool $try_to_keep_the_string_length [optional] <p>true === try to keep the string length: e.g. ẞ
--> ß</p>`
+- `string|null $lang [optional] <p>Set the language for special cases: az, el, lt, tr</p>`
+- `bool $try_to_keep_the_string_length [optional] <p>true === try to keep the string length: e.g. ẞ -> ß</p>`
 
 **Return:**
 - `string <p>String with all alphabetic characters converted to uppercase.</p>`
 
 --------
 
-## strtr(string $str, string|string[] $from, string|string[] $to): string
+## static strtr(string $str, string|string[] $from, string|string[] $to): string
 <a href="#voku-php-readme-class-methods">↑</a>
 Translate characters or replace sub-strings.
 
@@ -4666,12 +4030,11 @@ UTF8::strtr('Hello 中文空白', $array); // '○●◎ earth'
 - `string|string[] $to [optional] <p>The string being translated to to.</p>`
 
 **Return:**
-- `string <p>This function returns a copy of str, translating all occurrences of each character in "from"
-to the corresponding character in "to".</p>`
+- `string <p>This function returns a copy of str, translating all occurrences of each character in "from" to the corresponding character in "to".</p>`
 
 --------
 
-## strwidth(string $str, string $encoding, bool $clean_utf8): int
+## static strwidth(string $str, string $encoding, bool $clean_utf8): int
 <a href="#voku-php-readme-class-methods">↑</a>
 Return the width of a string.
 
@@ -4689,7 +4052,7 @@ EXAMPLE: <code>UTF8::strwidth('Iñtërnâtiônàlizætiøn'); // 20</code>
 
 --------
 
-## substr(string $str, int $offset, int|null $length, string $encoding, bool $clean_utf8): false|string
+## static substr(string $str, int $offset, int|null $length, string $encoding, bool $clean_utf8): false|string
 <a href="#voku-php-readme-class-methods">↑</a>
 Get part of a string.
 
@@ -4703,13 +4066,11 @@ EXAMPLE: <code>UTF8::substr('中文空白', 1, 2); // '文空'</code>
 - `bool $clean_utf8 [optional] <p>Remove non UTF-8 chars from the string.</p>`
 
 **Return:**
-- `false|string The portion of <i>str</i> specified by the <i>offset</i> and
-<i>length</i> parameters.</p><p>If <i>str</i> is shorter than <i>offset</i>
-characters long, <b>FALSE</b> will be returned.`
+- `false|string The portion of <i>str</i> specified by the <i>offset</i> and <i>length</i> parameters.</p><p>If <i>str</i> is shorter than <i>offset</i> characters long, <b>FALSE</b> will be returned.`
 
 --------
 
-## substr_compare(string $str1, string $str2, int $offset, int|null $length, bool $case_insensitivity, string $encoding): int
+## static substr_compare(string $str1, string $str2, int $offset, int|null $length, bool $case_insensitivity, string $encoding): int
 <a href="#voku-php-readme-class-methods">↑</a>
 Binary-safe comparison of two strings from an offset, up to a length of characters.
 
@@ -4722,23 +4083,17 @@ UTF8::substr_compare("○●◎\r", '●◎', 1, 2); // 0
 **Parameters:**
 - `string $str1 <p>The main string being compared.</p>`
 - `string $str2 <p>The secondary string being compared.</p>`
-- `int $offset [optional] <p>The start position for the comparison. If negative, it starts
-counting from the end of the string.</p>`
-- `int|null $length [optional] <p>The length of the comparison. The default value is the largest
-of the length of the str compared to the length of main_str less the
-offset.</p>`
-- `bool $case_insensitivity [optional] <p>If case_insensitivity is TRUE, comparison is case
-insensitive.</p>`
+- `int $offset [optional] <p>The start position for the comparison. If negative, it starts counting from the end of the string.</p>`
+- `int|null $length [optional] <p>The length of the comparison. The default value is the largest of the length of the str compared to the length of main_str less the offset.</p>`
+- `bool $case_insensitivity [optional] <p>If case_insensitivity is TRUE, comparison is case insensitive.</p>`
 - `string $encoding [optional] <p>Set the charset for e.g. "mb_" function</p>`
 
 **Return:**
-- `int <strong>&lt; 0</strong> if str1 is less than str2;<br>
-<strong>&gt; 0</strong> if str1 is greater than str2,<br>
-<strong>0</strong> if they are equal`
+- `int <strong>&lt; 0</strong> if str1 is less than str2;<br> <strong>&gt; 0</strong> if str1 is greater than str2,<br> <strong>0</strong> if they are equal`
 
 --------
 
-## substr_count(string $haystack, string $needle, int $offset, int|null $length, string $encoding, bool $clean_utf8): false|int
+## static substr_count(string $haystack, string $needle, int $offset, int|null $length, string $encoding, bool $clean_utf8): false|int
 <a href="#voku-php-readme-class-methods">↑</a>
 Count the number of substring occurrences.
 
@@ -4748,11 +4103,7 @@ EXAMPLE: <code>UTF8::substr_count('中文空白', '文空', 1, 2); // 1</code>
 - `string $haystack <p>The string to search in.</p>`
 - `string $needle <p>The substring to search for.</p>`
 - `int $offset [optional] <p>The offset where to start counting.</p>`
-- `int|null $length [optional] <p>
-The maximum length after the specified offset to search for the
-substring. It outputs a warning if the offset plus the length is
-greater than the haystack length.
-</p>`
+- `int|null $length [optional] <p> The maximum length after the specified offset to search for the substring. It outputs a warning if the offset plus the length is greater than the haystack length. </p>`
 - `string $encoding [optional] <p>Set the charset for e.g. "mb_" function</p>`
 - `bool $clean_utf8 [optional] <p>Remove non UTF-8 chars from the string.</p>`
 
@@ -4761,34 +4112,22 @@ greater than the haystack length.
 
 --------
 
-## substr_count_in_byte(string $haystack, string $needle, int $offset, int|null $length): false|int
+## static substr_count_in_byte(string $haystack, string $needle, int $offset, int|null $length): false|int
 <a href="#voku-php-readme-class-methods">↑</a>
 Count the number of substring occurrences.
 
 **Parameters:**
-- `string $haystack <p>
-The string being checked.
-</p>`
-- `string $needle <p>
-The string being found.
-</p>`
-- `int $offset [optional] <p>
-The offset where to start counting
-</p>`
-- `int|null $length [optional] <p>
-The maximum length after the specified offset to search for the
-substring. It outputs a warning if the offset plus the length is
-greater than the haystack length.
-</p>`
+- `string $haystack <p> The string being checked. </p>`
+- `string $needle <p> The string being found. </p>`
+- `int $offset [optional] <p> The offset where to start counting </p>`
+- `int|null $length [optional] <p> The maximum length after the specified offset to search for the substring. It outputs a warning if the offset plus the length is greater than the haystack length. </p>`
 
 **Return:**
-- `false|int <p>The number of times the
-needle substring occurs in the
-haystack string.</p>`
+- `false|int <p>The number of times the needle substring occurs in the haystack string.</p>`
 
 --------
 
-## substr_count_simple(string $str, string $substring, bool $case_sensitive, string $encoding): int
+## static substr_count_simple(string $str, string $substring, bool $case_sensitive, string $encoding): int
 <a href="#voku-php-readme-class-methods">↑</a>
 Returns the number of occurrences of $substring in the given string.
 
@@ -4806,7 +4145,7 @@ by setting $case_sensitive to false.
 
 --------
 
-## substr_ileft(string $haystack, string $needle): string
+## static substr_ileft(string $haystack, string $needle): string
 <a href="#voku-php-readme-class-methods">↑</a>
 Removes a prefix ($needle) from the beginning of the string ($haystack), case-insensitive.
 
@@ -4824,7 +4163,7 @@ UTF8::substr_ileft('ΚόσμεMiddleEnd', 'κόσμε'); // 'MiddleEnd'
 
 --------
 
-## substr_in_byte(string $str, int $offset, int|null $length): string
+## static substr_in_byte(string $str, int $offset, int|null $length): string
 <a href="#voku-php-readme-class-methods">↑</a>
 Get part of a string process in bytes.
 
@@ -4834,12 +4173,11 @@ Get part of a string process in bytes.
 - `int|null $length [optional] <p>The maximum length of the returned string.</p>`
 
 **Return:**
-- `string <p>The portion of <i>str</i> specified by the <i>offset</i> and
-<i>length</i> parameters.</p>`
+- `string <p>The portion of <i>str</i> specified by the <i>offset</i> and <i>length</i> parameters.</p>`
 
 --------
 
-## substr_iright(string $haystack, string $needle): string
+## static substr_iright(string $haystack, string $needle): string
 <a href="#voku-php-readme-class-methods">↑</a>
 Removes a suffix ($needle) from the end of the string ($haystack), case-insensitive.
 
@@ -4857,7 +4195,7 @@ UTF8::substr_iright('BeginMiddleΚόσμε', 'κόσμε'); // 'BeginMiddle'
 
 --------
 
-## substr_left(string $haystack, string $needle): string
+## static substr_left(string $haystack, string $needle): string
 <a href="#voku-php-readme-class-methods">↑</a>
 Removes a prefix ($needle) from the beginning of the string ($haystack).
 
@@ -4875,7 +4213,7 @@ UTF8::substr_left('ΚόσμεMiddleEnd', 'κόσμε'); // 'ΚόσμεMiddleE
 
 --------
 
-## substr_replace(string|string[] $str, string|string[] $replacement, int|int[] $offset, int|int[]|null $length, string $encoding): string|string[]
+## static substr_replace(string|string[] $str, string|string[] $replacement, int|int[] $offset, int|int[]|null $length, string $encoding): string|string[]
 <a href="#voku-php-readme-class-methods">↑</a>
 Replace text within a portion of a string.
 
@@ -4886,20 +4224,8 @@ source: https://gist.github.com/stemar/8287074
 **Parameters:**
 - `string|string[] $str <p>The input string or an array of stings.</p>`
 - `string|string[] $replacement <p>The replacement string or an array of stings.</p>`
-- `int|int[] $offset <p>
-If start is positive, the replacing will begin at the start'th offset
-into string.
-<br><br>
-If start is negative, the replacing will begin at the start'th character
-from the end of string.
-</p>`
-- `int|int[]|null $length [optional] <p>If given and is positive, it represents the length of the
-portion of string which is to be replaced. If it is negative, it
-represents the number of characters from the end of string at which to
-stop replacing. If it is not given, then it will default to strlen(
-string ); i.e. end the replacing at the end of string. Of course, if
-length is zero then this function will have the effect of inserting
-replacement into string at the given start offset.</p>`
+- `int|int[] $offset <p> If start is positive, the replacing will begin at the start'th offset into string. <br><br> If start is negative, the replacing will begin at the start'th character from the end of string. </p>`
+- `int|int[]|null $length [optional] <p>If given and is positive, it represents the length of the portion of string which is to be replaced. If it is negative, it represents the number of characters from the end of string at which to stop replacing. If it is not given, then it will default to strlen( string ); i.e. end the replacing at the end of string. Of course, if length is zero then this function will have the effect of inserting replacement into string at the given start offset.</p>`
 - `string $encoding [optional] <p>Set the charset for e.g. "mb_" function</p>`
 
 **Return:**
@@ -4907,7 +4233,7 @@ replacement into string at the given start offset.</p>`
 
 --------
 
-## substr_right(string $haystack, string $needle, string $encoding): string
+## static substr_right(string $haystack, string $needle, string $encoding): string
 <a href="#voku-php-readme-class-methods">↑</a>
 Removes a suffix ($needle) from the end of the string ($haystack).
 
@@ -4926,7 +4252,7 @@ UTF8::substr_right('BeginMiddleΚόσμε', 'κόσμε'); // 'BeginMiddleΚ�
 
 --------
 
-## swapCase(string $str, string $encoding, bool $clean_utf8): string
+## static swapCase(string $str, string $encoding, bool $clean_utf8): string
 <a href="#voku-php-readme-class-methods">↑</a>
 Returns a case swapped version of the string.
 
@@ -4942,7 +4268,7 @@ EXAMPLE: <code>UTF8::swapCase('déJÀ σσς iıII'); // 'DÉjà ΣΣΣ IIii'</c
 
 --------
 
-## symfony_polyfill_used(): bool
+## static symfony_polyfill_used(): bool
 <a href="#voku-php-readme-class-methods">↑</a>
 Checks whether symfony-polyfills are used.
 
@@ -4954,7 +4280,7 @@ __nothing__
 
 --------
 
-## tabs_to_spaces(string $str, int $tab_length): string
+## static tabs_to_spaces(string $str, int $tab_length): string
 <a href="#voku-php-readme-class-methods">↑</a>
 
 
@@ -4967,7 +4293,7 @@ __nothing__
 
 --------
 
-## titlecase(string $str, string $encoding, bool $clean_utf8, string|null $lang, bool $try_to_keep_the_string_length): string
+## static titlecase(string $str, string $encoding, bool $clean_utf8, string|null $lang, bool $try_to_keep_the_string_length): string
 <a href="#voku-php-readme-class-methods">↑</a>
 Converts the first character of each word in the string to uppercase
 and all other chars to lowercase.
@@ -4976,17 +4302,15 @@ and all other chars to lowercase.
 - `string $str <p>The input string.</p>`
 - `string $encoding [optional] <p>Set the charset for e.g. "mb_" function</p>`
 - `bool $clean_utf8 [optional] <p>Remove non UTF-8 chars from the string.</p>`
-- `string|null $lang [optional] <p>Set the language for special cases: az, el, lt,
-tr</p>`
-- `bool $try_to_keep_the_string_length [optional] <p>true === try to keep the string length: e.g. ẞ
--> ß</p>`
+- `string|null $lang [optional] <p>Set the language for special cases: az, el, lt, tr</p>`
+- `bool $try_to_keep_the_string_length [optional] <p>true === try to keep the string length: e.g. ẞ -> ß</p>`
 
 **Return:**
 - `string <p>A string with all characters of $str being title-cased.</p>`
 
 --------
 
-## to_ascii(string $str, string $unknown, bool $strict): string
+## static to_ascii(string $str, string $unknown, bool $strict): string
 <a href="#voku-php-readme-class-methods">↑</a>
 Convert a string into ASCII.
 
@@ -4995,15 +4319,14 @@ EXAMPLE: <code>UTF8::to_ascii('déjà σσς iıii'); // 'deja sss iiii'</code>
 **Parameters:**
 - `string $str <p>The input string.</p>`
 - `string $unknown [optional] <p>Character use if character unknown. (default is ?)</p>`
-- `bool $strict [optional] <p>Use "transliterator_transliterate()" from PHP-Intl | WARNING: bad
-performance</p>`
+- `bool $strict [optional] <p>Use "transliterator_transliterate()" from PHP-Intl | WARNING: bad performance</p>`
 
 **Return:**
 - `string`
 
 --------
 
-## to_boolean(bool|float|int|string $str): bool
+## static to_boolean(bool|float|int|string $str): bool
 <a href="#voku-php-readme-class-methods">↑</a>
 
 
@@ -5015,14 +4338,13 @@ performance</p>`
 
 --------
 
-## to_filename(string $str, bool $use_transliterate, string $fallback_char): string
+## static to_filename(string $str, bool $use_transliterate, string $fallback_char): string
 <a href="#voku-php-readme-class-methods">↑</a>
 Convert given string to safe filename (and keep string case).
 
 **Parameters:**
 - `string $str`
-- `bool $use_transliterate No transliteration, conversion etc. is done by default - unsafe characters are
-simply replaced with hyphen.`
+- `bool $use_transliterate No transliteration, conversion etc. is done by default - unsafe characters are simply replaced with hyphen.`
 - `string $fallback_char`
 
 **Return:**
@@ -5030,7 +4352,7 @@ simply replaced with hyphen.`
 
 --------
 
-## to_int(string $str): int|null
+## static to_int(string $str): int|null
 <a href="#voku-php-readme-class-methods">↑</a>
 Returns the given string as an integer, or null if the string isn't numeric.
 
@@ -5042,7 +4364,7 @@ Returns the given string as an integer, or null if the string isn't numeric.
 
 --------
 
-## to_iso8859(string|string[] $str): string|string[]
+## static to_iso8859(string|string[] $str): string|string[]
 <a href="#voku-php-readme-class-methods">↑</a>
 Convert a string into "ISO-8859"-encoding (Latin-1).
 
@@ -5056,7 +4378,7 @@ EXAMPLE: <code>UTF8::to_utf8(UTF8::to_iso8859('  -ABC-中文空白-  ')); // '  
 
 --------
 
-## to_string(float|int|object|string|null $input): string|null
+## static to_string(float|int|object|string|null $input): string|null
 <a href="#voku-php-readme-class-methods">↑</a>
 Returns the given input as string, or null if the input isn't int|float|string
 and do not implement the "__toString()" method.
@@ -5069,7 +4391,7 @@ and do not implement the "__toString()" method.
 
 --------
 
-## to_utf8(string|string[] $str, bool $decode_html_entity_to_utf8): string|string[]
+## static to_utf8(string|string[] $str, bool $decode_html_entity_to_utf8): string|string[]
 <a href="#voku-php-readme-class-methods">↑</a>
 This function leaves UTF-8 characters alone, while converting almost all non-UTF8 to UTF8.
 
@@ -5091,7 +4413,7 @@ EXAMPLE: <code>UTF8::to_utf8(["\u0063\u0061\u0074"]); // array('cat')</code>
 
 --------
 
-## to_utf8_string(string $str, bool $decode_html_entity_to_utf8): string
+## static to_utf8_string(string $str, bool $decode_html_entity_to_utf8): string
 <a href="#voku-php-readme-class-methods">↑</a>
 This function leaves UTF-8 characters alone, while converting almost all non-UTF8 to UTF8.
 
@@ -5113,7 +4435,7 @@ EXAMPLE: <code>UTF8::to_utf8_string("\u0063\u0061\u0074"); // 'cat'</code>
 
 --------
 
-## trim(string $str, string|null $chars): string
+## static trim(string $str, string|null $chars): string
 <a href="#voku-php-readme-class-methods">↑</a>
 Strip whitespace or other characters from the beginning and end of a UTF-8 string.
 
@@ -5133,7 +4455,7 @@ EXAMPLE: <code>UTF8::trim('   -ABC-中文空白-  '); // '-ABC-中文空白-'</c
 
 --------
 
-## ucfirst(string $str, string $encoding, bool $clean_utf8, string|null $lang, bool $try_to_keep_the_string_length): string
+## static ucfirst(string $str, string $encoding, bool $clean_utf8, string|null $lang, bool $try_to_keep_the_string_length): string
 <a href="#voku-php-readme-class-methods">↑</a>
 Makes string's first char uppercase.
 
@@ -5143,17 +4465,15 @@ EXAMPLE: <code>UTF8::ucfirst('ñtërnâtiônàlizætiøn foo'); // 'Ñtërnâti�
 - `string $str <p>The input string.</p>`
 - `string $encoding [optional] <p>Set the charset for e.g. "mb_" function</p>`
 - `bool $clean_utf8 [optional] <p>Remove non UTF-8 chars from the string.</p>`
-- `string|null $lang [optional] <p>Set the language for special cases: az, el, lt,
-tr</p>`
-- `bool $try_to_keep_the_string_length [optional] <p>true === try to keep the string length: e.g. ẞ
--> ß</p>`
+- `string|null $lang [optional] <p>Set the language for special cases: az, el, lt, tr</p>`
+- `bool $try_to_keep_the_string_length [optional] <p>true === try to keep the string length: e.g. ẞ -> ß</p>`
 
 **Return:**
 - `string <p>The resulting string with with char uppercase.</p>`
 
 --------
 
-## ucwords(string $str, string[] $exceptions, string $char_list, string $encoding, bool $clean_utf8): string
+## static ucwords(string $str, string[] $exceptions, string $char_list, string $encoding, bool $clean_utf8): string
 <a href="#voku-php-readme-class-methods">↑</a>
 Uppercase for all words in the string.
 
@@ -5162,8 +4482,7 @@ EXAMPLE: <code>UTF8::ucwords('iñt ërn âTi ônà liz æti øn'); // 'Iñt Ërn
 **Parameters:**
 - `string $str <p>The input string.</p>`
 - `string[] $exceptions [optional] <p>Exclusion for some words.</p>`
-- `string $char_list [optional] <p>Additional chars that contains to words and do not start a new
-word.</p>`
+- `string $char_list [optional] <p>Additional chars that contains to words and do not start a new word.</p>`
 - `string $encoding [optional] <p>Set the charset.</p>`
 - `bool $clean_utf8 [optional] <p>Remove non UTF-8 chars from the string.</p>`
 
@@ -5172,7 +4491,7 @@ word.</p>`
 
 --------
 
-## urldecode(string $str, bool $multi_decode): string
+## static urldecode(string $str, bool $multi_decode): string
 <a href="#voku-php-readme-class-methods">↑</a>
 Multi decode HTML entity + fix urlencoded-win1252-chars.
 
@@ -5198,7 +4517,7 @@ e.g:
 
 --------
 
-## utf8_decode(string $str, bool $keep_utf8_chars): string
+## static utf8_decode(string $str, bool $keep_utf8_chars): string
 <a href="#voku-php-readme-class-methods">↑</a>
 Decodes a UTF-8 string to ISO-8859-1.
 
@@ -5211,7 +4530,7 @@ Decodes a UTF-8 string to ISO-8859-1.
 
 --------
 
-## utf8_encode(string $str): string
+## static utf8_encode(string $str): string
 <a href="#voku-php-readme-class-methods">↑</a>
 Encodes an ISO-8859-1 string to UTF-8.
 
@@ -5223,7 +4542,7 @@ Encodes an ISO-8859-1 string to UTF-8.
 
 --------
 
-## whitespace_table(): string[]
+## static whitespace_table(): string[]
 <a href="#voku-php-readme-class-methods">↑</a>
 Returns an array with all utf8 whitespace characters.
 
@@ -5231,12 +4550,11 @@ Returns an array with all utf8 whitespace characters.
 __nothing__
 
 **Return:**
-- `string[] An array with all known whitespace characters as values and the type of whitespace as keys
-as defined in above URL`
+- `string[] An array with all known whitespace characters as values and the type of whitespace as keys as defined in above URL`
 
 --------
 
-## words_limit(string $str, int $limit, string $str_add_on): string
+## static words_limit(string $str, int<1, max> $limit, string $str_add_on): string
 <a href="#voku-php-readme-class-methods">↑</a>
 Limit the number of words in a string.
 
@@ -5252,7 +4570,7 @@ EXAMPLE: <code>UTF8::words_limit('fòô bàř fòô', 2, ''); // 'fòô bàř'</
 
 --------
 
-## wordwrap(string $str, int $width, string $break, bool $cut): string
+## static wordwrap(string $str, int<1, max> $width, string $break, bool $cut): string
 <a href="#voku-php-readme-class-methods">↑</a>
 Wraps a string to a given number of characters
 
@@ -5262,18 +4580,14 @@ EXAMPLE: <code>UTF8::wordwrap('Iñtërnâtiônàlizætiøn', 2, '<br>', true); /
 - `string $str <p>The input string.</p>`
 - `int<1, max> $width [optional] <p>The column width.</p>`
 - `string $break [optional] <p>The line is broken using the optional break parameter.</p>`
-- `bool $cut [optional] <p>
-If the cut is set to true, the string is
-always wrapped at or before the specified width. So if you have
-a word that is larger than the given width, it is broken apart.
-</p>`
+- `bool $cut [optional] <p> If the cut is set to true, the string is always wrapped at or before the specified width. So if you have a word that is larger than the given width, it is broken apart. </p>`
 
 **Return:**
 - `string <p>The given string wrapped at the specified column.</p>`
 
 --------
 
-## wordwrap_per_line(string $str, int $width, string $break, bool $cut, bool $add_final_break, string|null $delimiter): string
+## static wordwrap_per_line(string $str, int<1, max> $width, string $break, bool $cut, bool $add_final_break, non-empty-string|null $delimiter): string
 <a href="#voku-php-readme-class-methods">↑</a>
 Line-Wrap the string after $limit, but split the string by "$delimiter" before ...
    ... so that we wrap the per line.
@@ -5282,25 +4596,16 @@ Line-Wrap the string after $limit, but split the string by "$delimiter" before .
 - `string $str <p>The input string.</p>`
 - `int<1, max> $width [optional] <p>The column width.</p>`
 - `string $break [optional] <p>The line is broken using the optional break parameter.</p>`
-- `bool $cut [optional] <p>
-If the cut is set to true, the string is
-always wrapped at or before the specified width. So if you have
-a word that is larger than the given width, it is broken apart.
-</p>`
-- `bool $add_final_break [optional] <p>
-If this flag is true, then the method will add a $break at the end
-of the result string.
-</p>`
-- `non-empty-string|null $delimiter [optional] <p>
-You can change the default behavior, where we split the string by newline.
-</p>`
+- `bool $cut [optional] <p> If the cut is set to true, the string is always wrapped at or before the specified width. So if you have a word that is larger than the given width, it is broken apart. </p>`
+- `bool $add_final_break [optional] <p> If this flag is true, then the method will add a $break at the end of the result string. </p>`
+- `non-empty-string|null $delimiter [optional] <p> You can change the default behavior, where we split the string by newline. </p>`
 
 **Return:**
 - `string`
 
 --------
 
-## ws(): string[]
+## static ws(): string[]
 <a href="#voku-php-readme-class-methods">↑</a>
 Returns an array of Unicode White Space characters.
 
