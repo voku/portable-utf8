@@ -699,6 +699,14 @@ final class Utf8GlobalPart1Test extends \PHPUnit\Framework\TestCase
         }
     }
 
+    public function testEncodeFromInvalidBase64()
+    {
+        static::assertSame('foo', UTF8::encode('UTF-8', \base64_encode('foo'), false, 'BASE64'));
+
+        $this->expectException(\InvalidArgumentException::class);
+        UTF8::encode('UTF-8', '!!not base64!!', false, 'BASE64');
+    }
+
     public function testEncode()
     {
         $tests = [
