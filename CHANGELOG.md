@@ -2,6 +2,10 @@
 
 ### 6.2.0 (unreleased)
 
+- the emoji map moves into the new required package `voku/portable-utf8-emoji-data` (a plain, pre-sorted array literal). A normal installation behaves exactly as before. Projects that don't use `UTF8::emoji_encode()`/`UTF8::emoji_decode()` can leave the package out via `"replace": {"voku/portable-utf8-emoji-data": "*"}` in their root `composer.json`. Those two methods then throw a `RuntimeException`; `UTF8::is_html()` and `UTF8::strrev()` keep working without the emoji map
+- perf: the emoji map is no longer sorted with `uksort()` on the first emoji call of each request, the reversible emoji placeholders are only built when needed, and `UTF8::getSupportInfo()` loads the transliterator list lazily (#283, #276)
+- fixed `UTF8::fix_utf8()` for Windows-1252 mojibake such as `TÃœV`, on all PHP versions (#282)
+- fixed `UTF8::encode()` to throw an `InvalidArgumentException` for invalid base64 input instead of crashing (#282)
 - fixed `UTF8::strrev()` with intl for emoji sequences the emoji map only partly covers (e.g. `🤽🏼‍♀️` with skin tone and gender) and for repeated flags (`🇵🇲🇵🇲`): the output contained `_-_PORTABLE_UTF8_-_...` placeholders or wrong flags. With intl and ICU >= 62 (Unicode 11, whose grapheme clusters keep all emoji ZWJ sequences together), `strrev()` now reverses grapheme clusters directly, which also makes its first call per request much faster (PHP-FPM 8.3 + OPcache: about 1.2 ms -> 50 µs). A lone skin-tone modifier now stays with the preceding character, as Unicode's grapheme rules say. With an older ICU or without intl, nothing changes
 
 ### 6.1.2 (2026-11-29)

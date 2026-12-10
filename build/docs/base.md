@@ -95,6 +95,20 @@ This removes any overhead from these polyfills as they are no longer part of you
 }
 ```
 
+The emoji map for `UTF8::emoji_encode()` and `UTF8::emoji_decode()` comes from the package
+[`voku/portable-utf8-emoji-data`](https://github.com/voku/portable-utf8-emoji-data). If your project does not
+use these two methods, you can leave it out the same way:
+```json
+{
+  "replace": {
+    "voku/portable-utf8-emoji-data": "*"
+  }
+}
+```
+Then `UTF8::emoji_encode()` and `UTF8::emoji_decode()` throw a `RuntimeException`. `UTF8::is_html()` still
+recognizes emoji in tag names, and `UTF8::strrev()` keeps working; without the emoji map, `strrev()` keeps
+multi-code-point emoji (e.g. `👨‍👩‍👧`) together only if "intl" is installed.
+
 ## Why Portable UTF-8?
 PHP 5 and earlier versions have no native Unicode support. To bridge the gap, there exist several extensions like "mbstring", "iconv" and "intl".
 
