@@ -1,6 +1,7 @@
 # php (composer)
 vendor
 composer.lock
+!/build/composer.lock
 
 # php (phpunit)
 build/coverage/
