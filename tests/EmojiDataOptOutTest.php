@@ -49,6 +49,17 @@ final class EmojiDataOptOutTest extends \PHPUnit\Framework\TestCase
         static::assertFalse(UTF8::is_html(''));
     }
 
+    public function testIsHtmlWithUnicodeWhitespaceWithoutEmojiData()
+    {
+        // Unicode whitespace is a separator, not part of a name: overlapping both
+        // exhausted the PCRE backtrack limit and hid the following valid tag
+        static::assertTrue(UTF8::is_html('<' . \str_repeat("\u{2000}", 32) . '!><b>'));
+        static::assertTrue(UTF8::is_html('<' . \str_repeat("\u{2000}a", 40) . '!><b>'));
+        static::assertTrue(UTF8::is_html("<b\u{2003}class=\"x\">"));
+        static::assertTrue(UTF8::is_html("<a\u{200D}b>"));
+        static::assertFalse(UTF8::is_html("<\u{2000}>"));
+    }
+
     public function testStrrevWorksWithoutEmojiData()
     {
         static::assertSame('rab 👹 oof', UTF8::strrev('foo 👹 bar'));

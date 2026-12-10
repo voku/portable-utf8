@@ -3812,8 +3812,12 @@ final class UTF8
 
             \preg_match("/<\\/?\\w+(?:(?:\\s+\\w+(?:\\s*=\\s*(?:\".*?\"|'.*?'|[^'\">\\s]+))?)*\\s*|\\s*)\\/?>/u", $str, $matches);
         } else {
-            // without "voku/portable-utf8-emoji-data": also accept emoji (blocks, ZWJ, VS16, tags) in names
-            \preg_match("/<\\/?[\\w\\x{2000}-\\x{2BFF}\\x{3030}\\x{303D}\\x{3297}\\x{3299}\\x{FE0F}\\x{1F000}-\\x{1FAFF}\\x{E0020}-\\x{E007F}]+(?:(?:\\s+[\\w\\x{2000}-\\x{2BFF}\\x{3030}\\x{303D}\\x{3297}\\x{3299}\\x{FE0F}\\x{1F000}-\\x{1FAFF}\\x{E0020}-\\x{E007F}]+(?:\\s*=\\s*(?:\".*?\"|'.*?'|[^'\">\\s]+))?)*\\s*|\\s*)\\/?>/u", $str, $matches);
+            // without "voku/portable-utf8-emoji-data": also accept emoji (blocks, ZWJ, VS16, tags) in names,
+            // but not the whitespace in U+2000-U+2BFF (U+2000-200A, 2028, 2029, 202F, 205F): "\\s" already
+            // matches it as a separator, and the overlap makes the regex backtrack catastrophically
+            $name = '[\\w\\x{200B}-\\x{2027}\\x{202A}-\\x{202E}\\x{2030}-\\x{205E}\\x{2060}-\\x{2BFF}\\x{3030}\\x{303D}\\x{3297}\\x{3299}\\x{FE0F}\\x{1F000}-\\x{1FAFF}\\x{E0020}-\\x{E007F}]+';
+
+            \preg_match("/<\\/?" . $name . "(?:(?:\\s+" . $name . "(?:\\s*=\\s*(?:\".*?\"|'.*?'|[^'\">\\s]+))?)*\\s*|\\s*)\\/?>/u", $str, $matches);
         }
 
         return $matches !== [];
