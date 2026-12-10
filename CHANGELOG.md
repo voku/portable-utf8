@@ -1,5 +1,12 @@
 # Changelog
 
+### 6.2.0 (unreleased)
+
+- the emoji map moves into the new required package `voku/portable-utf8-emoji-data` (a plain, pre-sorted array literal). A normal installation behaves exactly as before. Projects that don't use `UTF8::emoji_encode()`/`UTF8::emoji_decode()` can leave the package out via `"replace": {"voku/portable-utf8-emoji-data": "*"}` in their root `composer.json`. Those two methods then throw a `RuntimeException`; `UTF8::is_html()` and `UTF8::strrev()` keep working without the emoji map
+- perf: the emoji map is no longer sorted with `uksort()` on the first emoji call of each request, the reversible emoji placeholders are only built when needed, and `UTF8::getSupportInfo()` loads the transliterator list lazily (#283, #276)
+- fixed `UTF8::fix_utf8()` for Windows-1252 mojibake such as `TÃœV`, on all PHP versions (#282)
+- fixed `UTF8::encode()` to throw an `InvalidArgumentException` for invalid base64 input instead of crashing (#282)
+
 ### 6.1.2 (2026-11-29)
 
 - PHP 8.6 compatibility: stop calling the deprecated mbregex functions (`mb_regex_encoding()`, `mb_ereg_*()`, `mb_split()`) on PHP >= 8.6 and use the existing non-mbregex fallbacks (#268, #278)
