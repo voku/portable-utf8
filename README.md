@@ -1266,7 +1266,7 @@ See: http://en.wikipedia.org/wiki/Windows-1252
 
 ## fix_utf8(mixed $str): mixed
 <a href="#voku-php-readme-class-methods">↑</a>
-Fix a double (or multiple) encoded UTF8 string.
+Fix a broken, double or multiple encoded UTF8 string.
 
 EXAMPLE: <code>UTF8::fix_utf8('FÃÂÂÂÂ©dÃÂÂÂÂ©ration'); // 'Fédération'</code>
 

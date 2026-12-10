@@ -1061,6 +1061,28 @@ final class Utf8GlobalPart3Test extends \PHPUnit\Framework\TestCase
         }
     }
 
+    public function testUtf8FixHandlesSimpleAndControlMojibake()
+    {
+        $testArray = [
+            ['Düsseldorf', 'Düsseldorf'],
+            ['DÃ¼sseldorf', 'Düsseldorf'],
+            ['Ã¤', 'ä'],
+            ['DE0440-0059-TÃœV-Rheinland', 'DE0440-0059-TÜV-Rheinland'],
+            ['DE0440-0260-TÃœV-Nord', 'DE0440-0260-TÜV-Nord'],
+            ['DE0440-0059-T' . 'Ã' . "\xc2\x9c" . 'V-Rheinland', 'DE0440-0059-TÜV-Rheinland'],
+            ['DE0440-0260-T' . 'Ã' . "\xc2\x9c" . 'V-Nord', 'DE0440-0260-TÜV-Nord'],
+            ['FÃÂÂÂÂ©dÃÂÂÂÂ©ration', 'Fédération'],
+            [
+                ['DÃ¼sseldorf', 'DE0440-0059-TÃœV-Rheinland', 'FÃÂÂÂÂ©dÃÂÂÂÂ©ration'],
+                ['Düsseldorf', 'DE0440-0059-TÜV-Rheinland', 'Fédération'],
+            ],
+        ];
+
+        foreach ($testArray as [$before, $after]) {
+            static::assertSame($after, UTF8::fix_utf8($before));
+        }
+    }
+
     public function testUtf8Strstr()
     {
         $tests = [

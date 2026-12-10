@@ -2395,7 +2395,7 @@ final class UTF8
     }
 
     /**
-     * Fix a double (or multiple) encoded UTF8 string.
+     * Fix a broken, double or multiple encoded UTF8 string.
      *
      * EXAMPLE: <code>UTF8::fix_utf8('FÃÂÂÂÂ©dÃÂÂÂÂ©ration'); // 'Fédération'</code>
      *
@@ -2436,10 +2436,49 @@ final class UTF8
             );
         }
 
+        $str = self::fix_simple_utf8_mojibake($str);
+
         /**
          * @psalm-suppress InvalidReturnStatement
          */
         return $str;
+    }
+
+    /**
+     * Replace multi-character mojibake sequences (e.g. "Ãœ" => "Ü"),
+     * but keep standalone C1 control characters untouched.
+     *
+     * @param string $str
+     *
+     * @return string
+     */
+    private static function fix_simple_utf8_mojibake(string $str): string
+    {
+        if ($str === '') {
+            return '';
+        }
+
+        /**
+         * @psalm-suppress ImpureStaticVariable
+         *
+         * @var array<string, string>|null
+         */
+        static $MOJIBAKE_TO_UTF8_CACHE = null;
+
+        if ($MOJIBAKE_TO_UTF8_CACHE === null) {
+            if (self::$BROKEN_UTF8_FIX === null) {
+                self::$BROKEN_UTF8_FIX = self::getData('utf8_fix');
+            }
+
+            $MOJIBAKE_TO_UTF8_CACHE = [];
+            foreach (self::$BROKEN_UTF8_FIX ?: [] as $broken => $fixed) {
+                if (\strlen((string) $broken) > 2) {
+                    $MOJIBAKE_TO_UTF8_CACHE[(string) $broken] = (string) $fixed;
+                }
+            }
+        }
+
+        return \strtr($str, $MOJIBAKE_TO_UTF8_CACHE);
     }
 
     /**
