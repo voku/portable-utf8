@@ -66,4 +66,26 @@ final class EmojiDataOptOutTest extends \PHPUnit\Framework\TestCase
         static::assertSame('dlröw olléh', UTF8::strrev('héllo wörld'));
         static::assertSame('', UTF8::strrev(''));
     }
+
+    public function testStrrevWithLegacyIcuWithoutEmojiData()
+    {
+        if (!\extension_loaded('intl')) {
+            static::markTestSkipped('the ICU path needs intl');
+        }
+
+        // simulate ICU < 62: without the emoji data there are no placeholders to protect
+        // the sequences, so strrev() must fall back to plain grapheme clusters, not throw
+        $property = new \ReflectionProperty(UTF8::class, 'INTL_GRAPHEME_KEEPS_EMOJI');
+        if (\PHP_VERSION_ID < 80100) {
+            $property->setAccessible(true);
+        }
+        $property->setValue(null, false);
+
+        try {
+            static::assertSame('rab 👹 oof', UTF8::strrev('foo 👹 bar'));
+            static::assertSame('dlröw olléh', UTF8::strrev('héllo wörld'));
+        } finally {
+            $property->setValue(null, null);
+        }
+    }
 }
