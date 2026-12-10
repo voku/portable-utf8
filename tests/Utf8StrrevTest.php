@@ -33,4 +33,23 @@ final class Utf8StrrevTest extends \PHPUnit\Framework\TestCase
         $rev = "nøitæzilà\nnôitânrëtñI";
         static::assertSame($rev, u::strrev($str));
     }
+
+    public function testEmojiSequencesStayIntact()
+    {
+        if (!\extension_loaded('intl')) {
+            static::markTestSkipped('grapheme clusters need intl');
+        }
+
+        // ZWJ sequences with skin tone: the emoji map only covers a part of them,
+        // the old placeholder approach leaked "_-_PORTABLE_UTF8_-_..." into the output
+        static::assertSame("y\u{1F93D}\u{1F3FC}\u{200D}\u{2640}\u{FE0F}x", u::strrev("x\u{1F93D}\u{1F3FC}\u{200D}\u{2640}\u{FE0F}y"));
+        static::assertSame("b \u{1F9D8}\u{1F3FE}\u{200D}\u{2642}\u{FE0F} a", u::strrev("a \u{1F9D8}\u{1F3FE}\u{200D}\u{2642}\u{FE0F} b"));
+
+        // repeated flags (the old approach turned 🇵🇲🇵🇲 into 🇲🇲🇵🇵)
+        static::assertSame('🇵🇲🇵🇲', u::strrev('🇵🇲🇵🇲'));
+        static::assertSame('🇫🇷🇩🇪', u::strrev('🇩🇪🇫🇷'));
+
+        static::assertSame('b 👨‍👩‍👧‍👦 a', u::strrev('a 👨‍👩‍👧‍👦 b'));
+        static::assertSame('rab 👹 oof', u::strrev('foo 👹 bar'));
+    }
 }

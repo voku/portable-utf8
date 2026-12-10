@@ -10519,25 +10519,28 @@ final class UTF8
         // init
         $reversed = '';
 
+        if ($encoding === 'UTF-8' && self::$SUPPORT['intl'] === true) {
+            // grapheme clusters keep emoji sequences (ZWJ, skin tones, flags) intact, so
+            // the emoji placeholders are not needed here: https://stackoverflow.com/questions/17496493/strrev-dosent-support-utf-8
+            $i = (int) \grapheme_strlen($str);
+            while ($i--) {
+                $reversed_tmp = \grapheme_substr($str, $i, 1);
+                if ($reversed_tmp !== false) {
+                    $reversed .= $reversed_tmp;
+                }
+            }
+
+            return $reversed;
+        }
+
         $str = self::emoji_encode($str, true);
 
         if ($encoding === 'UTF-8') {
-            if (self::$SUPPORT['intl'] === true) {
-                // try "grapheme" first: https://stackoverflow.com/questions/17496493/strrev-dosent-support-utf-8
-                $i = (int) \grapheme_strlen($str);
-                while ($i--) {
-                    $reversed_tmp = \grapheme_substr($str, $i, 1);
-                    if ($reversed_tmp !== false) {
-                        $reversed .= $reversed_tmp;
-                    }
-                }
-            } else {
-                $i = (int) \mb_strlen($str);
-                while ($i--) {
-                    $reversed_tmp = \mb_substr($str, $i, 1);
-                    if ($reversed_tmp !== false) { /* @phpstan-ignore-line | old polyfill will return false, or? */
-                        $reversed .= $reversed_tmp;
-                    }
+            $i = (int) \mb_strlen($str);
+            while ($i--) {
+                $reversed_tmp = \mb_substr($str, $i, 1);
+                if ($reversed_tmp !== false) { /* @phpstan-ignore-line | old polyfill will return false, or? */
+                    $reversed .= $reversed_tmp;
                 }
             }
         } else {
