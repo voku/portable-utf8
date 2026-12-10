@@ -2425,6 +2425,12 @@ final class UTF8
         }
 
         $str = (string) $str; /* @phpstan-ignore-line | TFixUtf8 is string here */
+
+        // Fix Windows-1252 mojibake (e.g. "Ãœ") first: the decode loop below can
+        // otherwise break it apart, depending on how the PHP version counts
+        // invalid UTF-8 (mbstring changed that in PHP 8.3).
+        $str = self::fix_simple_utf8_mojibake($str);
+
         $last = '';
         while ($last !== $str) {
             $last = $str;
