@@ -10530,9 +10530,11 @@ final class UTF8
             if (self::$INTL_GRAPHEME_KEEPS_EMOJI === null) {
                 // ICU 62 (Unicode 11) is the first version whose grapheme clusters keep all
                 // emoji ZWJ sequences together; older versions split e.g. 👨‍👩‍👧‍👦 apart
-                self::$INTL_GRAPHEME_KEEPS_EMOJI = \defined('INTL_ICU_VERSION')
+                // read via constant(): static analysis would fold the constant to the ICU version it runs with
+                $icu_version = \defined('INTL_ICU_VERSION') ? \constant('INTL_ICU_VERSION') : null;
+                self::$INTL_GRAPHEME_KEEPS_EMOJI = \is_string($icu_version)
                                                   &&
-                                                  \version_compare(\INTL_ICU_VERSION, '62', '>=');
+                                                  \version_compare($icu_version, '62', '>=');
             }
 
             if (self::$INTL_GRAPHEME_KEEPS_EMOJI === true) {
