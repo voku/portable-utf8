@@ -1,6 +1,6 @@
 {
     "require-dev": {
-        "voku/php-readme-helper": "0.6.*",
+        "voku/php-readme-helper": "0.7.*",
         "voku/simple-php-code-parser": "0.20.1"
     },
     "minimum-stability": "dev",
