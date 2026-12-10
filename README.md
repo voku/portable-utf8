@@ -108,7 +108,13 @@ use these two methods, you can leave it out the same way:
 ```
 Then `UTF8::emoji_encode()` and `UTF8::emoji_decode()` throw a `RuntimeException`. `UTF8::is_html()` still
 recognizes emoji in tag names, and `UTF8::strrev()` keeps working; without the emoji map, `strrev()` keeps
-multi-code-point emoji (e.g. `👨‍👩‍👧`) together only if "intl" is installed.
+multi-code-point emoji (e.g. `👨‍👩‍👧`) together only if "intl" with ICU 62 or newer is installed.
+
+Since portable-ascii 2.2, the Unicode transliteration tables behind `UTF8::to_ascii()` come from the package
+[`voku/portable-ascii-mapping-data`](https://github.com/voku/portable-ascii-mapping-data). Projects that
+do not use `UTF8::to_ascii()`, or are fine with transliteration by the language maps and "intl", can leave it out
+with `"voku/portable-ascii-mapping-data": "*"` in the same `replace` section; see the
+[portable-ascii README](https://github.com/voku/portable-ascii#leaving-out-the-transliteration-banks) for the details.
 
 ## Why Portable UTF-8?
 PHP 5 and earlier versions have no native Unicode support. To bridge the gap, there exist several extensions like "mbstring", "iconv" and "intl".
