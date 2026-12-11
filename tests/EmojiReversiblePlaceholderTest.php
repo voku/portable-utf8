@@ -33,15 +33,17 @@ final class EmojiReversiblePlaceholderTest extends \PHPUnit\Framework\TestCase
 
     public function testUsedPlaceholdersMatchTheFormat()
     {
+        UTF8::emoji_encode(''); // loads the emoji map
+
         $cache = new \ReflectionProperty(UTF8::class, 'EMOJI_KEYS_REVERSIBLE_CACHE');
+        $get = new \ReflectionMethod(UTF8::class, 'getEmojiKeysReversible');
         if (\PHP_VERSION_ID < 80100) {
             $cache->setAccessible(true);
+            $get->setAccessible(true);
         }
         $cache->setValue(null, null);
 
-        UTF8::emoji_encode('', true);
-
-        static::assertSame(self::buildPlaceholders(), $cache->getValue());
+        static::assertSame(self::buildPlaceholders(), $get->invoke(null));
     }
 
     public function testBuiltPlaceholdersMatchTheFormat()

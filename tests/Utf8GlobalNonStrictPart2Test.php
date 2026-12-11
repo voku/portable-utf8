@@ -505,6 +505,10 @@ final class Utf8GlobalNonStrictPart2Test extends \PHPUnit\Framework\TestCase
 
         static::assertSame('foo 👹', UTF8::emoji_decode('foo CHARACTER_OGRE', false));
         static::assertSame('foo 👹', UTF8::emoji_decode('foo _-_PORTABLE_UTF8_-_308095726_-_627590803_-_8FTU_ELBATROP_-_', true));
+
+        // a sequence that contains a shorter emoji ("🤽🏼") is encoded as a whole, without a leftover ZWJ
+        static::assertSame('foo CHARACTER_WOMAN_PLAYING_WATER_POLO_MEDIUM_LIGHT_SKIN_TONE!', UTF8::emoji_encode('foo 🤽🏼‍♀️!'));
+        static::assertSame('foo 🤽🏼‍♀️!', UTF8::emoji_decode('foo CHARACTER_WOMAN_PLAYING_WATER_POLO_MEDIUM_LIGHT_SKIN_TONE!'));
     }
 
     public function testEmojiFromCountryCode()
