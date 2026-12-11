@@ -29,12 +29,32 @@ final class EmojiEncodeTest extends \PHPUnit\Framework\TestCase
 
     public function testEveryEmojiIsEncodedToItsOwnPlaceholder()
     {
-        $placeholders = \array_combine(\array_keys(EmojiMap::load()), EmojiMap::loadReversiblePlaceholders());
-
         foreach (EmojiMap::load() as $name => $emoji) {
-            static::assertSame('[' . $placeholders[$name] . ']', UTF8::emoji_encode('[' . $emoji . ']', true), $name);
-            static::assertSame('[' . $emoji . ']', UTF8::emoji_decode('[' . $placeholders[$name] . ']', true), $name);
+            // the platform's own crc32(), as UTF8 uses on 32-bit PHP (where it can be negative)
+            $crc = (string) \crc32($name);
+            $placeholder = '_-_PORTABLE_UTF8_-_' . $crc . '_-_' . \strrev($crc) . '_-_8FTU_ELBATROP_-_';
+
+            static::assertSame('[' . $placeholder . ']', UTF8::emoji_encode('[' . $emoji . ']', true), $name);
+            static::assertSame('[' . $emoji . ']', UTF8::emoji_decode('[' . $placeholder . ']', true), $name);
         }
+    }
+
+    public function testDecodeLoadsTheEmojiMapItself()
+    {
+        foreach (['EMOJI', 'EMOJI_KEYS_CACHE', 'EMOJI_VALUES_CACHE', 'EMOJI_KEYS_REVERSIBLE_CACHE'] as $name) {
+            $property = new \ReflectionProperty(UTF8::class, $name);
+            if (\PHP_VERSION_ID < 80100) {
+                $property->setAccessible(true);
+            }
+            $property->setValue(null, null);
+        }
+        $replacements = new \ReflectionProperty(UTF8::class, 'EMOJI_REPLACEMENTS_CACHE');
+        if (\PHP_VERSION_ID < 80100) {
+            $replacements->setAccessible(true);
+        }
+        $replacements->setValue(null, []);
+
+        static::assertSame('foo 🤽🏼‍♀️', UTF8::emoji_decode('foo CHARACTER_WOMAN_PLAYING_WATER_POLO_MEDIUM_LIGHT_SKIN_TONE'));
     }
 
     public function testAllEmojiInOneString()
