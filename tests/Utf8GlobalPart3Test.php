@@ -1030,6 +1030,10 @@ final class Utf8GlobalPart3Test extends \PHPUnit\Framework\TestCase
                 'tested: "' . $before . '"'
             );
         }
+
+        // more than 100% obfuscates everything (it used to loop forever)
+        static::assertSame('*', UTF8::str_obfuscate('a', 1.5));
+        static::assertSame('###', UTF8::str_obfuscate('öäü', 2.0, '#'));
     }
 
     public function testUtf8FileWithBom()
