@@ -43,7 +43,6 @@ Here you can test some basic functions from this library and you can compare som
 * [Install](#install-portable-utf-8-via-composer-require)
 * [Why Portable UTF-8?](#why-portable-utf-8)
 * [Requirements and Recommendations](#requirements-and-recommendations)
-* [Warning](#warning)
 * [Usage](#usage)
 * [Class methods](#class-methods)
 * [Unit Test](#unit-test)

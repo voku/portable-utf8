@@ -2,6 +2,7 @@
 
 ### 6.2.0 (unreleased)
 
+- docs: the README method headings are code spans now, so GitHub keeps generic types such as `list<string>` in them and all index links work; removed the index link to a "Warning" section that no longer exists
 - allow `voku/portable-ascii` 2.2, which moves its Unicode transliteration tables (used by `UTF8::to_ascii()`) into the package `voku/portable-ascii-mapping-data`; projects can leave that out via `replace` as well (see README)
 - the emoji map moves into the new required package `voku/portable-utf8-emoji-data` (a plain, pre-sorted array literal). A normal installation behaves exactly as before. Projects that don't use `UTF8::emoji_encode()`/`UTF8::emoji_decode()` can leave the package out via `"replace": {"voku/portable-utf8-emoji-data": "*"}` in their root `composer.json`. Those two methods then throw a `RuntimeException`; `UTF8::is_html()` and `UTF8::strrev()` keep working without the emoji map
 - perf: the emoji map is no longer sorted with `uksort()` on the first emoji call of each request, the reversible emoji placeholders are only built when needed, and `UTF8::getSupportInfo()` loads the transliterator list lazily (#283, #276)
