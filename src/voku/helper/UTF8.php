@@ -10605,12 +10605,13 @@ final class UTF8
         $graphemes = [];
         $offset = 0;
         $length = \strlen($str);
-        while ($offset < $length) {
-            $grapheme = \grapheme_extract($str, 1, \GRAPHEME_EXTR_COUNT, $offset, $next);
-            if ($grapheme === false || $next <= $offset) {
-                break;
-            }
-
+        while (
+            $offset < $length
+            &&
+            ($grapheme = \grapheme_extract($str, 1, \GRAPHEME_EXTR_COUNT, $offset, $next)) !== false
+            &&
+            $next > $offset
+        ) {
             $graphemes[] = $grapheme;
             $offset = $next;
         }
