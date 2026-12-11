@@ -44,6 +44,17 @@ final class EmojiReversiblePlaceholderTest extends \PHPUnit\Framework\TestCase
         static::assertSame(self::buildPlaceholders(), $cache->getValue());
     }
 
+    public function testBuiltPlaceholdersMatchTheFormat()
+    {
+        // what 32-bit PHP uses instead of the precomputed list
+        $build = new \ReflectionMethod(UTF8::class, 'buildEmojiKeysReversible');
+        if (\PHP_VERSION_ID < 80100) {
+            $build->setAccessible(true);
+        }
+
+        static::assertSame(self::buildPlaceholders(), $build->invoke(null, \array_keys(EmojiMap::load())));
+    }
+
     public function testRoundTripOfEveryEmoji()
     {
         $map = EmojiMap::load();
