@@ -8729,8 +8729,15 @@ final class UTF8
 
         $chars = self::chars($str);
         $charsMax = \count($chars);
-        // never more than all characters, or the loop below would not end
-        $charsMaxChange = \min($charsMax, \round($charsMax * $percent));
+        // characters that already are $obfuscateChar are never counted below (only possible when it is
+        // the helper char), so never ask for more than the rest, or the loop below would not end
+        $charsChangeable = 0;
+        foreach ($chars as $char) {
+            if ($char !== $obfuscateChar) {
+                ++$charsChangeable;
+            }
+        }
+        $charsMaxChange = \min($charsChangeable, \round($charsMax * $percent));
         $charsCounter = 0;
         $charKeyDone = [];
 
@@ -10604,7 +10611,8 @@ final class UTF8
         // one pass over the clusters (grapheme_substr() per position would scan the string each time)
         $graphemes = [];
         $offset = 0;
-        $length = \strlen($str);
+        // byte length: grapheme_extract() works with byte offsets, also with mbstring.func_overload
+        $length = self::strlen_in_byte($str);
         while (
             $offset < $length
             &&

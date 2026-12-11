@@ -1034,6 +1034,11 @@ final class Utf8GlobalPart3Test extends \PHPUnit\Framework\TestCase
         // more than 100% obfuscates everything (it used to loop forever)
         static::assertSame('*', UTF8::str_obfuscate('a', 1.5));
         static::assertSame('###', UTF8::str_obfuscate('öäü', 2.0, '#'));
+
+        // $obfuscateChar is the internal helper char and already in the string: must not hang
+        static::assertSame('☃', UTF8::str_obfuscate('☃', 1.5, '☃'));
+        static::assertSame('☃☃', UTF8::str_obfuscate('a☃', 1.0, '☃'));
+        static::assertSame('☃☃☃', UTF8::str_obfuscate('☃a☃', 2.0, '☃'));
     }
 
     public function testUtf8FileWithBom()
