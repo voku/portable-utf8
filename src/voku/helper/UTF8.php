@@ -13761,17 +13761,15 @@ final class UTF8
         if (self::$EMOJI_KEYS_REVERSIBLE_CACHE === null) {
             $keys = (array) self::$EMOJI_KEYS_CACHE;
 
-            if (\PHP_INT_SIZE >= 8) {
-                $precomputed = \Voku\PortableUtf8EmojiData\EmojiMap::loadReversiblePlaceholders();
-                if (\count($precomputed) === \count($keys)) {
-                    return self::$EMOJI_KEYS_REVERSIBLE_CACHE = $precomputed;
+            $precomputed = \PHP_INT_SIZE >= 8 ? \Voku\PortableUtf8EmojiData\EmojiMap::loadReversiblePlaceholders() : [];
+            if (\count($precomputed) === \count($keys)) {
+                self::$EMOJI_KEYS_REVERSIBLE_CACHE = $precomputed;
+            } else {
+                self::$EMOJI_KEYS_REVERSIBLE_CACHE = [];
+                foreach ($keys as $key) {
+                    $tmp_key = \crc32($key);
+                    self::$EMOJI_KEYS_REVERSIBLE_CACHE[] = '_-_PORTABLE_UTF8_-_' . $tmp_key . '_-_' . \strrev((string) $tmp_key) . '_-_8FTU_ELBATROP_-_';
                 }
-            }
-
-            self::$EMOJI_KEYS_REVERSIBLE_CACHE = [];
-            foreach ($keys as $key) {
-                $tmp_key = \crc32($key);
-                self::$EMOJI_KEYS_REVERSIBLE_CACHE[] = '_-_PORTABLE_UTF8_-_' . $tmp_key . '_-_' . \strrev((string) $tmp_key) . '_-_8FTU_ELBATROP_-_';
             }
         }
 
