@@ -257,6 +257,13 @@ final class UTF8
     private static $EMOJI_KEYS_REVERSIBLE_CACHE;
 
     /**
+     * The strtr() maps of emoji_encode() / emoji_decode(), built on first use.
+     *
+     * @var array<string, array<string, string>>
+     */
+    private static $EMOJI_REPLACEMENTS_CACHE = [];
+
+    /**
      * @var string[]|null
      *
      * @phpstan-var array<int, string>|null
@@ -1337,19 +1344,7 @@ final class UTF8
             self::initEmojiData();
         }
 
-        if ($use_reversible_string_mappings) {
-            return (string) \str_replace(
-                self::getEmojiKeysReversible(),
-                (array) self::$EMOJI_VALUES_CACHE,
-                $str
-            );
-        }
-
-        return (string) \str_replace(
-            (array) self::$EMOJI_KEYS_CACHE,
-            (array) self::$EMOJI_VALUES_CACHE,
-            $str
-        );
+        return \strtr($str, self::getEmojiReplacements($use_reversible_string_mappings, false));
     }
 
     /**
@@ -1382,19 +1377,7 @@ final class UTF8
             self::initEmojiData();
         }
 
-        if ($use_reversible_string_mappings) {
-            return (string) \str_replace(
-                (array) self::$EMOJI_VALUES_CACHE,
-                self::getEmojiKeysReversible(),
-                $str
-            );
-        }
-
-        return (string) \str_replace(
-            (array) self::$EMOJI_VALUES_CACHE,
-            (array) self::$EMOJI_KEYS_CACHE,
-            $str
-        );
+        return \strtr($str, self::getEmojiReplacements($use_reversible_string_mappings, true));
     }
 
     /**
@@ -13717,7 +13700,6 @@ final class UTF8
                     throw new \RuntimeException('UTF8::emoji_encode() and UTF8::emoji_decode() need the package "voku/portable-utf8-emoji-data".');
                 }
 
-                // already sorted longest name first
                 self::$EMOJI = \Voku\PortableUtf8EmojiData\EmojiMap::load();
             }
 
@@ -13743,6 +13725,38 @@ final class UTF8
         }
 
         return $HAS_EMOJI_DATA;
+    }
+
+    /**
+     * The replacements of emoji_encode() ($encode) or emoji_decode(), as a map
+     * for strtr(): at each position strtr() replaces the longest match and never
+     * looks at replaced text again, so an emoji sequence that contains a shorter
+     * emoji (e.g. "🤽🏼‍♀️" contains "🤽🏼") is replaced as a whole, whatever the
+     * order of the map.
+     *
+     * @return array<string, string>
+     */
+    private static function getEmojiReplacements(bool $use_reversible_string_mappings, bool $encode): array
+    {
+        $cache_key = ($use_reversible_string_mappings ? 'reversible_' : '') . ($encode ? 'encode' : 'decode');
+
+        if (!isset(self::$EMOJI_REPLACEMENTS_CACHE[$cache_key])) {
+            $names = $use_reversible_string_mappings ? self::getEmojiKeysReversible() : (array) self::$EMOJI_KEYS_CACHE;
+            $emoji = \array_values((array) self::$EMOJI_VALUES_CACHE);
+
+            $replacements = [];
+            foreach ($names as $i => $name) {
+                if ($encode) {
+                    $replacements[$emoji[$i]] = $name;
+                } else {
+                    $replacements[$name] = $emoji[$i];
+                }
+            }
+
+            self::$EMOJI_REPLACEMENTS_CACHE[$cache_key] = $replacements;
+        }
+
+        return self::$EMOJI_REPLACEMENTS_CACHE[$cache_key];
     }
 
     /**
