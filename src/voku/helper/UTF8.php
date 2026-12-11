@@ -3838,11 +3838,11 @@ final class UTF8
             if (self::str_istarts_with_any(
                 $url,
                 [
-                    'http://localhost',
+                    'http://localhost', // NOSONAR: local URLs to reject, not a request
                     'https://localhost',
-                    'http://127.0.0.1',
+                    'http://127.0.0.1', // NOSONAR: local URLs to reject, not a request
                     'https://127.0.0.1',
-                    'http://::1',
+                    'http://::1', // NOSONAR: local URLs to reject, not a request
                     'https://::1',
                 ]
             )) {
