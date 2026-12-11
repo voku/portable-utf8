@@ -1320,6 +1320,11 @@ final class Utf8TestsFromStringyTest extends \PHPUnit\Framework\TestCase
         yield ['foo bar', 'foo bar', 'f(o)o', '\1'];
         yield ['foo \1', 'foo bar', 'bar', '\1'];
         yield ['foo Bar', 'foo Bar', 'bar', '\1'];
+        // the search-term is longer than the string, e.g. for an empty string
+        yield ['', '', 'foo', 'bar'];
+        yield ['a', 'a', 'abc', 'X'];
+        yield ['fòô', 'fòô', 'fòô bàř', 'x'];
+        yield ['中', '中', '中文', 'X'];
         yield ['foo bar', 'foo bar', 'foo ', ''];
         yield ['foo lall', 'foo bar', 'bar', 'lall'];
         yield ['foo bar foo ', 'foo bar foo bar', 'bar', ''];
@@ -1344,6 +1349,11 @@ final class Utf8TestsFromStringyTest extends \PHPUnit\Framework\TestCase
         yield ['foo bar', 'foo bar', 'f(o)o', '\1'];
         yield ['foo \1', 'foo bar', 'bar', '\1'];
         yield ['foo \1', 'foo Bar', 'bar', '\1'];
+        // the search-term is longer than the string, e.g. for an empty string
+        yield ['', '', 'foo', 'bar'];
+        yield ['a', 'a', 'ABC', 'X'];
+        yield ['fòô', 'fòô', 'fòô bàř', 'x'];
+        yield ['中', '中', '中文', 'X'];
         yield ['foo bar', 'foo bar', 'foo ', ''];
         yield ['foo lall', 'foo bar', 'bar', 'lall'];
         yield ['foo bar foo ', 'foo bar foo bar', 'bar', ''];

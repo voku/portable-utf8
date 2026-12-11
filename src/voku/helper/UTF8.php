@@ -6518,18 +6518,12 @@ final class UTF8
      */
     public static function str_ireplace_ending(string $str, string $search, string $replacement): string
     {
-        if ($str === '') {
-            if ($replacement === '') {
-                return '';
-            }
-
-            if ($search === '') {
-                return $replacement;
-            }
-        }
-
         if ($search === '') {
             return $str . $replacement;
+        }
+
+        if (\strlen($str) < \strlen($search)) {
+            return $str;
         }
 
         if (\stripos($str, $search, \strlen($str) - \strlen($search)) !== false) {
@@ -7699,18 +7693,12 @@ final class UTF8
         string $search,
         string $replacement
     ): string {
-        if ($str === '') {
-            if ($replacement === '') {
-                return '';
-            }
-
-            if ($search === '') {
-                return $replacement;
-            }
-        }
-
         if ($search === '') {
             return $str . $replacement;
+        }
+
+        if (\strlen($str) < \strlen($search)) {
+            return $str;
         }
 
         if (\strpos($str, $search, \strlen($str) - \strlen($search)) !== false) {
