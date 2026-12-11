@@ -13747,15 +13747,29 @@ final class UTF8
 
     /**
      * The reversible placeholders are only needed for
-     * "$use_reversible_string_mappings", so we build them on first use.
+     * "$use_reversible_string_mappings", so we load them on first use.
+     *
+     * "voku/portable-utf8-emoji-data" ships them precomputed, in the order of
+     * EmojiMap::load(), so OPcache can keep them in shared memory. They hold the
+     * crc32() values of 64-bit PHP; 32-bit PHP (where crc32() can be negative)
+     * builds its own, as before.
      *
      * @return string[]
      */
     private static function getEmojiKeysReversible(): array
     {
         if (self::$EMOJI_KEYS_REVERSIBLE_CACHE === null) {
+            $keys = (array) self::$EMOJI_KEYS_CACHE;
+
+            if (\PHP_INT_SIZE >= 8) {
+                $precomputed = \Voku\PortableUtf8EmojiData\EmojiMap::loadReversiblePlaceholders();
+                if (\count($precomputed) === \count($keys)) {
+                    return self::$EMOJI_KEYS_REVERSIBLE_CACHE = $precomputed;
+                }
+            }
+
             self::$EMOJI_KEYS_REVERSIBLE_CACHE = [];
-            foreach ((array) self::$EMOJI_KEYS_CACHE as $key) {
+            foreach ($keys as $key) {
                 $tmp_key = \crc32($key);
                 self::$EMOJI_KEYS_REVERSIBLE_CACHE[] = '_-_PORTABLE_UTF8_-_' . $tmp_key . '_-_' . \strrev((string) $tmp_key) . '_-_8FTU_ELBATROP_-_';
             }
