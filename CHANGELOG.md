@@ -1,11 +1,11 @@
 # Changelog
 
-### 6.2.0 (unreleased)
+### 7.0.0 (unreleased)
 
-No public method signature changes. Upgrade note: `src/voku/helper/data/emoji.php` is no longer part of this package (internal data, never public API); code that included it directly can use `\Voku\PortableUtf8EmojiData\EmojiMap::load()` from the new required package `voku/portable-utf8-emoji-data` instead.
+A major release because a file was removed from `src/` (see the upgrade note); no public method signatures change. Upgrade note: `src/voku/helper/data/emoji.php` is no longer part of this package (internal data, never public API); code that included it directly can use `\Voku\PortableUtf8EmojiData\EmojiMap::load()` from the new required package `voku/portable-utf8-emoji-data` instead.
 
 - docs: the README method headings are code spans now, so GitHub keeps generic types such as `list<string>` in them and all index links work; removed the index link to a "Warning" section that no longer exists
-- allow `voku/portable-ascii` 2.2, which moves its Unicode transliteration tables (used by `UTF8::to_ascii()`) into the package `voku/portable-ascii-mapping-data`; projects can leave that out via `replace` as well (see README)
+- allow `voku/portable-ascii` 3.0 (2.1 stays allowed, so projects whose other packages still require portable-ascii `^2.0` can install this release too); portable-ascii 3.0 moves its Unicode transliteration tables (used by `UTF8::to_ascii()`) into the package `voku/portable-ascii-mapping-data`; projects can leave that out via `replace` as well (see README)
 - the emoji map moves into the new required package `voku/portable-utf8-emoji-data` (a plain, pre-sorted array literal). A normal installation behaves exactly as before. Projects that don't use `UTF8::emoji_encode()`/`UTF8::emoji_decode()` can leave the package out via `"replace": {"voku/portable-utf8-emoji-data": "*"}` in their root `composer.json`. Those two methods then throw a `RuntimeException`; `UTF8::is_html()` and `UTF8::strrev()` keep working without the emoji map
 - perf: the emoji map is no longer sorted with `uksort()` on the first emoji call of each request, the reversible emoji placeholders of `UTF8::emoji_encode($str, true)` are no longer built per request but ship precomputed with `voku/portable-utf8-emoji-data` 1.1 (first such call per request with OPcache: about 600 µs -> 65 µs; 32-bit PHP still builds them), and `UTF8::getSupportInfo()` loads the transliterator list lazily (#283, #276)
 - fixed `UTF8::emoji_encode()` for emoji sequences that contain a shorter emoji, e.g. `🤽🏼‍♀️` (which contains `🤽🏼`): 389 of the 2789 emoji came out as two names with a zero-width joiner between them instead of their own name. `emoji_encode()` and `emoji_decode()` now use `strtr()`, which replaces the longest match at each position and never rescans replaced text; it is also much faster on longer strings (2.4 KB: about 3.5 ms -> 24 µs). Text that was encoded the old way still decodes
