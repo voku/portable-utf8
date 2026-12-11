@@ -33,7 +33,7 @@
         "symfony/polyfill-intl-grapheme": "~1.0",
         "symfony/polyfill-intl-normalizer": "~1.0",
         "symfony/polyfill-mbstring": "~1.0",
-        "voku/portable-ascii": "~2.1.0 || ~2.2.0",
+        "voku/portable-ascii": "~2.1.0 || ^3.0",
         "voku/portable-utf8-emoji-data": "^1.1"
     },
     "require-dev": {

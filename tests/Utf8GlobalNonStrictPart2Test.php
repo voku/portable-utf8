@@ -477,6 +477,14 @@ final class Utf8GlobalNonStrictPart2Test extends \PHPUnit\Framework\TestCase
         if (UTF8::getSupportInfo('intl') === true) {
             static::assertSame('abcåö', UTF8::strrev('öåcba'));
             static::assertSame('Z̤͔ͧ̑̓ä͖̭̈̇lͮ̒ͫǧ̗͚̚o̙̔ͮ̇͐̇', UTF8::strrev('o̙̔ͮ̇͐̇ǧ̗͚̚lͮ̒ͫä͖̭̈̇Z̤͔ͧ̑̓')); // Vertically-stacked characters
+
+            // a long string with emoji sequences and combining marks, cluster by cluster
+            $long = \str_repeat("fòô e\u{0301} 中文 👍🏼 👨‍👩‍👧 🇩🇪🇵🇲 ", 200);
+            static::assertSame(\str_repeat(" 🇵🇲🇩🇪 👨‍👩‍👧 👍🏼 文中 e\u{0301} ôòf", 200), UTF8::strrev($long));
+            static::assertSame($long, UTF8::strrev(UTF8::strrev($long)));
+
+            // invalid UTF-8 has no grapheme clusters: '' with intl, as in 6.1.2
+            static::assertSame('', UTF8::strrev("\xC3\x28 abc"));
         }
     }
 

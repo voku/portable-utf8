@@ -8729,7 +8729,15 @@ final class UTF8
 
         $chars = self::chars($str);
         $charsMax = \count($chars);
-        $charsMaxChange = \round($charsMax * $percent);
+        // characters that already are $obfuscateChar are never counted below (only possible when it is
+        // the helper char), so never ask for more than the rest, or the loop below would not end
+        $charsChangeable = 0;
+        foreach ($chars as $char) {
+            if ($char !== $obfuscateChar) {
+                ++$charsChangeable;
+            }
+        }
+        $charsMaxChange = \min($charsChangeable, \round($charsMax * $percent));
         $charsCounter = 0;
         $charKeyDone = [];
 
@@ -10595,17 +10603,28 @@ final class UTF8
      */
     private static function strrev_graphemes(string $str): string
     {
-        $reversed = '';
-
-        $i = (int) \grapheme_strlen($str);
-        while ($i--) {
-            $reversed_tmp = \grapheme_substr($str, $i, 1);
-            if ($reversed_tmp !== false) {
-                $reversed .= $reversed_tmp;
-            }
+        // invalid UTF-8: no grapheme clusters, as before
+        if ((int) \grapheme_strlen($str) === 0) {
+            return '';
         }
 
-        return $reversed;
+        // one pass over the clusters (grapheme_substr() per position would scan the string each time)
+        $graphemes = [];
+        $offset = 0;
+        // byte length: grapheme_extract() works with byte offsets, also with mbstring.func_overload
+        $length = self::strlen_in_byte($str);
+        while (
+            $offset < $length
+            &&
+            ($grapheme = \grapheme_extract($str, 1, \GRAPHEME_EXTR_COUNT, $offset, $next)) !== false
+            &&
+            $next > $offset
+        ) {
+            $graphemes[] = $grapheme;
+            $offset = $next;
+        }
+
+        return \implode('', \array_reverse($graphemes));
     }
 
     /**
