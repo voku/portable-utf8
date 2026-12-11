@@ -1,6 +1,6 @@
 # Changelog
 
-### 7.0.0 (unreleased)
+### 7.0.0 (2026-12-11)
 
 A major release because a file was removed from `src/` (see the upgrade note); no public method signatures change. Upgrade note: `src/voku/helper/data/emoji.php` is no longer part of this package (internal data, never public API); code that included it directly can use `\Voku\PortableUtf8EmojiData\EmojiMap::load()` from the new required package `voku/portable-utf8-emoji-data` instead.
 
