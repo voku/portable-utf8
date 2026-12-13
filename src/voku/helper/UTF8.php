@@ -5715,31 +5715,12 @@ final class UTF8
         }
 
         if ($process_invalid_utf8_chars) {
-            if (self::$SUPPORT['mbstring'] === false) {
-                // INFO: without "mbstring", each invalid UTF-8 sequence is replaced by "\u{FFFD}" (like in the
-                //       "mbstring" path; before, the invalid bytes were removed, and also the invisible characters,
-                //       e.g. a form feed, which is whitespace in HTML) and the "str_replace()" below replaces it,
-                //       without PCRE
-                $str = self::replace_invalid_utf8($str);
-            } elseif (!\mb_check_encoding($str, 'UTF-8')) {
-                // INFO: valid UTF-8 is not changed by "mb_convert_encoding()", but copied (and checked without PCRE,
-                //       so that "preg_last_error()" is not set for invalid UTF-8)
-
-                /**
-                 * @psalm-suppress ImpureFunctionCall - we will reset the value in the next step
-                 */
-                $save = \mb_substitute_character();
-                // INFO: invalid UTF-8 becomes "\u{FFFD}" here too, and the "str_replace()" below inserts the whole
-                //       $replacement_char (before: the char of the code point "ord($replacement_char)", e.g. "Ã"
-                //       for "é", and only "X" for "XYZ")
-                \mb_substitute_character(0xFFFD);
-                $str_converted = \mb_convert_encoding($str, 'UTF-8', 'UTF-8');
-                \mb_substitute_character($save);
-
-                if (\is_string($str_converted)) {
-                    $str = $str_converted;
-                }
-            }
+            // INFO: each invalid UTF-8 sequence becomes "\u{FFFD}" (one per maximal subpart, as the WHATWG Encoding Standard says),
+            //       with and without "mbstring" and on every PHP version (the decoder of "mbstring" differs between
+            //       PHP versions, e.g. PHP 8.1.0 gives one "\u{FFFD}" for "\xDF\xC0"); the "str_replace()" below
+            //       inserts the whole $replacement_char (before: the char of the code point "ord($replacement_char)",
+            //       e.g. "Ã" for "é", and only "X" for "XYZ"; without "mbstring", the invalid bytes were removed)
+            $str = self::replace_invalid_utf8($str);
         }
 
         return \str_replace(

@@ -63,10 +63,17 @@ final class Utf8FallbackCoverageTest extends \PHPUnit\Framework\TestCase
             );
         }
 
+        // one replacement per maximal subpart of an invalid sequence, on every PHP version (PHP 8.1.0's "mbstring" gave
+        // one for "\xDF\xC0")
+        static::assertSame('a??b', UTF8::replace_diamond_question_mark("a\xDF\xC0b", '?'));
+        static::assertSame('a?b', UTF8::replace_diamond_question_mark("a\xE2\x82b", '?'));
+
         $this->disableNativeUtf8Support();
 
         static::assertSame('aébéc', UTF8::replace_diamond_question_mark("a\xFFb\xEF\xBF\xBDc", 'é'));
         static::assertSame('aXYZbXYZc', UTF8::replace_diamond_question_mark("a\xFFb\xEF\xBF\xBDc", 'XYZ'));
+        static::assertSame('a??b', UTF8::replace_diamond_question_mark("a\xDF\xC0b", '?'));
+        static::assertSame('a?b', UTF8::replace_diamond_question_mark("a\xE2\x82b", '?'));
     }
 
     public function testExtractTextSupportsIsoEncodingBranches()
