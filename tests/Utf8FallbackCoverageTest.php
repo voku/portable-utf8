@@ -68,12 +68,17 @@ final class Utf8FallbackCoverageTest extends \PHPUnit\Framework\TestCase
         static::assertSame('a??b', UTF8::replace_diamond_question_mark("a\xDF\xC0b", '?'));
         static::assertSame('a?b', UTF8::replace_diamond_question_mark("a\xE2\x82b", '?'));
 
+        // a replacement with "\u{FFFD}" is inserted once (before: "a\u{FFFD}xxb", it was replaced again)
+        static::assertSame("a\u{FFFD}xb", UTF8::replace_diamond_question_mark("a\xFFb", "\u{FFFD}x"));
+        static::assertSame("a\u{FFFD}xb", UTF8::replace_diamond_question_mark("a\u{FFFD}b", "\u{FFFD}x"));
+
         $this->disableNativeUtf8Support();
 
         static::assertSame('aébéc', UTF8::replace_diamond_question_mark("a\xFFb\xEF\xBF\xBDc", 'é'));
         static::assertSame('aXYZbXYZc', UTF8::replace_diamond_question_mark("a\xFFb\xEF\xBF\xBDc", 'XYZ'));
         static::assertSame('a??b', UTF8::replace_diamond_question_mark("a\xDF\xC0b", '?'));
         static::assertSame('a?b', UTF8::replace_diamond_question_mark("a\xE2\x82b", '?'));
+        static::assertSame("a\u{FFFD}xb", UTF8::replace_diamond_question_mark("a\xFFb", "\u{FFFD}x"));
     }
 
     public function testExtractTextSupportsIsoEncodingBranches()

@@ -5248,7 +5248,7 @@ final class UTF8
 
         // INFO: the list is checked again until no BOM is left (before, every BOM of the list was removed at most once
         //       per call); only an offset is moved, so the string is copied once at most
-        $str_length = \strlen($str);
+        $str_length = self::strlen_in_byte($str);
         $offset = 0;
         do {
             $offset_before = $offset;
@@ -5272,7 +5272,9 @@ final class UTF8
             return $str;
         }
 
-        return (string) \substr($str, $offset);
+        // INFO: with a length, so that a string of only BOMs gives "" (with "mbstring.func_overload", "mb_substr()" gives
+        //       false for an offset at the end)
+        return self::substr_in_byte($str, $offset, $str_length - $offset);
     }
 
     /**
@@ -5641,7 +5643,8 @@ final class UTF8
 
         [$ascii_bytes, $lead_bytes] = $TABLES;
 
-        $length = \strlen($str);
+        // INFO: byte offsets, also with "mbstring.func_overload"
+        $length = self::strlen_in_byte($str);
         $result = '';
         $start = 0;
         $i = 0;
@@ -5653,7 +5656,7 @@ final class UTF8
 
             if (!isset($lead_bytes[$str[$i]])) {
                 // no lead byte: one U+FFFD for this byte
-                $result .= \substr($str, $start, $i - $start) . "\u{FFFD}";
+                $result .= self::substr_in_byte($str, $start, $i - $start) . "\u{FFFD}";
                 $start = ++$i;
 
                 continue;
@@ -5684,12 +5687,12 @@ final class UTF8
             }
 
             // one U+FFFD for the lead byte and the valid continuation bytes behind it, the next byte is read again
-            $result .= \substr($str, $start, $i - $start) . "\u{FFFD}";
+            $result .= self::substr_in_byte($str, $start, $i - $start) . "\u{FFFD}";
             $i = $j;
             $start = $i;
         }
 
-        return $result . \substr($str, $start);
+        return $result . self::substr_in_byte($str, $start);
     }
 
     /**
@@ -5723,17 +5726,9 @@ final class UTF8
             $str = self::replace_invalid_utf8($str);
         }
 
-        return \str_replace(
-            [
-                "\xEF\xBF\xBD",
-                '�',
-            ],
-            [
-                $replacement_char,
-                $replacement_char,
-            ],
-            $str
-        );
+        // INFO: one search string ("\xEF\xBF\xBD" is "\u{FFFD}"), so a $replacement_char that contains "\u{FFFD}" is
+        //       not replaced again
+        return \str_replace("\u{FFFD}", $replacement_char, $str);
     }
 
     /**
@@ -12853,8 +12848,10 @@ final class UTF8
                 return $str;
             }
 
-            // invalid UTF-8 is no PCRE failure here, see below
-            self::reset_preg_last_error();
+            // invalid UTF-8 is no PCRE failure here, see below; if even the reset fails, PCRE is not usable now
+            if (!self::reset_preg_last_error()) {
+                return $str;
+            }
 
             $max = \strlen($str);
             $buf = '';
@@ -14251,21 +14248,22 @@ final class UTF8
         // INFO: like "preg_replace('/%u([0-9a-fA-F]{3,4})/', '&#x\\1;', $str)", but without PCRE: before, the
         //       escapes were only decoded if a "preg_match()" with the same regex succeeded, so a PCRE failure
         //       (e.g. "pcre.backtrack_limit") silently kept them, and a later PCRE call hid the error
+        // INFO: byte offsets, also with "mbstring.func_overload"
         $result = '';
         $offset = 0;
-        while (($pos = \strpos($str, '%u', $offset)) !== false) {
+        while (($pos = self::strpos_in_byte($str, '%u', $offset)) !== false) {
             $hex_length = \strspn($str, '0123456789abcdefABCDEF', $pos + 2, 4);
             if ($hex_length < 3) {
-                $result .= \substr($str, $offset, $pos + 2 - $offset);
+                $result .= self::substr_in_byte($str, $offset, $pos + 2 - $offset);
                 $offset = $pos + 2;
 
                 continue;
             }
 
-            $result .= \substr($str, $offset, $pos - $offset) . '&#x' . \substr($str, $pos + 2, $hex_length) . ';';
+            $result .= self::substr_in_byte($str, $offset, $pos - $offset) . '&#x' . self::substr_in_byte($str, $pos + 2, $hex_length) . ';';
             $offset = $pos + 2 + $hex_length;
         }
 
-        return $result . \substr($str, $offset);
+        return $result . self::substr_in_byte($str, $offset);
     }
 }

@@ -124,8 +124,10 @@ final class Utf8DecodeRobustnessTest extends \PHPUnit\Framework\TestCase
 
         // before: "" for invalid UTF-8 with an escape, and else the error was hidden (reset by a later PCRE call)
         //
-        // INFO: only input with an escape, because "preg_match('//u')" on valid UTF-8 fails here only with PCRE2
-        foreach (["D\xFCsseldorf \\u00e4", 'a\\u00e4b'] as $str) {
+        // INFO: only input with an escape, because "preg_match('//u')" on valid UTF-8 fails here only with PCRE2;
+        //       "\xFC\\u": if even the reset of "preg_last_error()" fails, nothing is converted (before: "ü\\u", and
+        //       no error, because the escape regex found nothing to replace)
+        foreach (["D\xFCsseldorf \\u00e4", 'a\\u00e4b', "\xFC\\u"] as $str) {
             static::assertSame($str, UTF8::to_utf8($str), \bin2hex($str));
             static::assertGreaterThan(\PREG_NO_ERROR, \preg_last_error(), \bin2hex($str));
         }
