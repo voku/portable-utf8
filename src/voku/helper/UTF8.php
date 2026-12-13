@@ -4029,7 +4029,8 @@ final class UTF8
             if ($test3 === $test) {
                 $str_chars = self::count_chars($str, true, false);
                 foreach (self::count_chars($test3) as $test3char => &$test3charEmpty) {
-                    if (\in_array($test3char, $str_chars, true)) {
+                    // count the ASCII characters that are also raw bytes of the input (e.g. "a\x00" in UTF-16LE)
+                    if (\strlen((string) $test3char) === 1 && isset($str_chars[$test3char])) {
                         ++$maybe_utf16le;
                     }
                 }
@@ -4047,7 +4048,8 @@ final class UTF8
                     $str_chars = self::count_chars($str, true, false);
                 }
                 foreach (self::count_chars($test3) as $test3char => &$test3charEmpty) {
-                    if (\in_array($test3char, $str_chars, true)) {
+                    // count the ASCII characters that are also raw bytes of the input (e.g. "a\x00" in UTF-16LE)
+                    if (\strlen((string) $test3char) === 1 && isset($str_chars[$test3char])) {
                         ++$maybe_utf16be;
                     }
                 }
@@ -4055,11 +4057,14 @@ final class UTF8
             }
         }
 
-        if ($maybe_utf16be !== $maybe_utf16le) {
-            if ($maybe_utf16le > $maybe_utf16be) {
-                return 1;
-            }
+        // binary data (e.g. a PDF) can also favour one byte order: only accept valid UTF-16,
+        // ignoring an incomplete last character (e.g. from reading a file with an offset or a length limit)
+        $str_complete = \substr($str, 0, \strlen($str) - (\strlen($str) % 2));
+        if ($maybe_utf16le > $maybe_utf16be && \mb_check_encoding($str_complete, 'UTF-16LE')) {
+            return 1;
+        }
 
+        if ($maybe_utf16be > $maybe_utf16le && \mb_check_encoding($str_complete, 'UTF-16BE')) {
             return 2;
         }
 
@@ -4122,7 +4127,8 @@ final class UTF8
             if ($test3 === $test) {
                 $str_chars = self::count_chars($str, true, false);
                 foreach (self::count_chars($test3) as $test3char => &$test3charEmpty) {
-                    if (\in_array($test3char, $str_chars, true)) {
+                    // count the ASCII characters that are also raw bytes of the input (e.g. "a\x00" in UTF-16LE)
+                    if (\strlen((string) $test3char) === 1 && isset($str_chars[$test3char])) {
                         ++$maybe_utf32le;
                     }
                 }
@@ -4140,7 +4146,8 @@ final class UTF8
                     $str_chars = self::count_chars($str, true, false);
                 }
                 foreach (self::count_chars($test3) as $test3char => &$test3charEmpty) {
-                    if (\in_array($test3char, $str_chars, true)) {
+                    // count the ASCII characters that are also raw bytes of the input (e.g. "a\x00" in UTF-16LE)
+                    if (\strlen((string) $test3char) === 1 && isset($str_chars[$test3char])) {
                         ++$maybe_utf32be;
                     }
                 }
@@ -4148,11 +4155,14 @@ final class UTF8
             }
         }
 
-        if ($maybe_utf32be !== $maybe_utf32le) {
-            if ($maybe_utf32le > $maybe_utf32be) {
-                return 1;
-            }
+        // binary data (e.g. a PDF) can also favour one byte order: only accept valid UTF-32,
+        // ignoring an incomplete last character (e.g. from reading a file with an offset or a length limit)
+        $str_complete = \substr($str, 0, \strlen($str) - (\strlen($str) % 4));
+        if ($maybe_utf32le > $maybe_utf32be && \mb_check_encoding($str_complete, 'UTF-32LE')) {
+            return 1;
+        }
 
+        if ($maybe_utf32be > $maybe_utf32le && \mb_check_encoding($str_complete, 'UTF-32BE')) {
             return 2;
         }
 
