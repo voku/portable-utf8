@@ -950,7 +950,13 @@ final class UTF8
         | ( [\x80-\xBF] )                 # invalid byte in range 10000000 - 10111111
         | ( [\xC0-\xFF] )                 # invalid byte in range 11000000 - 11111111
         /x';
-        $str = (string) \preg_replace($regex, '$1', $str);
+        $str_tmp = \preg_replace($regex, '$1', $str);
+        if ($str_tmp === null) {
+            // INFO: PCRE failed (e.g. "pcre.backtrack_limit"): the input is returned unchanged (before: ""), and
+            //       without another PCRE call, so that "preg_last_error()" tells the caller about it
+            return $str;
+        }
+        $str = $str_tmp;
 
         if ($replace_diamond_question_mark) {
             $str = self::replace_diamond_question_mark($str);
@@ -3107,17 +3113,23 @@ final class UTF8
             \trigger_error('UTF8::html_entity_decode() without mbstring cannot handle "' . $encoding . '" encoding', \E_USER_WARNING);
         }
 
+        $str_input = $str;
         do {
             $str_compare = $str;
 
             if (\strpos($str, '&') !== false) {
                 if (\strpos($str, '&#') !== false) {
                     // decode also numeric & UTF16 two byte entities
-                    $str = (string) \preg_replace(
+                    $str = \preg_replace(
                         '/(&#(?:x0*[0-9a-fA-F]{2,6}(?![0-9a-fA-F;])|(?:0*\d{2,6}(?![0-9;]))))/S',
                         '$1;',
-                        $str
+                        $str_compare
                     );
+                    if ($str === null) {
+                        // INFO: PCRE failed (e.g. "pcre.backtrack_limit"): the input is returned unchanged (before:
+                        //       ""), and without another PCRE call, so that "preg_last_error()" tells the caller about it
+                        return $str_input;
+                    }
                 }
 
                 $str = \html_entity_decode(
@@ -5136,35 +5148,58 @@ final class UTF8
             return '';
         }
 
+        $str_input = $str;
         $str = self::urldecode_unicode_helper($str);
 
-        if ($multi_decode) {
-            do {
-                $str_compare = $str;
+        do {
+            $str_compare = $str;
 
-                /**
-                 * @psalm-suppress PossiblyInvalidArgument
-                 */
-                $str = \rawurldecode(
-                    self::html_entity_decode(
-                        self::to_utf8($str),
-                        \ENT_QUOTES | \ENT_HTML5
-                    )
-                );
-            } while ($str_compare !== $str);
-        } else {
-            /**
-             * @psalm-suppress PossiblyInvalidArgument
-             */
-            $str = \rawurldecode(
-                self::html_entity_decode(
-                    self::to_utf8($str),
-                    \ENT_QUOTES | \ENT_HTML5
-                )
-            );
-        }
+            $str = self::rawurldecode_helper($str);
+            if ($str === null) {
+                // INFO: PCRE failed (e.g. "pcre.backtrack_limit"): the input is returned unchanged (before: "" or a
+                //       partly decoded string, and a later PCRE call reset "preg_last_error()"), and without another
+                //       PCRE call, so that "preg_last_error()" tells the caller about it
+                return $str_input;
+            }
+        } while ($multi_decode && $str_compare !== $str);
 
         return self::fix_simple_utf8($str);
+    }
+
+    /**
+     * One decode step of "rawurldecode()".
+     *
+     * INFO: "\rawurldecode()" always returns a new string, so it's only called if there is a "%" (the loop of
+     *       "rawurldecode()" holds the string of the last step, too); "to_utf8()" and "html_entity_decode()"
+     *       return a string without anything to change as it is
+     *
+     * @param string $str
+     *
+     * @return string|null
+     *                     <p>null, if PCRE failed</p>
+     */
+    private static function rawurldecode_helper(string $str)
+    {
+        if ($str === '') {
+            return $str;
+        }
+
+        // INFO: "to_utf8()" always starts with a PCRE call, so "preg_last_error()" is about this step only
+        $str = self::to_utf8($str);
+        if (\preg_last_error() !== \PREG_NO_ERROR) {
+            return null;
+        }
+
+        $str = self::html_entity_decode($str, \ENT_QUOTES | \ENT_HTML5);
+        if (\preg_last_error() !== \PREG_NO_ERROR) {
+            return null;
+        }
+
+        if (\strpos($str, '%') === false) {
+            return $str;
+        }
+
+        return \rawurldecode($str);
     }
 
     /**
@@ -5205,6 +5240,9 @@ final class UTF8
     /**
      * Remove the BOM from UTF-8 / UTF-16 / UTF-32 strings.
      *
+     * All BOMs at the start of the string are removed, also a run of them (e.g. "\xEF\xBB\xBF\xEF\xBB\xBF"), in
+     * linear time.
+     *
      * EXAMPLE: <code>UTF8::remove_bom("\xEF\xBB\xBFΜπορώ να"); // 'Μπορώ να'</code>
      *
      * @param string $str <p>The input string.</p>
@@ -5219,22 +5257,29 @@ final class UTF8
             return '';
         }
 
+        // INFO: the list is checked again until no BOM is left (before, every BOM of the list was removed at most once
+        //       per call); only an offset is moved, so the string is copied once at most
         $str_length = \strlen($str);
-        foreach (self::$BOM as $bom_string => $bom_byte_length) {
-            if (\strncmp($str, $bom_string, $bom_byte_length) === 0) {
-                /** @var false|string $str_tmp - needed for PhpStan (stubs error) */
-                $str_tmp = \substr($str, $bom_byte_length, $str_length);
-                if ($str_tmp === false) {
-                    return '';
+        $offset = 0;
+        do {
+            $offset_before = $offset;
+
+            foreach (self::$BOM as $bom_string => $bom_byte_length) {
+                if (
+                    $offset + $bom_byte_length <= $str_length
+                    &&
+                    \substr_compare($str, (string) $bom_string, $offset, $bom_byte_length) === 0
+                ) {
+                    $offset += $bom_byte_length;
                 }
-
-                $str_length -= $bom_byte_length;
-
-                $str = (string) $str_tmp;
             }
+        } while ($offset !== $offset_before);
+
+        if ($offset === 0) {
+            return $str;
         }
 
-        return $str;
+        return (string) \substr($str, $offset);
     }
 
     /**
@@ -5546,6 +5591,109 @@ final class UTF8
     }
 
     /**
+     * Replace every invalid UTF-8 byte sequence with U+FFFD (�), like a browser does it.
+     *
+     * The invalid sequences are replaced like by the UTF-8 decoder of the WHATWG Encoding Standard (one U+FFFD per
+     * "maximal subpart", e.g. "\xF0\x9F" => one U+FFFD, "\xED\xA0\x80" (a surrogate) => three), so no byte is
+     * removed without a replacement, and the result does not depend on "mbstring". Valid UTF-8 (also U+FFFD itself)
+     * is returned as it is.
+     *
+     * EXAMPLE: <code>UTF8::replace_invalid_utf8("a\xE4b"); // 'a�b'</code>
+     *
+     * @param string $str <p>The input string.</p>
+     *
+     * @return string
+     *                <p>A valid UTF-8 string.</p>
+     */
+    public static function replace_invalid_utf8(string $str): string
+    {
+        if ($str === '') {
+            return '';
+        }
+
+        if (\preg_match('//u', $str) === 1) {
+            return $str;
+        }
+
+        // reset "preg_last_error()" (invalid UTF-8 is no PCRE failure here)
+        \preg_match('/^/', '');
+
+        /**
+         * @psalm-suppress ImpureStaticVariable
+         *
+         * @var string|null
+         */
+        static $ASCII_BYTES = null;
+        if ($ASCII_BYTES === null) {
+            $ASCII_BYTES = '';
+            for ($i = 0; $i < 0x80; ++$i) {
+                $ASCII_BYTES .= \chr($i);
+            }
+        }
+
+        $length = \strlen($str);
+        $result = '';
+        $start = 0;
+        $i = 0;
+        while ($i < $length) {
+            $i += \strspn($str, $ASCII_BYTES, $i);
+            if ($i >= $length) {
+                break;
+            }
+
+            $byte = \ord($str[$i]);
+            if ($byte >= 0xC2 && $byte <= 0xDF) {
+                $needed = 1;
+                $lower = 0x80;
+                $upper = 0xBF;
+            } elseif ($byte >= 0xE0 && $byte <= 0xEF) {
+                $needed = 2;
+                $lower = $byte === 0xE0 ? 0xA0 : 0x80;
+                $upper = $byte === 0xED ? 0x9F : 0xBF;
+            } elseif ($byte >= 0xF0 && $byte <= 0xF4) {
+                $needed = 3;
+                $lower = $byte === 0xF0 ? 0x90 : 0x80;
+                $upper = $byte === 0xF4 ? 0x8F : 0xBF;
+            } else {
+                // no lead byte: one U+FFFD for this byte
+                $result .= \substr($str, $start, $i - $start) . "\u{FFFD}";
+                $start = ++$i;
+
+                continue;
+            }
+
+            $j = $i + 1;
+            $k = 0;
+            for (; $k < $needed; ++$k, ++$j) {
+                if ($j >= $length) {
+                    break;
+                }
+
+                $continuation = \ord($str[$j]);
+                if ($continuation < $lower || $continuation > $upper) {
+                    break;
+                }
+
+                $lower = 0x80;
+                $upper = 0xBF;
+            }
+
+            if ($k === $needed) {
+                $i = $j;
+
+                continue;
+            }
+
+            // one U+FFFD for the lead byte and the valid continuation bytes behind it, the next byte is read again
+            $result .= \substr($str, $start, $i - $start) . "\u{FFFD}";
+            $i = $j;
+            $start = $i;
+        }
+
+        return $result . \substr($str, $start);
+    }
+
+    /**
      * Replace the diamond question mark (�) and invalid-UTF8 chars with the replacement.
      *
      * EXAMPLE: <code>UTF8::replace_diamond_question_mark('中文空白�', ''); // '中文空白'</code>
@@ -5575,20 +5723,28 @@ final class UTF8
             }
 
             if (self::$SUPPORT['mbstring'] === false) {
-                // if there is no native support for "mbstring",
-                // then we need to clean the string before ...
-                $str = self::clean($str);
-            }
+                // INFO: without "mbstring", each invalid UTF-8 sequence is replaced by "\u{FFFD}" (like the
+                //       "mbstring" path does it with the replacement char; before, the invalid bytes were removed,
+                //       and also the invisible characters, e.g. a form feed, which is whitespace in HTML) and
+                //       the "str_replace()" below replaces it, without PCRE
+                $str = self::replace_invalid_utf8($str);
+            } elseif (!\mb_check_encoding($str, 'UTF-8')) {
+                // INFO: valid UTF-8 is not changed by "mb_convert_encoding()", but copied (and checked without PCRE,
+                //       so that "preg_last_error()" is not set for invalid UTF-8)
 
-            /**
-             * @psalm-suppress ImpureFunctionCall - we will reset the value in the next step
-             */
-            $save = \mb_substitute_character();
-            /** @noinspection PhpUsageOfSilenceOperatorInspection - ignore "Unknown character" warnings, it's working anyway */
-            @\mb_substitute_character($replacement_char_helper);
-            // the polyfill maybe return false, so cast to string
-            $str = (string) \mb_convert_encoding($str, 'UTF-8', 'UTF-8');
-            \mb_substitute_character($save);
+                /**
+                 * @psalm-suppress ImpureFunctionCall - we will reset the value in the next step
+                 */
+                $save = \mb_substitute_character();
+                /** @noinspection PhpUsageOfSilenceOperatorInspection - ignore "Unknown character" warnings, it's working anyway */
+                @\mb_substitute_character($replacement_char_helper);
+                $str_converted = \mb_convert_encoding($str, 'UTF-8', 'UTF-8');
+                \mb_substitute_character($save);
+
+                if (\is_string($str_converted)) {
+                    $str = $str_converted;
+                }
+            }
         }
 
         return \str_replace(
@@ -12711,6 +12867,43 @@ final class UTF8
             return $str;
         }
 
+        // INFO: the loop below does not change valid UTF-8, so it is skipped (it copied the string byte by byte)
+        if (\preg_match('//u', $str) === 1) {
+            $buf = $str;
+        } else {
+            // reset "preg_last_error()" (invalid UTF-8 is no PCRE failure here, see below)
+            \preg_match('/^/', '');
+
+            $buf = self::to_utf8_string_convert_bytes($str);
+        }
+
+        // decode unicode escape sequences + unicode surrogate pairs
+        if (\strpos($buf, '\\u') !== false) {
+            $buf = self::to_utf8_string_decode_escapes($buf);
+            if ($buf === null) {
+                // INFO: PCRE failed (e.g. "pcre.backtrack_limit"): the input is returned unchanged (and not ""),
+                //       "preg_last_error()" tells the caller about it
+                return $str;
+            }
+        }
+
+        // decode UTF-8 codepoints
+        if ($decode_html_entity_to_utf8) {
+            $buf = self::html_entity_decode($buf);
+        }
+
+        return $buf;
+    }
+
+    /**
+     * Convert the bytes of a string, that are no UTF-8, from WINDOWS-1252 / ISO-8859 to UTF-8 (see "to_utf8_string()").
+     *
+     * @param string $str
+     *
+     * @return string
+     */
+    private static function to_utf8_string_convert_bytes(string $str): string
+    {
         $max = \strlen($str);
         $buf = '';
 
@@ -12758,8 +12951,20 @@ final class UTF8
             }
         }
 
-        // decode unicode escape sequences + unicode surrogate pairs
-        $buf = \preg_replace_callback(
+        return $buf;
+    }
+
+    /**
+     * Decode unicode escape sequences + unicode surrogate pairs (see "to_utf8_string()").
+     *
+     * @param string $buf
+     *
+     * @return string|null
+     *                     <p>null, if PCRE failed</p>
+     */
+    private static function to_utf8_string_decode_escapes(string $buf)
+    {
+        return \preg_replace_callback(
             '/\\\\u([dD][89abAB][0-9a-fA-F]{2})\\\\u([dD][cdefCDEF][\da-fA-F]{2})|\\\\u([0-9a-fA-F]{4})/',
             /**
              * @param array $matches
@@ -12796,17 +13001,6 @@ final class UTF8
             },
             $buf
         );
-
-        if ($buf === null) {
-            return '';
-        }
-
-        // decode UTF-8 codepoints
-        if ($decode_html_entity_to_utf8) {
-            $buf = self::html_entity_decode($buf);
-        }
-
-        return $buf;
     }
 
     /**
@@ -14094,11 +14288,24 @@ final class UTF8
             return $str;
         }
 
-        $pattern = '/%u([0-9a-fA-F]{3,4})/';
-        if (\preg_match($pattern, $str)) {
-            $str = (string) \preg_replace($pattern, '&#x\\1;', $str);
+        // INFO: like "preg_replace('/%u([0-9a-fA-F]{3,4})/', '&#x\\1;', $str)", but without PCRE: before, the
+        //       escapes were only decoded if a "preg_match()" with the same regex succeeded, so a PCRE failure
+        //       (e.g. "pcre.backtrack_limit") silently kept them, and a later PCRE call hid the error
+        $result = '';
+        $offset = 0;
+        while (($pos = \strpos($str, '%u', $offset)) !== false) {
+            $hex_length = \strspn($str, '0123456789abcdefABCDEF', $pos + 2, 4);
+            if ($hex_length < 3) {
+                $result .= \substr($str, $offset, $pos + 2 - $offset);
+                $offset = $pos + 2;
+
+                continue;
+            }
+
+            $result .= \substr($str, $offset, $pos - $offset) . '&#x' . \substr($str, $pos + 2, $hex_length) . ';';
+            $offset = $pos + 2 + $hex_length;
         }
 
-        return $str;
+        return $result . \substr($str, $offset);
     }
 }

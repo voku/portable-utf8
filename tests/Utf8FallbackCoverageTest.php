@@ -28,6 +28,18 @@ final class Utf8FallbackCoverageTest extends \PHPUnit\Framework\TestCase
         static::assertSame(128512, UTF8::chr_to_decimal('😀'));
     }
 
+    public function testReplaceDiamondQuestionMarkFallbackKeepsInvisibleCharactersLikeMbstring()
+    {
+        $str = "a\fb\vc\x00d\xE4e\xEF\xBF\xBDf";
+        $expected = UTF8::replace_diamond_question_mark($str, '');
+        static::assertSame("a\fb\vc\x00def", $expected);
+
+        $this->disableNativeUtf8Support();
+
+        // before: the invisible characters (also the form feed, whitespace in HTML) were removed, too
+        static::assertSame($expected, UTF8::replace_diamond_question_mark($str, ''));
+    }
+
     public function testExtractTextSupportsIsoEncodingBranches()
     {
         $str = 'This is only a Fork of UTF8, take a look at the new features.';

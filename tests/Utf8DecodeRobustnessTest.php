@@ -1,0 +1,163 @@
+<?php
+
+declare(strict_types=1);
+
+namespace voku\tests;
+
+use voku\helper\UTF8;
+
+/**
+ * Regression tests for "remove_bom()", "rawurldecode()", "to_utf8()", "clean()" and "replace_invalid_utf8()": runs of
+ * BOMs, "%uXXXX" without PCRE, no copy without anything to decode, and a PCRE failure does not erase the string.
+ *
+ * @internal
+ */
+final class Utf8DecodeRobustnessTest extends \PHPUnit\Framework\TestCase
+{
+    /**
+     * @var array<string, false|string>
+     */
+    private $oldIni = [];
+
+    protected function tearDown(): void
+    {
+        foreach ($this->oldIni as $name => $value) {
+            if ($value !== false) {
+                \ini_set($name, $value);
+            }
+        }
+        $this->oldIni = [];
+
+        // reset "preg_last_error()"
+        \preg_match('/^/', '');
+    }
+
+    public function testRemoveBomRemovesARunOfBoms()
+    {
+        static::assertSame('a', UTF8::remove_bom("\xEF\xBB\xBF\xEF\xBB\xBF\xEF\xBB\xBFa"));
+        static::assertSame('a', UTF8::remove_bom("\xEF\xBB\xBF\xFE\xFF\xEF\xBB\xBFa"));
+        static::assertSame('Düsseldorf', UTF8::remove_bom(\str_repeat('ï»¿', 1000) . 'Düsseldorf'));
+        static::assertSame('', UTF8::remove_bom("\xEF\xBB\xBF\xEF\xBB\xBF"));
+        static::assertSame("a\xEF\xBB\xBF", UTF8::remove_bom("a\xEF\xBB\xBF"));
+
+        // "\xFF\xFE\x00\x00" is the UTF-32 (LE) BOM, not the UTF-16 (LE) BOM + "\x00\x00"
+        static::assertSame('z', UTF8::remove_bom("\xFF\xFE\x00\x00z"));
+    }
+
+    public function testRawurldecodeDecodesUnicodeEscapesWithoutPcre()
+    {
+        static::assertSame('ä € %u12 %ug', UTF8::rawurldecode('%u00e4 %u20AC %u12 %ug'));
+        static::assertSame('ä', UTF8::rawurldecode('%u0E4'));
+        static::assertSame('%u00e4', UTF8::rawurldecode('%25u00e4', false));
+    }
+
+    /**
+     * INFO: a separate process, because a pattern that was already compiled (with JIT) ignores "pcre.backtrack_limit"
+     *
+     * @runInSeparateProcess
+     */
+    public function testRawurldecodeReturnsTheInputIfPcreFails()
+    {
+        $this->setIni('pcre.jit', '0');
+        $this->setIni('pcre.backtrack_limit', '1');
+
+        // before: the "%uXXXX" escapes were not decoded, the rest was, and "preg_last_error()" was reset
+        $str = '%u00e4%26%23xFC';
+        static::assertSame($str, UTF8::rawurldecode($str));
+        static::assertGreaterThan(\PREG_NO_ERROR, \preg_last_error());
+    }
+
+    public function testRawurldecodeWithoutAnythingToDecodeIsUnchanged()
+    {
+        foreach (['', 'abc', 'a&lt;b', 'Düsseldorf', '100%', "a\xF0\x9F\x98\x83b"] as $str) {
+            static::assertSame(\str_replace('&lt;', '<', $str), UTF8::rawurldecode($str), $str);
+        }
+
+        static::assertSame('Düsseldorf', UTF8::rawurldecode('D%25C3%2583%25C2%25BCsseldorf'));
+        static::assertSame('Düsseldorf', UTF8::rawurldecode('D%26%23xFC%3Bsseldorf'));
+        static::assertSame('Düsseldorf', UTF8::rawurldecode("D\xFCsseldorf"));
+    }
+
+    public function testToUtf8KeepsValidUtf8()
+    {
+        static::assertSame('Düsseldorf 😃', UTF8::to_utf8('Düsseldorf 😃'));
+        static::assertSame('Düsseldorf', UTF8::to_utf8("D\xFCsseldorf"));
+        static::assertSame('cat ä', UTF8::to_utf8('cat ä'));
+
+        // invalid UTF-8 is no PCRE failure
+        UTF8::to_utf8("D\xFCsseldorf");
+        static::assertSame(\PREG_NO_ERROR, \preg_last_error());
+    }
+
+    /**
+     * @runInSeparateProcess
+     */
+    public function testToUtf8ReturnsTheInputIfPcreFails()
+    {
+        $this->setIni('pcre.jit', '0');
+        $this->setIni('pcre.backtrack_limit', '1');
+
+        // before: "" for invalid UTF-8 with an escape, and else the error was hidden (reset by a later PCRE call)
+        //
+        // INFO: only input with an escape, because "preg_match('//u')" on valid UTF-8 fails here only with PCRE2
+        foreach (["D\xFCsseldorf \\u00e4", 'a\\u00e4b'] as $str) {
+            static::assertSame($str, UTF8::to_utf8($str), \bin2hex($str));
+            static::assertGreaterThan(\PREG_NO_ERROR, \preg_last_error(), \bin2hex($str));
+        }
+    }
+
+    /**
+     * @runInSeparateProcess
+     */
+    public function testCleanReturnsTheInputIfPcreFails()
+    {
+        $this->setIni('pcre.jit', '0');
+        $this->setIni('pcre.backtrack_limit', '1');
+
+        // before: ""
+        $str = \str_repeat("a\xE4", 1000);
+        static::assertSame($str, UTF8::clean($str));
+        static::assertGreaterThan(\PREG_NO_ERROR, \preg_last_error());
+    }
+
+    public function testReplaceInvalidUtf8LikeTheWhatwgDecoder()
+    {
+        $tests = [
+            ''                     => '',
+            'abc'                  => 'abc',
+            "ok \xEF\xBF\xBD"      => "ok \u{FFFD}",
+            "a\xE4b"               => "a\u{FFFD}b",
+            "\xF0\x9F"             => "\u{FFFD}",
+            "\xF0\x9Fx"            => "\u{FFFD}x",
+            "\xC0\x80"             => "\u{FFFD}\u{FFFD}",
+            "\xED\xA0\x80"         => "\u{FFFD}\u{FFFD}\u{FFFD}",
+            "\xE0\x80\x80"         => "\u{FFFD}\u{FFFD}\u{FFFD}",
+            "\xF4\x90\x80\x80"     => "\u{FFFD}\u{FFFD}\u{FFFD}\u{FFFD}",
+            "\xE2\x82\xAC\x80"     => "€\u{FFFD}",
+            "&lt;\xFF<b>"          => "&lt;\u{FFFD}<b>",
+            "\xF0\x9F\x98\x83\xF0" => "😃\u{FFFD}",
+        ];
+
+        foreach ($tests as $before => $after) {
+            static::assertSame($after, UTF8::replace_invalid_utf8($before), \bin2hex($before));
+        }
+
+        // invalid UTF-8 is no PCRE failure
+        UTF8::replace_invalid_utf8("a\xE4b");
+        static::assertSame(\PREG_NO_ERROR, \preg_last_error());
+    }
+
+    /**
+     * @param string $name
+     * @param string $value
+     *
+     * @return void
+     */
+    private function setIni($name, $value)
+    {
+        if (!\array_key_exists($name, $this->oldIni)) {
+            $this->oldIni[$name] = \ini_get($name);
+        }
+        \ini_set($name, $value);
+    }
+}
