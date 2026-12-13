@@ -19,6 +19,9 @@ final class Utf8DecodeRobustnessTest extends \PHPUnit\Framework\TestCase
      */
     private $oldIni = [];
 
+    /**
+     * Restores the ini values that a test changed and resets "preg_last_error()".
+     */
     protected function tearDown(): void
     {
         foreach ($this->oldIni as $name => $value) {
@@ -32,6 +35,11 @@ final class Utf8DecodeRobustnessTest extends \PHPUnit\Framework\TestCase
         \preg_match('/^/', '');
     }
 
+    /**
+     * A run of leading BOMs is removed, also mixed ones, and a UTF-32 BOM is not split.
+     *
+     * @return void
+     */
     public function testRemoveBomRemovesARunOfBoms()
     {
         static::assertSame('a', UTF8::remove_bom("\xEF\xBB\xBF\xEF\xBB\xBF\xEF\xBB\xBFa"));
@@ -46,6 +54,11 @@ final class Utf8DecodeRobustnessTest extends \PHPUnit\Framework\TestCase
         static::assertSame('z', UTF8::remove_bom("\xEF\xBB\xBF\xFF\xFE\x00\x00\xFF\xFEz"));
     }
 
+    /**
+     * "%uXXXX" escapes are decoded (without PCRE).
+     *
+     * @return void
+     */
     public function testRawurldecodeDecodesUnicodeEscapesWithoutPcre()
     {
         static::assertSame('ä € %u12 %ug', UTF8::rawurldecode('%u00e4 %u20AC %u12 %ug'));
@@ -69,6 +82,11 @@ final class Utf8DecodeRobustnessTest extends \PHPUnit\Framework\TestCase
         static::assertGreaterThan(\PREG_NO_ERROR, \preg_last_error());
     }
 
+    /**
+     * A string without anything to decode is returned unchanged.
+     *
+     * @return void
+     */
     public function testRawurldecodeWithoutAnythingToDecodeIsUnchanged()
     {
         foreach (['', 'abc', 'a&lt;b', 'Düsseldorf', '100%', "a\xF0\x9F\x98\x83b"] as $str) {
@@ -80,6 +98,11 @@ final class Utf8DecodeRobustnessTest extends \PHPUnit\Framework\TestCase
         static::assertSame('Düsseldorf', UTF8::rawurldecode("D\xFCsseldorf"));
     }
 
+    /**
+     * Valid UTF-8 is kept, and invalid UTF-8 is no PCRE failure.
+     *
+     * @return void
+     */
     public function testToUtf8KeepsValidUtf8()
     {
         static::assertSame('Düsseldorf 😃', UTF8::to_utf8('Düsseldorf 😃'));
@@ -155,6 +178,11 @@ final class Utf8DecodeRobustnessTest extends \PHPUnit\Framework\TestCase
         static::assertGreaterThan(\PREG_NO_ERROR, \preg_last_error());
     }
 
+    /**
+     * Invalid UTF-8 is replaced like by the WHATWG decoder (one U+FFFD per maximal subpart).
+     *
+     * @return void
+     */
     public function testReplaceInvalidUtf8LikeTheWhatwgDecoder()
     {
         $tests = [

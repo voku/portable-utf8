@@ -5635,49 +5635,27 @@ final class UTF8
         // invalid UTF-8 is no PCRE failure here
         self::reset_preg_last_error();
 
-        /**
-         * @psalm-suppress ImpureStaticVariable
-         *
-         * @var string|null
-         */
-        static $ASCII_BYTES = null;
-        if ($ASCII_BYTES === null) {
-            $ASCII_BYTES = '';
-            for ($i = 0; $i < 0x80; ++$i) {
-                $ASCII_BYTES .= \chr($i);
-            }
-        }
+        [$ascii_bytes, $lead_bytes] = self::replace_invalid_utf8_tables();
 
         $length = \strlen($str);
         $result = '';
         $start = 0;
         $i = 0;
         while ($i < $length) {
-            $i += \strspn($str, $ASCII_BYTES, $i);
+            $i += \strspn($str, $ascii_bytes, $i);
             if ($i >= $length) {
                 break;
             }
 
-            $byte = \ord($str[$i]);
-            if ($byte >= 0xC2 && $byte <= 0xDF) {
-                $needed = 1;
-                $lower = 0x80;
-                $upper = 0xBF;
-            } elseif ($byte >= 0xE0 && $byte <= 0xEF) {
-                $needed = 2;
-                $lower = $byte === 0xE0 ? 0xA0 : 0x80;
-                $upper = $byte === 0xED ? 0x9F : 0xBF;
-            } elseif ($byte >= 0xF0 && $byte <= 0xF4) {
-                $needed = 3;
-                $lower = $byte === 0xF0 ? 0x90 : 0x80;
-                $upper = $byte === 0xF4 ? 0x8F : 0xBF;
-            } else {
+            if (!isset($lead_bytes[$str[$i]])) {
                 // no lead byte: one U+FFFD for this byte
                 $result .= \substr($str, $start, $i - $start) . "\u{FFFD}";
                 $start = ++$i;
 
                 continue;
             }
+
+            [$needed, $lower, $upper] = $lead_bytes[$str[$i]];
 
             $j = $i + 1;
             $k = 0;
@@ -5708,6 +5686,45 @@ final class UTF8
         }
 
         return $result . \substr($str, $start);
+    }
+
+    /**
+     * The tables of "replace_invalid_utf8()": all ASCII bytes (for "strspn()"), and for each lead byte of UTF-8 the
+     * number of continuation bytes and the range of the first one (WHATWG Encoding Standard, "UTF-8 decoder").
+     *
+     * @return array{0: string, 1: array<string, array{0: int, 1: int, 2: int}>}
+     */
+    private static function replace_invalid_utf8_tables(): array
+    {
+        /**
+         * @psalm-suppress ImpureStaticVariable
+         *
+         * @var array{0: string, 1: array<string, array{0: int, 1: int, 2: int}>}|null
+         */
+        static $TABLES = null;
+        if ($TABLES !== null) {
+            return $TABLES;
+        }
+
+        $ascii_bytes = '';
+        for ($byte = 0; $byte < 0x80; ++$byte) {
+            $ascii_bytes .= \chr($byte);
+        }
+
+        $lead_bytes = [];
+        for ($byte = 0xC2; $byte <= 0xF4; ++$byte) {
+            if ($byte <= 0xDF) {
+                $lead_bytes[\chr($byte)] = [1, 0x80, 0xBF];
+            } elseif ($byte <= 0xEF) {
+                $lead_bytes[\chr($byte)] = [2, $byte === 0xE0 ? 0xA0 : 0x80, $byte === 0xED ? 0x9F : 0xBF];
+            } else {
+                $lead_bytes[\chr($byte)] = [3, $byte === 0xF0 ? 0x90 : 0x80, $byte === 0xF4 ? 0x8F : 0xBF];
+            }
+        }
+
+        $TABLES = [$ascii_bytes, $lead_bytes];
+
+        return $TABLES;
     }
 
     /**

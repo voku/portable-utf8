@@ -28,6 +28,11 @@ final class Utf8FallbackCoverageTest extends \PHPUnit\Framework\TestCase
         static::assertSame(128512, UTF8::chr_to_decimal('😀'));
     }
 
+    /**
+     * Without mbstring, invisible characters are kept, like with mbstring.
+     *
+     * @return void
+     */
     public function testReplaceDiamondQuestionMarkFallbackKeepsInvisibleCharactersLikeMbstring()
     {
         $str = "a\fb\vc\x00d\xE4e\xEF\xBF\xBDf";
@@ -40,6 +45,11 @@ final class Utf8FallbackCoverageTest extends \PHPUnit\Framework\TestCase
         static::assertSame($expected, UTF8::replace_diamond_question_mark($str, ''));
     }
 
+    /**
+     * The whole replacement is inserted for invalid UTF-8, with and without mbstring.
+     *
+     * @return void
+     */
     public function testReplaceDiamondQuestionMarkInsertsTheWholeReplacementWithAndWithoutMbstring()
     {
         foreach (['é' => "a\xE9b\xEF\xBF\xBDc", 'XYZ' => 'aXYZbXYZc', '?' => 'a?b?c', '' => 'abc'] as $replacement => $expected) {
