@@ -28,6 +28,59 @@ final class Utf8FallbackCoverageTest extends \PHPUnit\Framework\TestCase
         static::assertSame(128512, UTF8::chr_to_decimal('😀'));
     }
 
+    /**
+     * Without mbstring, invisible characters are kept, like with mbstring.
+     *
+     * @return void
+     */
+    public function testReplaceDiamondQuestionMarkFallbackKeepsInvisibleCharactersLikeMbstring()
+    {
+        $str = "a\fb\vc\x00d\xE4e\xEF\xBF\xBDf";
+        $expected = UTF8::replace_diamond_question_mark($str, '');
+        static::assertSame("a\fb\vc\x00def", $expected);
+
+        $this->disableNativeUtf8Support();
+
+        // before: the invisible characters (also the form feed, whitespace in HTML) were removed, too
+        static::assertSame($expected, UTF8::replace_diamond_question_mark($str, ''));
+    }
+
+    /**
+     * The whole replacement is inserted for invalid UTF-8, with and without mbstring.
+     *
+     * @return void
+     */
+    public function testReplaceDiamondQuestionMarkInsertsTheWholeReplacementWithAndWithoutMbstring()
+    {
+        foreach (['é' => "a\xE9b\xEF\xBF\xBDc", 'XYZ' => 'aXYZbXYZc', '?' => 'a?b?c', '' => 'abc'] as $replacement => $expected) {
+            $replacement = (string) $replacement;
+
+            // before (with "mbstring"): the char of the code point "ord($replacement)", e.g. "Ã" for "é", or "X"
+            static::assertSame(
+                \str_replace(["\xE9", "\xEF\xBF\xBD"], $replacement, $expected),
+                UTF8::replace_diamond_question_mark("a\xFFb\xEF\xBF\xBDc", $replacement),
+                $replacement
+            );
+        }
+
+        // one replacement per maximal subpart of an invalid sequence, on every PHP version (PHP 8.1.0's "mbstring" gave
+        // one for "\xDF\xC0")
+        static::assertSame('a??b', UTF8::replace_diamond_question_mark("a\xDF\xC0b", '?'));
+        static::assertSame('a?b', UTF8::replace_diamond_question_mark("a\xE2\x82b", '?'));
+
+        // a replacement with "\u{FFFD}" is inserted once (before: "a\u{FFFD}xxb", it was replaced again)
+        static::assertSame("a\u{FFFD}xb", UTF8::replace_diamond_question_mark("a\xFFb", "\u{FFFD}x"));
+        static::assertSame("a\u{FFFD}xb", UTF8::replace_diamond_question_mark("a\u{FFFD}b", "\u{FFFD}x"));
+
+        $this->disableNativeUtf8Support();
+
+        static::assertSame('aébéc', UTF8::replace_diamond_question_mark("a\xFFb\xEF\xBF\xBDc", 'é'));
+        static::assertSame('aXYZbXYZc', UTF8::replace_diamond_question_mark("a\xFFb\xEF\xBF\xBDc", 'XYZ'));
+        static::assertSame('a??b', UTF8::replace_diamond_question_mark("a\xDF\xC0b", '?'));
+        static::assertSame('a?b', UTF8::replace_diamond_question_mark("a\xE2\x82b", '?'));
+        static::assertSame("a\u{FFFD}xb", UTF8::replace_diamond_question_mark("a\xFFb", "\u{FFFD}x"));
+    }
+
     public function testExtractTextSupportsIsoEncodingBranches()
     {
         $str = 'This is only a Fork of UTF8, take a look at the new features.';

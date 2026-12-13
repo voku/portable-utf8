@@ -1,5 +1,18 @@
 # Changelog
 
+### 7.1.0 (unreleased)
+
+Fixes found in `voku/anti-xss`, which had to work around them (voku/anti-xss#232).
+
+- new `UTF8::replace_invalid_utf8()`: replaces each invalid UTF-8 sequence with one U+FFFD, like the WHATWG decoder (browsers) and `mb_scrub()` on PHP >= 8.3, on every PHP version and without mbstring or PCRE; valid UTF-8 is returned unchanged
+- `UTF8::replace_diamond_question_mark()` gives the same result with and without mbstring and on every PHP version: each invalid UTF-8 sequence (maximal subpart) is replaced with `$replacement_char` through `UTF8::replace_invalid_utf8()` (without mbstring, the invalid bytes were removed, and also invisible characters such as a form feed, which is whitespace in HTML; PHP 8.1.0's mbstring gave one replacement for `"\xDF\xC0"`, other versions two). Valid UTF-8 is no longer copied through `mb_convert_encoding()`
+- fixed `UTF8::replace_diamond_question_mark()` with mbstring for a `$replacement_char` that is not one ASCII char: invalid UTF-8 was replaced with the char of the code point `ord($replacement_char)`, e.g. `Ã` for `é`, and only `X` for `XYZ`; now the whole `$replacement_char` is inserted, as for `U+FFFD`
+- fixed `UTF8::replace_diamond_question_mark()` for a `$replacement_char` that contains U+FFFD: it was replaced again (`"\u{FFFD}x"` gave `"\u{FFFD}xx"`)
+- with `mbstring.func_overload` (PHP < 8), `UTF8::remove_bom()`, `UTF8::replace_invalid_utf8()` and the `%uXXXX` decoding of `UTF8::rawurldecode()` work with byte offsets (`UTF8::strlen_in_byte()`, `UTF8::substr_in_byte()`, `UTF8::strpos_in_byte()`)
+- fixed `UTF8::remove_bom()` for a run of BOMs (`"\xEF\xBB\xBF\xEF\xBB\xBFa"`): only the first was removed, now all leading BOMs are removed (one `substr()` instead of one per BOM)
+- a PCRE failure (e.g. `pcre.backtrack_limit`) no longer turns a string into `""` or a partly decoded string: `UTF8::clean()`, `UTF8::to_utf8()` (also with `$decode_html_entity_to_utf8`), `UTF8::html_entity_decode()` and `UTF8::rawurldecode()` return their input unchanged then, and `preg_last_error()` still reports the error (before, a later PCRE call could reset it); `UTF8::to_utf8()` with an array returns the whole array unchanged if one element fails (before: the elements before it converted, and a later element reset the error)
+- perf: `UTF8::rawurldecode()` decodes `%uXXXX` without PCRE (before, the escapes were only decoded if a `preg_match()` succeeded), calls `rawurldecode()` only for input with a `%`, and `UTF8::to_utf8()` no longer copies valid UTF-8 byte by byte and runs its escape regex only for input with `\u` (64 KiB of plain text: about 81 ms -> 2 ms, 2.3 -> 1.2 bytes of memory per input byte)
+
 ### 7.0.0 (2026-12-11)
 
 A major release because a file was removed from `src/` (see the upgrade note); no public method signatures change. Upgrade note: `src/voku/helper/data/emoji.php` is no longer part of this package (internal data, never public API); code that included it directly can use `\Voku\PortableUtf8EmojiData\EmojiMap::load()` from the new required package `voku/portable-utf8-emoji-data` instead.

@@ -298,151 +298,152 @@ The API from the "UTF8"-Class is written as small static methods that will match
 </td></tr><tr><td><a href="#static-replacestring-str-string-search-string-replacement-bool-case_sensitive-string">replace</a>
 </td><td><a href="#static-replace_allstring-str-string-search-stringstring-replacement-bool-case_sensitive-string">replace_all</a>
 </td><td><a href="#static-replace_diamond_question_markstring-str-string-replacement_char-bool-process_invalid_utf8_chars-string">replace_diamond_question_mark</a>
-</td><td><a href="#static-rtrimstring-str-stringnull-chars-string">rtrim</a>
-</td></tr><tr><td><a href="#static-showsupportbool-useecho-string">showSupport</a>
+</td><td><a href="#static-replace_invalid_utf8string-str-string">replace_invalid_utf8</a>
+</td></tr><tr><td><a href="#static-rtrimstring-str-stringnull-chars-string">rtrim</a>
+</td><td><a href="#static-showsupportbool-useecho-string">showSupport</a>
 </td><td><a href="#static-single_chr_html_encodestring-char-bool-keep_ascii_chars-string-encoding-string">single_chr_html_encode</a>
 </td><td><a href="#static-spaces_to_tabsstring-str-int1-max-tab_length-string">spaces_to_tabs</a>
-</td><td><a href="#static-str_camelizestring-str-string-encoding-bool-clean_utf8-stringnull-lang-bool-try_to_keep_the_string_length-string">str_camelize</a>
-</td></tr><tr><td><a href="#static-str_capitalize_namestring-str-string">str_capitalize_name</a>
+</td></tr><tr><td><a href="#static-str_camelizestring-str-string-encoding-bool-clean_utf8-stringnull-lang-bool-try_to_keep_the_string_length-string">str_camelize</a>
+</td><td><a href="#static-str_capitalize_namestring-str-string">str_capitalize_name</a>
 </td><td><a href="#static-str_containsstring-haystack-string-needle-bool-case_sensitive-bool">str_contains</a>
 </td><td><a href="#static-str_contains_allstring-haystack-scalar-needles-bool-case_sensitive-bool">str_contains_all</a>
-</td><td><a href="#static-str_contains_anystring-haystack-scalar-needles-bool-case_sensitive-bool">str_contains_any</a>
-</td></tr><tr><td><a href="#static-str_dasherizestring-str-string-encoding-string">str_dasherize</a>
+</td></tr><tr><td><a href="#static-str_contains_anystring-haystack-scalar-needles-bool-case_sensitive-bool">str_contains_any</a>
+</td><td><a href="#static-str_dasherizestring-str-string-encoding-string">str_dasherize</a>
 </td><td><a href="#static-str_delimitstring-str-string-delimiter-string-encoding-bool-clean_utf8-stringnull-lang-bool-try_to_keep_the_string_length-string">str_delimit</a>
 </td><td><a href="#static-str_detect_encodingstring-str-falsestring">str_detect_encoding</a>
-</td><td><a href="#static-str_ends_withstring-haystack-string-needle-bool">str_ends_with</a>
-</td></tr><tr><td><a href="#static-str_ends_with_anystring-str-string-substrings-bool">str_ends_with_any</a>
+</td></tr><tr><td><a href="#static-str_ends_withstring-haystack-string-needle-bool">str_ends_with</a>
+</td><td><a href="#static-str_ends_with_anystring-str-string-substrings-bool">str_ends_with_any</a>
 </td><td><a href="#static-str_ensure_leftstring-str-string-substring-string">str_ensure_left</a>
 </td><td><a href="#static-str_ensure_rightstring-str-string-substring-string">str_ensure_right</a>
-</td><td><a href="#static-str_humanizestring-str-string">str_humanize</a>
-</td></tr><tr><td><a href="#static-str_iends_withstring-haystack-string-needle-bool">str_iends_with</a>
+</td></tr><tr><td><a href="#static-str_humanizestring-str-string">str_humanize</a>
+</td><td><a href="#static-str_iends_withstring-haystack-string-needle-bool">str_iends_with</a>
 </td><td><a href="#static-str_iends_with_anystring-str-string-substrings-bool">str_iends_with_any</a>
 </td><td><a href="#static-str_insertstring-str-string-substring-int-index-string-encoding-string">str_insert</a>
-</td><td><a href="#static-str_ireplacestringstring-search-stringstring-replacement-stringstring-subject-int-count-stringstring">str_ireplace</a>
-</td></tr><tr><td><a href="#static-str_ireplace_beginningstring-str-string-search-string-replacement-string">str_ireplace_beginning</a>
+</td></tr><tr><td><a href="#static-str_ireplacestringstring-search-stringstring-replacement-stringstring-subject-int-count-stringstring">str_ireplace</a>
+</td><td><a href="#static-str_ireplace_beginningstring-str-string-search-string-replacement-string">str_ireplace_beginning</a>
 </td><td><a href="#static-str_ireplace_endingstring-str-string-search-string-replacement-string">str_ireplace_ending</a>
 </td><td><a href="#static-str_istarts_withstring-haystack-string-needle-bool">str_istarts_with</a>
-</td><td><a href="#static-str_istarts_with_anystring-str-scalar-substrings-bool">str_istarts_with_any</a>
-</td></tr><tr><td><a href="#static-str_isubstr_after_first_separatorstring-str-string-separator-string-encoding-string">str_isubstr_after_first_separator</a>
+</td></tr><tr><td><a href="#static-str_istarts_with_anystring-str-scalar-substrings-bool">str_istarts_with_any</a>
+</td><td><a href="#static-str_isubstr_after_first_separatorstring-str-string-separator-string-encoding-string">str_isubstr_after_first_separator</a>
 </td><td><a href="#static-str_isubstr_after_last_separatorstring-str-string-separator-string-encoding-string">str_isubstr_after_last_separator</a>
 </td><td><a href="#static-str_isubstr_before_first_separatorstring-str-string-separator-string-encoding-string">str_isubstr_before_first_separator</a>
-</td><td><a href="#static-str_isubstr_before_last_separatorstring-str-string-separator-string-encoding-string">str_isubstr_before_last_separator</a>
-</td></tr><tr><td><a href="#static-str_isubstr_firststring-str-string-needle-bool-before_needle-string-encoding-string">str_isubstr_first</a>
+</td></tr><tr><td><a href="#static-str_isubstr_before_last_separatorstring-str-string-separator-string-encoding-string">str_isubstr_before_last_separator</a>
+</td><td><a href="#static-str_isubstr_firststring-str-string-needle-bool-before_needle-string-encoding-string">str_isubstr_first</a>
 </td><td><a href="#static-str_isubstr_laststring-str-string-needle-bool-before_needle-string-encoding-string">str_isubstr_last</a>
 </td><td><a href="#static-str_last_charstring-str-int-n-string-encoding-string">str_last_char</a>
-</td><td><a href="#static-str_limitstring-str-int1-max-length-string-str_add_on-string-encoding-string">str_limit</a>
-</td></tr><tr><td><a href="#static-str_limit_after_wordstring-str-int1-max-length-string-str_add_on-string-encoding-string">str_limit_after_word</a>
+</td></tr><tr><td><a href="#static-str_limitstring-str-int1-max-length-string-str_add_on-string-encoding-string">str_limit</a>
+</td><td><a href="#static-str_limit_after_wordstring-str-int1-max-length-string-str_add_on-string-encoding-string">str_limit_after_word</a>
 </td><td><a href="#static-str_limit_in_bytestring-str-int1-max-length-string-str_add_on-string-encoding-string">str_limit_in_byte</a>
 </td><td><a href="#static-str_longest_common_prefixstring-str1-string-str2-string-encoding-string">str_longest_common_prefix</a>
-</td><td><a href="#static-str_longest_common_substringstring-str1-string-str2-string-encoding-string">str_longest_common_substring</a>
-</td></tr><tr><td><a href="#static-str_longest_common_suffixstring-str1-string-str2-string-encoding-string">str_longest_common_suffix</a>
+</td></tr><tr><td><a href="#static-str_longest_common_substringstring-str1-string-str2-string-encoding-string">str_longest_common_substring</a>
+</td><td><a href="#static-str_longest_common_suffixstring-str1-string-str2-string-encoding-string">str_longest_common_suffix</a>
 </td><td><a href="#static-str_matches_patternstring-str-string-pattern-bool">str_matches_pattern</a>
 </td><td><a href="#static-str_obfuscatestring-str-float-percent-string-obfuscatechar-string-keepchars-string">str_obfuscate</a>
-</td><td><a href="#static-str_offset_existsstring-str-int-offset-string-encoding-bool">str_offset_exists</a>
-</td></tr><tr><td><a href="#static-str_offset_getstring-str-int1-max-index-string-encoding-string">str_offset_get</a>
+</td></tr><tr><td><a href="#static-str_offset_existsstring-str-int-offset-string-encoding-bool">str_offset_exists</a>
+</td><td><a href="#static-str_offset_getstring-str-int1-max-index-string-encoding-string">str_offset_get</a>
 </td><td><a href="#static-str_padstring-str-int-pad_length-string-pad_string-intstring-pad_type-string-encoding-string">str_pad</a>
 </td><td><a href="#static-str_pad_bothstring-str-int-length-string-pad_str-string-encoding-string">str_pad_both</a>
-</td><td><a href="#static-str_pad_leftstring-str-int-length-string-pad_str-string-encoding-string">str_pad_left</a>
-</td></tr><tr><td><a href="#static-str_pad_rightstring-str-int-length-string-pad_str-string-encoding-string">str_pad_right</a>
+</td></tr><tr><td><a href="#static-str_pad_leftstring-str-int-length-string-pad_str-string-encoding-string">str_pad_left</a>
+</td><td><a href="#static-str_pad_rightstring-str-int-length-string-pad_str-string-encoding-string">str_pad_right</a>
 </td><td><a href="#static-str_repeatstring-str-int1-max-multiplier-string">str_repeat</a>
 </td><td><a href="#static-str_replace_beginningstring-str-string-search-string-replacement-string">str_replace_beginning</a>
-</td><td><a href="#static-str_replace_endingstring-str-string-search-string-replacement-string">str_replace_ending</a>
-</td></tr><tr><td><a href="#static-str_replace_firststring-search-string-replace-string-subject-string">str_replace_first</a>
+</td></tr><tr><td><a href="#static-str_replace_endingstring-str-string-search-string-replacement-string">str_replace_ending</a>
+</td><td><a href="#static-str_replace_firststring-search-string-replace-string-subject-string">str_replace_first</a>
 </td><td><a href="#static-str_replace_laststring-search-string-replace-string-subject-string">str_replace_last</a>
 </td><td><a href="#static-str_shufflestring-str-string-encoding-string">str_shuffle</a>
-</td><td><a href="#static-str_slicestring-str-int-start-intnull-end-string-encoding-falsestring">str_slice</a>
-</td></tr><tr><td><a href="#static-str_snakeizestring-str-string-encoding-string">str_snakeize</a>
+</td></tr><tr><td><a href="#static-str_slicestring-str-int-start-intnull-end-string-encoding-falsestring">str_slice</a>
+</td><td><a href="#static-str_snakeizestring-str-string-encoding-string">str_snakeize</a>
 </td><td><a href="#static-str_sortstring-str-bool-unique-bool-desc-string">str_sort</a>
 </td><td><a href="#static-str_splitintstring-str-int1-max-length-bool-clean_utf8-bool-try_to_use_mb_functions-liststring">str_split</a>
-</td><td><a href="#static-str_split_arrayintstring-input-int1-max-length-bool-clean_utf8-bool-try_to_use_mb_functions-listliststring">str_split_array</a>
-</td></tr><tr><td><a href="#static-str_split_patternstring-str-string-pattern-int-limit-string">str_split_pattern</a>
+</td></tr><tr><td><a href="#static-str_split_arrayintstring-input-int1-max-length-bool-clean_utf8-bool-try_to_use_mb_functions-listliststring">str_split_array</a>
+</td><td><a href="#static-str_split_patternstring-str-string-pattern-int-limit-string">str_split_pattern</a>
 </td><td><a href="#static-str_starts_withstring-haystack-string-needle-bool">str_starts_with</a>
 </td><td><a href="#static-str_starts_with_anystring-str-scalar-substrings-bool">str_starts_with_any</a>
-</td><td><a href="#static-str_substr_after_first_separatorstring-str-string-separator-string-encoding-string">str_substr_after_first_separator</a>
-</td></tr><tr><td><a href="#static-str_substr_after_last_separatorstring-str-string-separator-string-encoding-string">str_substr_after_last_separator</a>
+</td></tr><tr><td><a href="#static-str_substr_after_first_separatorstring-str-string-separator-string-encoding-string">str_substr_after_first_separator</a>
+</td><td><a href="#static-str_substr_after_last_separatorstring-str-string-separator-string-encoding-string">str_substr_after_last_separator</a>
 </td><td><a href="#static-str_substr_before_first_separatorstring-str-string-separator-string-encoding-string">str_substr_before_first_separator</a>
 </td><td><a href="#static-str_substr_before_last_separatorstring-str-string-separator-string-encoding-string">str_substr_before_last_separator</a>
-</td><td><a href="#static-str_substr_firststring-str-string-needle-bool-before_needle-string-encoding-string">str_substr_first</a>
-</td></tr><tr><td><a href="#static-str_substr_laststring-str-string-needle-bool-before_needle-string-encoding-string">str_substr_last</a>
+</td></tr><tr><td><a href="#static-str_substr_firststring-str-string-needle-bool-before_needle-string-encoding-string">str_substr_first</a>
+</td><td><a href="#static-str_substr_laststring-str-string-needle-bool-before_needle-string-encoding-string">str_substr_last</a>
 </td><td><a href="#static-str_surroundstring-str-string-substring-string">str_surround</a>
 </td><td><a href="#static-str_titleizestring-str-stringnull-ignore-string-encoding-bool-clean_utf8-stringnull-lang-bool-try_to_keep_the_string_length-bool-use_trim_first-stringnull-word_define_chars-string">str_titleize</a>
-</td><td><a href="#static-str_titleize_for_humansstring-str-string-ignore-string-encoding-string">str_titleize_for_humans</a>
-</td></tr><tr><td><a href="#static-str_to_binarystring-str-falsestring">str_to_binary</a>
+</td></tr><tr><td><a href="#static-str_titleize_for_humansstring-str-string-ignore-string-encoding-string">str_titleize_for_humans</a>
+</td><td><a href="#static-str_to_binarystring-str-falsestring">str_to_binary</a>
 </td><td><a href="#static-str_to_linesstring-str-bool-remove_empty_values-intnull-remove_short_values-string">str_to_lines</a>
 </td><td><a href="#static-str_to_wordsstring-str-string-char_list-bool-remove_empty_values-intnull-remove_short_values-liststring">str_to_words</a>
-</td><td><a href="#static-str_truncatestring-str-int-length-string-substring-string-encoding-string">str_truncate</a>
-</td></tr><tr><td><a href="#static-str_truncate_safestring-str-int-length-string-substring-string-encoding-bool-ignore_do_not_split_words_for_one_word-string">str_truncate_safe</a>
+</td></tr><tr><td><a href="#static-str_truncatestring-str-int-length-string-substring-string-encoding-string">str_truncate</a>
+</td><td><a href="#static-str_truncate_safestring-str-int-length-string-substring-string-encoding-bool-ignore_do_not_split_words_for_one_word-string">str_truncate_safe</a>
 </td><td><a href="#static-str_underscoredstring-str-string">str_underscored</a>
 </td><td><a href="#static-str_upper_camelizestring-str-string-encoding-bool-clean_utf8-stringnull-lang-bool-try_to_keep_the_string_length-string">str_upper_camelize</a>
-</td><td><a href="#static-str_word_countstring-str-int-format-string-char_list-intstring">str_word_count</a>
-</td></tr><tr><td><a href="#static-strcasecmpstring-str1-string-str2-string-encoding-int">strcasecmp</a>
+</td></tr><tr><td><a href="#static-str_word_countstring-str-int-format-string-char_list-intstring">str_word_count</a>
+</td><td><a href="#static-strcasecmpstring-str1-string-str2-string-encoding-int">strcasecmp</a>
 </td><td><a href="#static-strcmpstring-str1-string-str2-int">strcmp</a>
 </td><td><a href="#static-strcspnstring-str-string-char_list-int-offset-intnull-length-string-encoding-int">strcspn</a>
-</td><td><a href="#static-stringintintstringstring-intorhex-string">string</a>
-</td></tr><tr><td><a href="#static-string_has_bomstring-str-bool">string_has_bom</a>
+</td></tr><tr><td><a href="#static-stringintintstringstring-intorhex-string">string</a>
+</td><td><a href="#static-string_has_bomstring-str-bool">string_has_bom</a>
 </td><td><a href="#static-strip_tagsstring-str-stringnull-allowable_tags-bool-clean_utf8-string">strip_tags</a>
 </td><td><a href="#static-strip_whitespacestring-str-string">strip_whitespace</a>
-</td><td><a href="#static-striposstring-haystack-string-needle-int-offset-string-encoding-bool-clean_utf8-falseint">stripos</a>
-</td></tr><tr><td><a href="#static-stripos_in_bytestring-haystack-string-needle-int-offset-falseint">stripos_in_byte</a>
+</td></tr><tr><td><a href="#static-striposstring-haystack-string-needle-int-offset-string-encoding-bool-clean_utf8-falseint">stripos</a>
+</td><td><a href="#static-stripos_in_bytestring-haystack-string-needle-int-offset-falseint">stripos_in_byte</a>
 </td><td><a href="#static-stristrstring-haystack-string-needle-bool-before_needle-string-encoding-bool-clean_utf8-falsestring">stristr</a>
 </td><td><a href="#static-strlenstring-str-string-encoding-bool-clean_utf8-falseint">strlen</a>
-</td><td><a href="#static-strlen_in_bytestring-str-int">strlen_in_byte</a>
-</td></tr><tr><td><a href="#static-strnatcasecmpstring-str1-string-str2-string-encoding-int">strnatcasecmp</a>
+</td></tr><tr><td><a href="#static-strlen_in_bytestring-str-int">strlen_in_byte</a>
+</td><td><a href="#static-strnatcasecmpstring-str1-string-str2-string-encoding-int">strnatcasecmp</a>
 </td><td><a href="#static-strnatcmpstring-str1-string-str2-int">strnatcmp</a>
 </td><td><a href="#static-strncasecmpstring-str1-string-str2-int-len-string-encoding-int">strncasecmp</a>
-</td><td><a href="#static-strncmpstring-str1-string-str2-int-len-string-encoding-int">strncmp</a>
-</td></tr><tr><td><a href="#static-strpbrkstring-haystack-string-char_list-falsestring">strpbrk</a>
+</td></tr><tr><td><a href="#static-strncmpstring-str1-string-str2-int-len-string-encoding-int">strncmp</a>
+</td><td><a href="#static-strpbrkstring-haystack-string-char_list-falsestring">strpbrk</a>
 </td><td><a href="#static-strposstring-haystack-intstring-needle-int-offset-string-encoding-bool-clean_utf8-falseint">strpos</a>
 </td><td><a href="#static-strpos_in_bytestring-haystack-string-needle-int-offset-falseint">strpos_in_byte</a>
-</td><td><a href="#static-strrchrstring-haystack-string-needle-bool-before_needle-string-encoding-bool-clean_utf8-falsestring">strrchr</a>
-</td></tr><tr><td><a href="#static-strrevstring-str-string-encoding-string">strrev</a>
+</td></tr><tr><td><a href="#static-strrchrstring-haystack-string-needle-bool-before_needle-string-encoding-bool-clean_utf8-falsestring">strrchr</a>
+</td><td><a href="#static-strrevstring-str-string-encoding-string">strrev</a>
 </td><td><a href="#static-strrichrstring-haystack-string-needle-bool-before_needle-string-encoding-bool-clean_utf8-falsestring">strrichr</a>
 </td><td><a href="#static-strriposstring-haystack-intstring-needle-int-offset-string-encoding-bool-clean_utf8-falseint">strripos</a>
-</td><td><a href="#static-strripos_in_bytestring-haystack-string-needle-int-offset-falseint">strripos_in_byte</a>
-</td></tr><tr><td><a href="#static-strrposstring-haystack-intstring-needle-int-offset-string-encoding-bool-clean_utf8-falseint">strrpos</a>
+</td></tr><tr><td><a href="#static-strripos_in_bytestring-haystack-string-needle-int-offset-falseint">strripos_in_byte</a>
+</td><td><a href="#static-strrposstring-haystack-intstring-needle-int-offset-string-encoding-bool-clean_utf8-falseint">strrpos</a>
 </td><td><a href="#static-strrpos_in_bytestring-haystack-string-needle-int-offset-falseint">strrpos_in_byte</a>
 </td><td><a href="#static-strspnstring-str-string-mask-int-offset-intnull-length-string-encoding-int">strspn</a>
-</td><td><a href="#static-strstrstring-haystack-string-needle-bool-before_needle-string-encoding-bool-clean_utf8-falsestring">strstr</a>
-</td></tr><tr><td><a href="#static-strstr_in_bytestring-haystack-string-needle-bool-before_needle-falsestring">strstr_in_byte</a>
+</td></tr><tr><td><a href="#static-strstrstring-haystack-string-needle-bool-before_needle-string-encoding-bool-clean_utf8-falsestring">strstr</a>
+</td><td><a href="#static-strstr_in_bytestring-haystack-string-needle-bool-before_needle-falsestring">strstr_in_byte</a>
 </td><td><a href="#static-strtocasefoldstring-str-bool-full-bool-clean_utf8-string-encoding-stringnull-lang-bool-lower-string">strtocasefold</a>
 </td><td><a href="#static-strtolowerstring-str-string-encoding-bool-clean_utf8-stringnull-lang-bool-try_to_keep_the_string_length-string">strtolower</a>
-</td><td><a href="#static-strtoupperstring-str-string-encoding-bool-clean_utf8-stringnull-lang-bool-try_to_keep_the_string_length-string">strtoupper</a>
-</td></tr><tr><td><a href="#static-strtrstring-str-stringstring-from-stringstring-to-string">strtr</a>
+</td></tr><tr><td><a href="#static-strtoupperstring-str-string-encoding-bool-clean_utf8-stringnull-lang-bool-try_to_keep_the_string_length-string">strtoupper</a>
+</td><td><a href="#static-strtrstring-str-stringstring-from-stringstring-to-string">strtr</a>
 </td><td><a href="#static-strwidthstring-str-string-encoding-bool-clean_utf8-int">strwidth</a>
 </td><td><a href="#static-substrstring-str-int-offset-intnull-length-string-encoding-bool-clean_utf8-falsestring">substr</a>
-</td><td><a href="#static-substr_comparestring-str1-string-str2-int-offset-intnull-length-bool-case_insensitivity-string-encoding-int">substr_compare</a>
-</td></tr><tr><td><a href="#static-substr_countstring-haystack-string-needle-int-offset-intnull-length-string-encoding-bool-clean_utf8-falseint">substr_count</a>
+</td></tr><tr><td><a href="#static-substr_comparestring-str1-string-str2-int-offset-intnull-length-bool-case_insensitivity-string-encoding-int">substr_compare</a>
+</td><td><a href="#static-substr_countstring-haystack-string-needle-int-offset-intnull-length-string-encoding-bool-clean_utf8-falseint">substr_count</a>
 </td><td><a href="#static-substr_count_in_bytestring-haystack-string-needle-int-offset-intnull-length-falseint">substr_count_in_byte</a>
 </td><td><a href="#static-substr_count_simplestring-str-string-substring-bool-case_sensitive-string-encoding-int">substr_count_simple</a>
-</td><td><a href="#static-substr_ileftstring-haystack-string-needle-string">substr_ileft</a>
-</td></tr><tr><td><a href="#static-substr_in_bytestring-str-int-offset-intnull-length-string">substr_in_byte</a>
+</td></tr><tr><td><a href="#static-substr_ileftstring-haystack-string-needle-string">substr_ileft</a>
+</td><td><a href="#static-substr_in_bytestring-str-int-offset-intnull-length-string">substr_in_byte</a>
 </td><td><a href="#static-substr_irightstring-haystack-string-needle-string">substr_iright</a>
 </td><td><a href="#static-substr_leftstring-haystack-string-needle-string">substr_left</a>
-</td><td><a href="#static-substr_replacestringstring-str-stringstring-replacement-intint-offset-intintnull-length-string-encoding-stringstring">substr_replace</a>
-</td></tr><tr><td><a href="#static-substr_rightstring-haystack-string-needle-string-encoding-string">substr_right</a>
+</td></tr><tr><td><a href="#static-substr_replacestringstring-str-stringstring-replacement-intint-offset-intintnull-length-string-encoding-stringstring">substr_replace</a>
+</td><td><a href="#static-substr_rightstring-haystack-string-needle-string-encoding-string">substr_right</a>
 </td><td><a href="#static-swapcasestring-str-string-encoding-bool-clean_utf8-string">swapCase</a>
 </td><td><a href="#static-symfony_polyfill_used-bool">symfony_polyfill_used</a>
-</td><td><a href="#static-tabs_to_spacesstring-str-int-tab_length-string">tabs_to_spaces</a>
-</td></tr><tr><td><a href="#static-titlecasestring-str-string-encoding-bool-clean_utf8-stringnull-lang-bool-try_to_keep_the_string_length-string">titlecase</a>
+</td></tr><tr><td><a href="#static-tabs_to_spacesstring-str-int-tab_length-string">tabs_to_spaces</a>
+</td><td><a href="#static-titlecasestring-str-string-encoding-bool-clean_utf8-stringnull-lang-bool-try_to_keep_the_string_length-string">titlecase</a>
 </td><td><a href="#static-to_asciistring-str-string-unknown-bool-strict-string">to_ascii</a>
 </td><td><a href="#static-to_booleanboolfloatintstring-str-bool">to_boolean</a>
-</td><td><a href="#static-to_filenamestring-str-bool-use_transliterate-string-fallback_char-string">to_filename</a>
-</td></tr><tr><td><a href="#static-to_intstring-str-intnull">to_int</a>
+</td></tr><tr><td><a href="#static-to_filenamestring-str-bool-use_transliterate-string-fallback_char-string">to_filename</a>
+</td><td><a href="#static-to_intstring-str-intnull">to_int</a>
 </td><td><a href="#static-to_iso8859stringstring-str-stringstring">to_iso8859</a>
 </td><td><a href="#static-to_stringfloatintobjectstringnull-input-stringnull">to_string</a>
-</td><td><a href="#static-to_utf8stringstring-str-bool-decode_html_entity_to_utf8-stringstring">to_utf8</a>
-</td></tr><tr><td><a href="#static-to_utf8_stringstring-str-bool-decode_html_entity_to_utf8-string">to_utf8_string</a>
+</td></tr><tr><td><a href="#static-to_utf8stringstring-str-bool-decode_html_entity_to_utf8-stringstring">to_utf8</a>
+</td><td><a href="#static-to_utf8_stringstring-str-bool-decode_html_entity_to_utf8-string">to_utf8_string</a>
 </td><td><a href="#static-trimstring-str-stringnull-chars-string">trim</a>
 </td><td><a href="#static-ucfirststring-str-string-encoding-bool-clean_utf8-stringnull-lang-bool-try_to_keep_the_string_length-string">ucfirst</a>
-</td><td><a href="#static-ucwordsstring-str-string-exceptions-string-char_list-string-encoding-bool-clean_utf8-string">ucwords</a>
-</td></tr><tr><td><a href="#static-urldecodestring-str-bool-multi_decode-string">urldecode</a>
+</td></tr><tr><td><a href="#static-ucwordsstring-str-string-exceptions-string-char_list-string-encoding-bool-clean_utf8-string">ucwords</a>
+</td><td><a href="#static-urldecodestring-str-bool-multi_decode-string">urldecode</a>
 </td><td><a href="#static-utf8_decodestring-str-bool-keep_utf8_chars-string">utf8_decode</a>
 </td><td><a href="#static-utf8_encodestring-str-string">utf8_encode</a>
-</td><td><a href="#static-whitespace_table-string">whitespace_table</a>
-</td></tr><tr><td><a href="#static-words_limitstring-str-int1-max-limit-string-str_add_on-string">words_limit</a>
+</td></tr><tr><td><a href="#static-whitespace_table-string">whitespace_table</a>
+</td><td><a href="#static-words_limitstring-str-int1-max-limit-string-str_add_on-string">words_limit</a>
 </td><td><a href="#static-wordwrapstring-str-int1-max-width-string-break-bool-cut-string">wordwrap</a>
 </td><td><a href="#static-wordwrap_per_linestring-str-int1-max-width-string-break-bool-cut-bool-add_final_break-non-empty-stringnull-delimiter-string">wordwrap_per_line</a>
-</td><td><a href="#static-ws-string">ws</a>
+</td></tr><tr><td><a href="#static-ws-string">ws</a>
 </td></tr></table>
 
 ## `static access(string $str, int $pos, string $encoding): string`
@@ -2079,6 +2080,9 @@ Replaces all occurrences of $pattern in $str by $replacement.
 <a href="#voku-php-readme-class-methods">↑</a>
 Remove the BOM from UTF-8 / UTF-16 / UTF-32 strings.
 
+All BOMs at the start of the string are removed, also a run of them (e.g. "\xEF\xBB\xBF\xEF\xBB\xBF"), in
+linear time.
+
 EXAMPLE: <code>UTF8::remove_bom("\xEF\xBB\xBFΜπορώ να"); // 'Μπορώ να'</code>
 
 **Parameters:**
@@ -2250,6 +2254,25 @@ EXAMPLE: <code>UTF8::replace_diamond_question_mark('中文空白�', ''); // '�
 
 **Return:**
 - `string <p>A string without diamond question marks (�).</p>`
+
+--------
+
+## `static replace_invalid_utf8(string $str): string`
+<a href="#voku-php-readme-class-methods">↑</a>
+Replace every invalid UTF-8 byte sequence with U+FFFD (�), like a browser does it.
+
+The invalid sequences are replaced like by the UTF-8 decoder of the WHATWG Encoding Standard (one U+FFFD per
+"maximal subpart", e.g. "\xF0\x9F" => one U+FFFD, "\xED\xA0\x80" (a surrogate) => three), so no byte is
+removed without a replacement, and the result does not depend on "mbstring". Valid UTF-8 (also U+FFFD itself)
+is returned as it is.
+
+EXAMPLE: <code>UTF8::replace_invalid_utf8("a\xE4b"); // 'a�b'</code>
+
+**Parameters:**
+- `string $str <p>The input string.</p>`
+
+**Return:**
+- `string <p>A valid UTF-8 string.</p>`
 
 --------
 
