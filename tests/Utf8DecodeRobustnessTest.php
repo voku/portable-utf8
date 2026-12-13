@@ -169,6 +169,37 @@ final class Utf8DecodeRobustnessTest extends \PHPUnit\Framework\TestCase
     /**
      * @runInSeparateProcess
      */
+    public function testToUtf8WithAnArrayReturnsTheInputIfPcreFails()
+    {
+        $this->setIni('pcre.jit', '0');
+        $this->setIni('pcre.backtrack_limit', '2');
+
+        // INFO: at this limit, only the numeric entity fails (PCRE 8.38 and PCRE2 10.42); before: ['&', '&#x41', 'OK']
+        //       and no error, because the last element reset it
+        $array = ['a' => '&amp;', 'b' => '&#x41', 'c' => 'OK'];
+        static::assertSame($array, UTF8::to_utf8($array, true));
+        static::assertGreaterThan(\PREG_NO_ERROR, \preg_last_error());
+    }
+
+    /**
+     * @return void
+     */
+    public function testToUtf8WithAnArrayConvertsEveryElement()
+    {
+        static::assertSame(
+            ['a' => '&', 'b' => 'A', 'c' => 'OK', 'd' => 'Düsseldorf'],
+            UTF8::to_utf8(['a' => '&amp;', 'b' => '&#x41', 'c' => 'OK', 'd' => "D\xFCsseldorf"], true)
+        );
+
+        // "" needs no PCRE call: an older error is no failure of this call
+        \preg_match('//u', "\xFF");
+        static::assertSame(['', 'Düsseldorf'], UTF8::to_utf8(['', "D\xFCsseldorf"]));
+        static::assertSame(\PREG_NO_ERROR, \preg_last_error());
+    }
+
+    /**
+     * @runInSeparateProcess
+     */
     public function testCleanReturnsTheInputIfPcreFails()
     {
         $this->setIni('pcre.jit', '0');

@@ -12794,11 +12794,19 @@ final class UTF8
     public static function to_utf8($str, bool $decode_html_entity_to_utf8 = false)
     {
         if (\is_array($str)) {
-            foreach ($str as &$v) {
-                $v = self::to_utf8_string($v, $decode_html_entity_to_utf8);
+            $result = [];
+            foreach ($str as $k => $v) {
+                $result[$k] = self::to_utf8_string($v, $decode_html_entity_to_utf8);
+
+                // INFO: PCRE failed (e.g. "pcre.backtrack_limit"): the input array is returned unchanged (and not
+                //       partly converted), "preg_last_error()" tells the caller about it (a later element would reset
+                //       it); "" needs no PCRE call, so an older error is no failure here
+                if ($v !== '' && \preg_last_error() !== \PREG_NO_ERROR) {
+                    return $str;
+                }
             }
 
-            return $str;
+            return $result;
         }
 
         /* @phpstan-ignore-next-line | narrows generic template at runtime */
