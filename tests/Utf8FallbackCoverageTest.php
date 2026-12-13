@@ -40,6 +40,25 @@ final class Utf8FallbackCoverageTest extends \PHPUnit\Framework\TestCase
         static::assertSame($expected, UTF8::replace_diamond_question_mark($str, ''));
     }
 
+    public function testReplaceDiamondQuestionMarkInsertsTheWholeReplacementWithAndWithoutMbstring()
+    {
+        foreach (['é' => "a\xE9b\xEF\xBF\xBDc", 'XYZ' => "aXYZbXYZc", '?' => 'a?b?c', '' => 'abc'] as $replacement => $expected) {
+            $replacement = (string) $replacement;
+
+            // before (with "mbstring"): the char of the code point "ord($replacement)", e.g. "Ã" for "é", or "X"
+            static::assertSame(
+                \str_replace(["\xE9", "\xEF\xBF\xBD"], $replacement, $expected),
+                UTF8::replace_diamond_question_mark("a\xFFb\xEF\xBF\xBDc", $replacement),
+                $replacement
+            );
+        }
+
+        $this->disableNativeUtf8Support();
+
+        static::assertSame('aébéc', UTF8::replace_diamond_question_mark("a\xFFb\xEF\xBF\xBDc", 'é'));
+        static::assertSame('aXYZbXYZc', UTF8::replace_diamond_question_mark("a\xFFb\xEF\xBF\xBDc", 'XYZ'));
+    }
+
     public function testExtractTextSupportsIsoEncodingBranches()
     {
         $str = 'This is only a Fork of UTF8, take a look at the new features.';

@@ -5284,6 +5284,10 @@ final class UTF8
                     \substr_compare($str, (string) $bom_string, $offset, $bom_byte_length) === 0
                 ) {
                     $offset += $bom_byte_length;
+
+                    // start again with the first BOM of the list (the UTF-32 BOMs come before the UTF-16 BOMs), so
+                    // that e.g. the UTF-16 (LE) BOM does not take the start of an UTF-32 (LE) BOM
+                    break;
                 }
             }
         } while ($offset !== $offset_before);
@@ -5729,17 +5733,11 @@ final class UTF8
         }
 
         if ($process_invalid_utf8_chars) {
-            if ($replacement_char === '') {
-                $replacement_char_helper = 'none';
-            } else {
-                $replacement_char_helper = \ord($replacement_char);
-            }
-
             if (self::$SUPPORT['mbstring'] === false) {
-                // INFO: without "mbstring", each invalid UTF-8 sequence is replaced by "\u{FFFD}" (like the
-                //       "mbstring" path does it with the replacement char; before, the invalid bytes were removed,
-                //       and also the invisible characters, e.g. a form feed, which is whitespace in HTML) and
-                //       the "str_replace()" below replaces it, without PCRE
+                // INFO: without "mbstring", each invalid UTF-8 sequence is replaced by "\u{FFFD}" (like in the
+                //       "mbstring" path; before, the invalid bytes were removed, and also the invisible characters,
+                //       e.g. a form feed, which is whitespace in HTML) and the "str_replace()" below replaces it,
+                //       without PCRE
                 $str = self::replace_invalid_utf8($str);
             } elseif (!\mb_check_encoding($str, 'UTF-8')) {
                 // INFO: valid UTF-8 is not changed by "mb_convert_encoding()", but copied (and checked without PCRE,
@@ -5749,8 +5747,10 @@ final class UTF8
                  * @psalm-suppress ImpureFunctionCall - we will reset the value in the next step
                  */
                 $save = \mb_substitute_character();
-                /** @noinspection PhpUsageOfSilenceOperatorInspection - ignore "Unknown character" warnings, it's working anyway */
-                @\mb_substitute_character($replacement_char_helper);
+                // INFO: invalid UTF-8 becomes "\u{FFFD}" here too, and the "str_replace()" below inserts the whole
+                //       $replacement_char (before: the char of the code point "ord($replacement_char)", e.g. "Ã"
+                //       for "é", and only "X" for "XYZ")
+                \mb_substitute_character(0xFFFD);
                 $str_converted = \mb_convert_encoding($str, 'UTF-8', 'UTF-8');
                 \mb_substitute_character($save);
 
@@ -12884,6 +12884,12 @@ final class UTF8
         if (\preg_match('//u', $str) === 1) {
             $buf = $str;
         } else {
+            if (\preg_last_error() !== \PREG_BAD_UTF8_ERROR) {
+                // INFO: PCRE failed (e.g. "pcre.backtrack_limit"), not because of invalid UTF-8: the input is
+                //       returned unchanged, "preg_last_error()" tells the caller about it
+                return $str;
+            }
+
             // invalid UTF-8 is no PCRE failure here, see below
             self::reset_preg_last_error();
 
@@ -12903,6 +12909,11 @@ final class UTF8
         // decode UTF-8 codepoints
         if ($decode_html_entity_to_utf8) {
             $buf = self::html_entity_decode($buf);
+            if (\preg_last_error() !== \PREG_NO_ERROR) {
+                // INFO: PCRE failed in "html_entity_decode()", which returns its own input then (here: maybe already
+                //       converted): the input of this method is returned unchanged
+                return $str;
+            }
         }
 
         return $buf;

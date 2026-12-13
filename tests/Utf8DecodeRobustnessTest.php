@@ -40,8 +40,10 @@ final class Utf8DecodeRobustnessTest extends \PHPUnit\Framework\TestCase
         static::assertSame('', UTF8::remove_bom("\xEF\xBB\xBF\xEF\xBB\xBF"));
         static::assertSame("a\xEF\xBB\xBF", UTF8::remove_bom("a\xEF\xBB\xBF"));
 
-        // "\xFF\xFE\x00\x00" is the UTF-32 (LE) BOM, not the UTF-16 (LE) BOM + "\x00\x00"
+        // "\xFF\xFE\x00\x00" is the UTF-32 (LE) BOM, not the UTF-16 (LE) BOM + "\x00\x00", also after another BOM
         static::assertSame('z', UTF8::remove_bom("\xFF\xFE\x00\x00z"));
+        static::assertSame('z', UTF8::remove_bom("\xFE\xFF\xFE\xFF\xFF\xFE\x00\x00z"));
+        static::assertSame('z', UTF8::remove_bom("\xEF\xBB\xBF\xFF\xFE\x00\x00\xFF\xFEz"));
     }
 
     public function testRawurldecodeDecodesUnicodeEscapesWithoutPcre()
@@ -103,6 +105,39 @@ final class Utf8DecodeRobustnessTest extends \PHPUnit\Framework\TestCase
         foreach (["D\xFCsseldorf \\u00e4", 'a\\u00e4b'] as $str) {
             static::assertSame($str, UTF8::to_utf8($str), \bin2hex($str));
             static::assertGreaterThan(\PREG_NO_ERROR, \preg_last_error(), \bin2hex($str));
+        }
+    }
+
+    /**
+     * @runInSeparateProcess
+     */
+    public function testToUtf8ReturnsTheInputIfTheValidationFails()
+    {
+        $this->setIni('pcre.jit', '0');
+        $this->setIni('pcre.backtrack_limit', '1');
+
+        // INFO: "preg_match('//u')" on valid UTF-8 fails here only with PCRE2
+        $validation_fails = \preg_match('//u', 'a&lt;b') === false;
+
+        // if "preg_match('//u')" fails not because of invalid UTF-8, nothing is decoded (before: "a<b")
+        static::assertSame($validation_fails ? 'a&lt;b' : 'a<b', UTF8::to_utf8('a&lt;b', true));
+        static::assertSame($validation_fails, \preg_last_error() !== \PREG_NO_ERROR);
+    }
+
+    /**
+     * @runInSeparateProcess
+     */
+    public function testToUtf8ReturnsTheInputIfTheEntityDecodingFails()
+    {
+        $this->setIni('pcre.jit', '0');
+
+        foreach (['2', '1'] as $limit) {
+            $this->setIni('pcre.backtrack_limit', $limit);
+
+            // the invalid UTF-8 was converted before "html_entity_decode()" failed (before: "D\u{FC} &#xFC")
+            $str = "D\xFC &#xFC";
+            static::assertSame($str, UTF8::to_utf8($str, true), $limit);
+            static::assertGreaterThan(\PREG_NO_ERROR, \preg_last_error(), $limit);
         }
     }
 
