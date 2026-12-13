@@ -5203,6 +5203,19 @@ final class UTF8
     }
 
     /**
+     * Reset "preg_last_error()" to "PREG_NO_ERROR" (a successful PCRE call does it).
+     *
+     * @return bool
+     *              <p>false, if even this PCRE call failed</p>
+     *
+     * @phpstan-impure - it resets "preg_last_error()"
+     */
+    private static function reset_preg_last_error(): bool
+    {
+        return \preg_match('/^/', '') === 1;
+    }
+
+    /**
      * Replaces all occurrences of $pattern in $str by $replacement.
      *
      * @param string $str         <p>The input string.</p>
@@ -5615,8 +5628,8 @@ final class UTF8
             return $str;
         }
 
-        // reset "preg_last_error()" (invalid UTF-8 is no PCRE failure here)
-        \preg_match('/^/', '');
+        // invalid UTF-8 is no PCRE failure here
+        self::reset_preg_last_error();
 
         /**
          * @psalm-suppress ImpureStaticVariable
@@ -12871,8 +12884,8 @@ final class UTF8
         if (\preg_match('//u', $str) === 1) {
             $buf = $str;
         } else {
-            // reset "preg_last_error()" (invalid UTF-8 is no PCRE failure here, see below)
-            \preg_match('/^/', '');
+            // invalid UTF-8 is no PCRE failure here, see below
+            self::reset_preg_last_error();
 
             $buf = self::to_utf8_string_convert_bytes($str);
         }
