@@ -42,7 +42,7 @@ final class Utf8FallbackCoverageTest extends \PHPUnit\Framework\TestCase
 
     public function testReplaceDiamondQuestionMarkInsertsTheWholeReplacementWithAndWithoutMbstring()
     {
-        foreach (['é' => "a\xE9b\xEF\xBF\xBDc", 'XYZ' => "aXYZbXYZc", '?' => 'a?b?c', '' => 'abc'] as $replacement => $expected) {
+        foreach (['é' => "a\xE9b\xEF\xBF\xBDc", 'XYZ' => 'aXYZbXYZc', '?' => 'a?b?c', '' => 'abc'] as $replacement => $expected) {
             $replacement = (string) $replacement;
 
             // before (with "mbstring"): the char of the code point "ord($replacement)", e.g. "Ã" for "é", or "X"
