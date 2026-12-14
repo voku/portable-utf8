@@ -4071,7 +4071,13 @@ final class UTF8
             $bom_order = 'BE';
         }
 
-        $str = self::remove_bom($str);
+        // INFO: only the BOM of this byte order, because "remove_bom()" also removes e.g. a UTF-8 BOM behind it,
+        //       and then the rest of the text would not be validated in its byte alignment
+        if ($bom_order !== null) {
+            $str = (string) self::substr_in_byte($str, \intdiv($bits, 8));
+        } else {
+            $str = self::remove_bom($str);
+        }
 
         // ignore an incomplete last character (e.g. from reading a file with an offset or a length limit): an
         // incomplete code unit and, for UTF-16, a high surrogate without its low surrogate
