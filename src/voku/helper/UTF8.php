@@ -4074,7 +4074,8 @@ final class UTF8
         // INFO: only the BOM of this byte order, because "remove_bom()" also removes e.g. a UTF-8 BOM behind it,
         //       and then the rest of the text would not be validated in its byte alignment
         if ($bom_order !== null) {
-            $str = (string) self::substr_in_byte($str, \intdiv($bits, 8));
+            $bom_length = \intdiv($bits, 8);
+            $str = (string) self::substr_in_byte($str, $bom_length, self::strlen_in_byte($str) - $bom_length);
         } else {
             $str = self::remove_bom($str);
         }
