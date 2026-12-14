@@ -4071,7 +4071,14 @@ final class UTF8
             $bom_order = 'BE';
         }
 
-        $str = self::remove_bom($str);
+        // INFO: only the BOM of this byte order, because "remove_bom()" also removes e.g. a UTF-8 BOM behind it,
+        //       and then the rest of the text would not be validated in its byte alignment
+        if ($bom_order !== null) {
+            $bom_length = \intdiv($bits, 8);
+            $str = (string) self::substr_in_byte($str, $bom_length, self::strlen_in_byte($str) - $bom_length);
+        } else {
+            $str = self::remove_bom($str);
+        }
 
         // ignore an incomplete last character (e.g. from reading a file with an offset or a length limit): an
         // incomplete code unit and, for UTF-16, a high surrogate without its low surrogate
@@ -4082,9 +4089,9 @@ final class UTF8
         $str_length = self::strlen_in_byte($str);
 
         $str_chars = [];
-        $maybe = [];
-        $valid = [];
-        foreach (['LE', 'BE'] as $byte_order) {
+        $maybe = ['LE' => 0, 'BE' => 0];
+        $valid = ['LE' => false, 'BE' => false];
+        foreach ($bom_order !== null ? [$bom_order] : ['LE', 'BE'] as $byte_order) {
             $encoding = 'UTF-' . $bits . $byte_order;
 
             $str_complete = $str;
@@ -4099,6 +4106,16 @@ final class UTF8
             }
 
             $valid[$byte_order] = $str_complete !== '' && \mb_check_encoding($str_complete, $encoding);
+
+            // a BOM decides the byte order, if the text behind it is valid in it (not the other byte order, and
+            // without the character count below, e.g. for a long run of BOMs)
+            if ($bom_order !== null) {
+                if ($valid[$byte_order]) {
+                    return $byte_order === 'LE' ? 1 : 2;
+                }
+
+                return false;
+            }
 
             $maybe[$byte_order] = 0;
             $test = \mb_convert_encoding($str_complete, 'UTF-8', $encoding);
@@ -4120,12 +4137,7 @@ final class UTF8
             }
         }
 
-        // a BOM decides, if the text is valid in its byte order
-        if ($bom_order !== null && $valid[$bom_order]) {
-            return $bom_order === 'LE' ? 1 : 2;
-        }
-
-        // otherwise the byte order with more ASCII characters (see above) wins, but binary data (e.g. a PDF) can also
+        // without a BOM, the byte order with more ASCII characters (see above) wins, but binary data (e.g. a PDF) can also
         // favour one byte order: so only valid UTF-16 / UTF-32 is accepted (also if the other byte order is invalid,
         // because e.g. random bytes are often valid in one byte order)
         if ($maybe['LE'] > $maybe['BE'] && $valid['LE']) {

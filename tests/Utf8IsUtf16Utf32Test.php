@@ -110,5 +110,16 @@ final class Utf8IsUtf16Utf32Test extends \PHPUnit\Framework\TestCase
 
         // a BOM alone is no text
         static::assertFalse(UTF8::is_utf16("\xFF\xFE", false));
+
+        // only the BOM of the byte order is removed for the validation: behind the UTF-32LE BOM, "\xEF\xBB\xBF\x2D"
+        // (it starts like a UTF-8 BOM) is no valid UTF-32LE character
+        static::assertSame(1, UTF8::is_utf32(\hex2bin('fffe00002d4e0000'), false));
+        static::assertFalse(UTF8::is_utf32(\hex2bin('fffe0000efbbbf2d4e0000'), false));
+
+        // text that is invalid in the byte order of its BOM is not taken in the other byte order
+        static::assertFalse(UTF8::is_utf16(\hex2bin('fffeefbbbfd80041'), false));
+
+        // a long run of BOMs is validated, but not split into characters
+        static::assertSame(2, UTF8::is_utf16(\str_repeat("\xFE\xFF", 1500000) . "\x00\x41", false));
     }
 }
