@@ -4089,8 +4089,8 @@ final class UTF8
         $str_length = self::strlen_in_byte($str);
 
         $str_chars = [];
-        $maybe = [];
-        $valid = [];
+        $maybe = ['LE' => 0, 'BE' => 0];
+        $valid = ['LE' => false, 'BE' => false];
         foreach ($bom_order !== null ? [$bom_order] : ['LE', 'BE'] as $byte_order) {
             $encoding = 'UTF-' . $bits . $byte_order;
 
