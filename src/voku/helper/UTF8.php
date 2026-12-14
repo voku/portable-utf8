@@ -4057,15 +4057,51 @@ final class UTF8
             \trigger_error('UTF8::is_utf' . $bits . '() without mbstring may did not work correctly', \E_USER_WARNING);
         }
 
+        // the byte order of a BOM (a UTF-32LE BOM also starts like a UTF-16LE BOM)
+        $bom_order = null;
+        if ($bits === 16) {
+            if (\strncmp($str, "\xFF\xFE", 2) === 0 && \strncmp($str, "\xFF\xFE\x00\x00", 4) !== 0) {
+                $bom_order = 'LE';
+            } elseif (\strncmp($str, "\xFE\xFF", 2) === 0) {
+                $bom_order = 'BE';
+            }
+        } elseif (\strncmp($str, "\xFF\xFE\x00\x00", 4) === 0) {
+            $bom_order = 'LE';
+        } elseif (\strncmp($str, "\x00\x00\xFE\xFF", 4) === 0) {
+            $bom_order = 'BE';
+        }
+
         $str = self::remove_bom($str);
+
+        // ignore an incomplete last character (e.g. from reading a file with an offset or a length limit): an
+        // incomplete code unit and, for UTF-16, a high surrogate without its low surrogate
+        //
+        // INFO: "*_in_byte()", because "strlen()" and "substr()" count chars with "mbstring.func_overload" (PHP 7)
+        $str_length = self::strlen_in_byte($str);
+        $str = (string) self::substr_in_byte($str, 0, $str_length - ($str_length % \intdiv($bits, 8)));
+        $str_length = self::strlen_in_byte($str);
 
         $str_chars = [];
         $maybe = [];
+        $valid = [];
         foreach (['LE', 'BE'] as $byte_order) {
             $encoding = 'UTF-' . $bits . $byte_order;
 
+            $str_complete = $str;
+            if (
+                $bits === 16
+                &&
+                $str_length >= 2
+                &&
+                (\ord($str[$byte_order === 'LE' ? $str_length - 1 : $str_length - 2]) & 0xFC) === 0xD8
+            ) {
+                $str_complete = (string) self::substr_in_byte($str, 0, $str_length - 2);
+            }
+
+            $valid[$byte_order] = $str_complete !== '' && \mb_check_encoding($str_complete, $encoding);
+
             $maybe[$byte_order] = 0;
-            $test = \mb_convert_encoding($str, 'UTF-8', $encoding);
+            $test = \mb_convert_encoding($str_complete, 'UTF-8', $encoding);
             if ($test) {
                 $test2 = \mb_convert_encoding($test, $encoding, 'UTF-8');
                 $test3 = \mb_convert_encoding((string) $test2, 'UTF-8', $encoding);
@@ -4075,7 +4111,7 @@ final class UTF8
                     }
                     foreach (self::count_chars($test3) as $test3char => &$test3charEmpty) {
                         // count the ASCII characters that are also raw bytes of the input (e.g. "a\x00" in UTF-16LE)
-                        if (\strlen((string) $test3char) === 1 && isset($str_chars[$test3char])) {
+                        if (self::strlen_in_byte((string) $test3char) === 1 && isset($str_chars[$test3char])) {
                             ++$maybe[$byte_order];
                         }
                     }
@@ -4084,14 +4120,19 @@ final class UTF8
             }
         }
 
-        // binary data (e.g. a PDF) can also favour one byte order: only accept valid UTF-16 / UTF-32,
-        // ignoring an incomplete last character (e.g. from reading a file with an offset or a length limit)
-        $str_complete = \substr($str, 0, \strlen($str) - (\strlen($str) % \intdiv($bits, 8)));
-        if ($maybe['LE'] > $maybe['BE'] && \mb_check_encoding($str_complete, 'UTF-' . $bits . 'LE')) {
+        // a BOM decides, if the text is valid in its byte order
+        if ($bom_order !== null && $valid[$bom_order]) {
+            return $bom_order === 'LE' ? 1 : 2;
+        }
+
+        // otherwise the byte order with more ASCII characters (see above) wins, but binary data (e.g. a PDF) can also
+        // favour one byte order: so only valid UTF-16 / UTF-32 is accepted (also if the other byte order is invalid,
+        // because e.g. random bytes are often valid in one byte order)
+        if ($maybe['LE'] > $maybe['BE'] && $valid['LE']) {
             return 1;
         }
 
-        if ($maybe['BE'] > $maybe['LE'] && \mb_check_encoding($str_complete, 'UTF-' . $bits . 'BE')) {
+        if ($maybe['BE'] > $maybe['LE'] && $valid['BE']) {
             return 2;
         }
 
