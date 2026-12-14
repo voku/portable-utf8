@@ -3995,80 +3995,7 @@ final class UTF8
      */
     public static function is_utf16($str, bool $check_if_string_is_binary = true)
     {
-        // init
-        $str = (string) $str;
-        $str_chars = [];
-
-        // fix for the "binary"-check
-        if ($check_if_string_is_binary !== false && self::string_has_bom($str)) {
-            $check_if_string_is_binary = false;
-        }
-
-        if (
-            $check_if_string_is_binary
-            &&
-            !self::is_binary($str, true)
-        ) {
-            return false;
-        }
-
-        if (self::$SUPPORT['mbstring'] === false) {
-            /**
-             * @psalm-suppress ImpureFunctionCall - this is only a warning
-             */
-            \trigger_error('UTF8::is_utf16() without mbstring may did not work correctly', \E_USER_WARNING);
-        }
-
-        $str = self::remove_bom($str);
-
-        $maybe_utf16le = 0;
-        $test = \mb_convert_encoding($str, 'UTF-8', 'UTF-16LE');
-        if ($test) {
-            $test2 = \mb_convert_encoding($test, 'UTF-16LE', 'UTF-8');
-            $test3 = \mb_convert_encoding((string) $test2, 'UTF-8', 'UTF-16LE');
-            if ($test3 === $test) {
-                $str_chars = self::count_chars($str, true, false);
-                foreach (self::count_chars($test3) as $test3char => &$test3charEmpty) {
-                    // count the ASCII characters that are also raw bytes of the input (e.g. "a\x00" in UTF-16LE)
-                    if (\strlen((string) $test3char) === 1 && isset($str_chars[$test3char])) {
-                        ++$maybe_utf16le;
-                    }
-                }
-                unset($test3charEmpty);
-            }
-        }
-
-        $maybe_utf16be = 0;
-        $test = \mb_convert_encoding($str, 'UTF-8', 'UTF-16BE');
-        if ($test) {
-            $test2 = \mb_convert_encoding($test, 'UTF-16BE', 'UTF-8');
-            $test3 = \mb_convert_encoding((string) $test2, 'UTF-8', 'UTF-16BE');
-            if ($test3 === $test) {
-                if ($str_chars === []) {
-                    $str_chars = self::count_chars($str, true, false);
-                }
-                foreach (self::count_chars($test3) as $test3char => &$test3charEmpty) {
-                    // count the ASCII characters that are also raw bytes of the input (e.g. "a\x00" in UTF-16LE)
-                    if (\strlen((string) $test3char) === 1 && isset($str_chars[$test3char])) {
-                        ++$maybe_utf16be;
-                    }
-                }
-                unset($test3charEmpty);
-            }
-        }
-
-        // binary data (e.g. a PDF) can also favour one byte order: only accept valid UTF-16,
-        // ignoring an incomplete last character (e.g. from reading a file with an offset or a length limit)
-        $str_complete = \substr($str, 0, \strlen($str) - (\strlen($str) % 2));
-        if ($maybe_utf16le > $maybe_utf16be && \mb_check_encoding($str_complete, 'UTF-16LE')) {
-            return 1;
-        }
-
-        if ($maybe_utf16be > $maybe_utf16le && \mb_check_encoding($str_complete, 'UTF-16BE')) {
-            return 2;
-        }
-
-        return false;
+        return self::is_utf16_or_utf32((string) $str, 16, $check_if_string_is_binary);
     }
 
     /**
@@ -4093,10 +4020,23 @@ final class UTF8
      */
     public static function is_utf32($str, bool $check_if_string_is_binary = true)
     {
-        // init
-        $str = (string) $str;
-        $str_chars = [];
+        return self::is_utf16_or_utf32((string) $str, 32, $check_if_string_is_binary);
+    }
 
+    /**
+     * Check if the string is UTF-16 or UTF-32 (see "is_utf16()" and "is_utf32()").
+     *
+     * @param string $str
+     * @param int    $bits                      <p>16 or 32</p>
+     * @param bool   $check_if_string_is_binary
+     *
+     * @return false|int
+     *                   <strong>false</strong> if is't not UTF-16 / UTF-32,<br>
+     *                   <strong>1</strong> for little-endian,<br>
+     *                   <strong>2</strong> for big-endian
+     */
+    private static function is_utf16_or_utf32(string $str, int $bits, bool $check_if_string_is_binary)
+    {
         // fix for the "binary"-check
         if ($check_if_string_is_binary !== false && self::string_has_bom($str)) {
             $check_if_string_is_binary = false;
@@ -4114,55 +4054,44 @@ final class UTF8
             /**
              * @psalm-suppress ImpureFunctionCall - this is only a warning
              */
-            \trigger_error('UTF8::is_utf32() without mbstring may did not work correctly', \E_USER_WARNING);
+            \trigger_error('UTF8::is_utf' . $bits . '() without mbstring may did not work correctly', \E_USER_WARNING);
         }
 
         $str = self::remove_bom($str);
 
-        $maybe_utf32le = 0;
-        $test = \mb_convert_encoding($str, 'UTF-8', 'UTF-32LE');
-        if ($test) {
-            $test2 = \mb_convert_encoding($test, 'UTF-32LE', 'UTF-8');
-            $test3 = \mb_convert_encoding((string) $test2, 'UTF-8', 'UTF-32LE');
-            if ($test3 === $test) {
-                $str_chars = self::count_chars($str, true, false);
-                foreach (self::count_chars($test3) as $test3char => &$test3charEmpty) {
-                    // count the ASCII characters that are also raw bytes of the input (e.g. "a\x00" in UTF-16LE)
-                    if (\strlen((string) $test3char) === 1 && isset($str_chars[$test3char])) {
-                        ++$maybe_utf32le;
+        $str_chars = [];
+        $maybe = [];
+        foreach (['LE', 'BE'] as $byte_order) {
+            $encoding = 'UTF-' . $bits . $byte_order;
+
+            $maybe[$byte_order] = 0;
+            $test = \mb_convert_encoding($str, 'UTF-8', $encoding);
+            if ($test) {
+                $test2 = \mb_convert_encoding($test, $encoding, 'UTF-8');
+                $test3 = \mb_convert_encoding((string) $test2, 'UTF-8', $encoding);
+                if ($test3 === $test) {
+                    if ($str_chars === []) {
+                        $str_chars = self::count_chars($str, true, false);
                     }
+                    foreach (self::count_chars($test3) as $test3char => &$test3charEmpty) {
+                        // count the ASCII characters that are also raw bytes of the input (e.g. "a\x00" in UTF-16LE)
+                        if (\strlen((string) $test3char) === 1 && isset($str_chars[$test3char])) {
+                            ++$maybe[$byte_order];
+                        }
+                    }
+                    unset($test3charEmpty);
                 }
-                unset($test3charEmpty);
             }
         }
 
-        $maybe_utf32be = 0;
-        $test = \mb_convert_encoding($str, 'UTF-8', 'UTF-32BE');
-        if ($test) {
-            $test2 = \mb_convert_encoding($test, 'UTF-32BE', 'UTF-8');
-            $test3 = \mb_convert_encoding((string) $test2, 'UTF-8', 'UTF-32BE');
-            if ($test3 === $test) {
-                if ($str_chars === []) {
-                    $str_chars = self::count_chars($str, true, false);
-                }
-                foreach (self::count_chars($test3) as $test3char => &$test3charEmpty) {
-                    // count the ASCII characters that are also raw bytes of the input (e.g. "a\x00" in UTF-16LE)
-                    if (\strlen((string) $test3char) === 1 && isset($str_chars[$test3char])) {
-                        ++$maybe_utf32be;
-                    }
-                }
-                unset($test3charEmpty);
-            }
-        }
-
-        // binary data (e.g. a PDF) can also favour one byte order: only accept valid UTF-32,
+        // binary data (e.g. a PDF) can also favour one byte order: only accept valid UTF-16 / UTF-32,
         // ignoring an incomplete last character (e.g. from reading a file with an offset or a length limit)
-        $str_complete = \substr($str, 0, \strlen($str) - (\strlen($str) % 4));
-        if ($maybe_utf32le > $maybe_utf32be && \mb_check_encoding($str_complete, 'UTF-32LE')) {
+        $str_complete = \substr($str, 0, \strlen($str) - (\strlen($str) % \intdiv($bits, 8)));
+        if ($maybe['LE'] > $maybe['BE'] && \mb_check_encoding($str_complete, 'UTF-' . $bits . 'LE')) {
             return 1;
         }
 
-        if ($maybe_utf32be > $maybe_utf32le && \mb_check_encoding($str_complete, 'UTF-32BE')) {
+        if ($maybe['BE'] > $maybe['LE'] && \mb_check_encoding($str_complete, 'UTF-' . $bits . 'BE')) {
             return 2;
         }
 
