@@ -324,4 +324,22 @@ final class Utf8DecodeRobustnessTest extends \PHPUnit\Framework\TestCase
         }
         \ini_set($name, $value);
     }
+
+    /**
+     * An integer needle that UTF8::chr() cannot convert (null) is never found; it is no empty needle.
+     *
+     * @return void
+     */
+    public function testSearchForCodePointWithoutCharacter()
+    {
+        foreach ([0x110000, 0x400000, \PHP_INT_MAX] as $code_point) {
+            static::assertFalse(@UTF8::strpos('abc', $code_point));
+            static::assertFalse(@UTF8::strrpos('abc', $code_point));
+            static::assertFalse(@UTF8::strripos('abc', $code_point));
+        }
+
+        static::assertSame(1, UTF8::strpos('aäb', 0xE4));
+        static::assertSame(2, UTF8::strrpos('aba', 0x61));
+        static::assertSame(2, UTF8::strripos('abA', 0x61));
+    }
 }
