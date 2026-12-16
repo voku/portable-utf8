@@ -4327,6 +4327,14 @@ d
         yield ['Test ϰϰ', 'Test fòô bàř', 7, 'ϰϰ', 'UTF-8'];
         yield ['Teϰϰ', 'Test fòô bàř', 4, 'ϰϰ', 'UTF-8'];
         yield ['What are your pl...', 'What are your plans today?', 19, '...'];
+        // substring longer than (or equal to) the desired length must not keep
+        // the original string: the result may never exceed the desired length
+        // by trimming from the end via a negative substr length
+        yield ['...', 'Test foo bar', 2, '...'];
+        yield ['...', 'Test foo bar', 3, '...'];
+        yield ['....', 'Test foo bar', 3, '....'];
+        yield ['ϰϰ', 'Test fòô bàř', 1, 'ϰϰ', 'UTF-8'];
+        yield ['ϰϰ', 'Test fòô bàř', 2, 'ϰϰ', 'UTF-8'];
     }
 
     /**

@@ -9213,6 +9213,9 @@ final class UTF8
 
             if ($substring !== '') {
                 $length -= (int) \mb_strlen($substring);
+                if ($length <= 0) {
+                    return $substring;
+                }
 
                 /** @noinspection UnnecessaryCastingInspection */
                 return (string) \mb_substr($str, 0, $length) . $substring;
@@ -9229,6 +9232,9 @@ final class UTF8
 
         if ($substring !== '') {
             $length -= (int) self::strlen($substring, $encoding);
+            if ($length <= 0) {
+                return $substring;
+            }
         }
 
         return (
