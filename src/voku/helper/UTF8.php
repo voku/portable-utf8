@@ -650,11 +650,11 @@ final class UTF8
             return $CHAR_CACHE[$cache_key];
         }
 
-        if ($code_point <= 0x80) { // only for "simple"-chars
+        if ($code_point < 0x80) { // only for "simple"-chars
             $chr = \chr($code_point);
 
             if ($encoding !== 'UTF-8') {
-                $chr = self::encode($encoding, $chr);
+                $chr = self::encode($encoding, $chr, false, 'UTF-8');
             }
 
             return $CHAR_CACHE[$cache_key] = $chr;
