@@ -336,6 +336,11 @@ final class Utf8DecodeRobustnessTest extends \PHPUnit\Framework\TestCase
             static::assertFalse(@UTF8::strpos('abc', $code_point));
             static::assertFalse(@UTF8::strrpos('abc', $code_point));
             static::assertFalse(@UTF8::strripos('abc', $code_point));
+
+            // also with an encoding that decodes any appended filler ("YWJj" is "abc" in BASE64)
+            static::assertFalse(@UTF8::strpos('YWJj', $code_point, 0, 'BASE64'));
+            static::assertFalse(@UTF8::strrpos('YWJj', $code_point, 0, 'BASE64'));
+            static::assertFalse(@UTF8::strripos('YWJj', $code_point, 0, 'BASE64'));
         }
 
         static::assertSame(1, UTF8::strpos('aäb', 0xE4));
