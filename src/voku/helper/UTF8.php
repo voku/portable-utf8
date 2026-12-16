@@ -222,13 +222,6 @@ final class UTF8
     private static $ENCODINGS;
 
     /**
-     * @var int[]|null
-     *
-     * @phpstan-var array<string ,int>|null
-     */
-    private static $ORD;
-
-    /**
      * @var string[]|null
      *
      * @phpstan-var array<string, string>|null
@@ -262,13 +255,6 @@ final class UTF8
      * @var array<string, array<string, string>>
      */
     private static $EMOJI_REPLACEMENTS_CACHE = [];
-
-    /**
-     * @var string[]|null
-     *
-     * @phpstan-var array<int, string>|null
-     */
-    private static $CHR;
 
     /**
      * __construct()
@@ -665,14 +651,7 @@ final class UTF8
         }
 
         if ($code_point <= 0x80) { // only for "simple"-chars
-            if (self::$CHR === null) {
-                self::$CHR = self::getData('chr');
-            }
-
-            /**
-             * @psalm-suppress PossiblyNullArrayAccess
-             */
-            $chr = self::$CHR[$code_point];
+            $chr = \chr($code_point);
 
             if ($encoding !== 'UTF-8') {
                 $chr = self::encode($encoding, $chr);
@@ -699,32 +678,23 @@ final class UTF8
         // fallback via vanilla php
         //
 
-        if (self::$CHR === null) {
-            self::$CHR = self::getData('chr');
-        }
-
         $code_point = (int) $code_point;
         if ($code_point <= 0x7FF) {
-            /**
-             * @psalm-suppress PossiblyNullArrayAccess
-             */
-            $chr = self::$CHR[($code_point >> 6) + 0xC0] .
-                   self::$CHR[($code_point & 0x3F) + 0x80];
+            $chr = \chr(($code_point >> 6) + 0xC0) .
+                   \chr(($code_point & 0x3F) + 0x80);
         } elseif ($code_point <= 0xFFFF) {
-            /**
-             * @psalm-suppress PossiblyNullArrayAccess
-             */
-            $chr = self::$CHR[($code_point >> 12) + 0xE0] .
-                   self::$CHR[(($code_point >> 6) & 0x3F) + 0x80] .
-                   self::$CHR[($code_point & 0x3F) + 0x80];
+            $chr = \chr(($code_point >> 12) + 0xE0) .
+                   \chr((($code_point >> 6) & 0x3F) + 0x80) .
+                   \chr(($code_point & 0x3F) + 0x80);
+        } elseif ($code_point <= 0x3FFFFF) {
+            $chr = \chr(($code_point >> 18) + 0xF0) .
+                   \chr((($code_point >> 12) & 0x3F) + 0x80) .
+                   \chr((($code_point >> 6) & 0x3F) + 0x80) .
+                   \chr(($code_point & 0x3F) + 0x80);
         } else {
-            /**
-             * @psalm-suppress PossiblyNullArrayAccess
-             */
-            $chr = self::$CHR[($code_point >> 18) + 0xF0] .
-                   self::$CHR[(($code_point >> 12) & 0x3F) + 0x80] .
-                   self::$CHR[(($code_point >> 6) & 0x3F) + 0x80] .
-                   self::$CHR[($code_point & 0x3F) + 0x80];
+            // no lead byte fits (before: an "Undefined array key" warning, and the bytes without a lead byte); "null"
+            // like "IntlChar::chr()"
+            return null;
         }
 
         if ($encoding !== 'UTF-8') {
@@ -4849,12 +4819,9 @@ final class UTF8
             $chr = self::encode($encoding, $chr);
         }
 
-        if (self::$ORD === null) {
-            self::$ORD = self::getData('ord');
-        }
-
-        if (isset(self::$ORD[$chr])) {
-            return $CHAR_CACHE[$cache_key] = self::$ORD[$chr];
+        // "" and one byte (also with "mbstring.func_overload")
+        if (!isset($chr[1])) {
+            return $CHAR_CACHE[$cache_key] = $chr === '' ? 0 : \ord($chr);
         }
 
         //
@@ -13340,14 +13307,6 @@ final class UTF8
         $str_backup = $str;
         $len = \strlen($str);
 
-        if (self::$ORD === null) {
-            self::$ORD = self::getData('ord');
-        }
-
-        if (self::$CHR === null) {
-            self::$CHR = self::getData('chr');
-        }
-
         $no_char_found = '?';
         for ($i = 0, $j = 0; $i < $len; ++$i, ++$j) {
             switch ($str[$i] & "\xF0") {
@@ -13359,8 +13318,8 @@ final class UTF8
 
                         break;
                     }
-                    $c = (self::$ORD[$str[$i] & "\x1F"] << 6) | self::$ORD[$str[++$i] & "\x3F"];
-                    $str[$j] = $c < 256 ? self::$CHR[$c] : $no_char_found;
+                    $c = (\ord($str[$i] & "\x1F") << 6) | \ord($str[++$i] & "\x3F");
+                    $str[$j] = $c < 256 ? \chr($c) : $no_char_found;
 
                     break;
 
@@ -13419,14 +13378,6 @@ final class UTF8
         if (\PHP_VERSION_ID < 80200) {
             $str = @\utf8_encode($str);
         } else {
-            if (self::$ORD === null) {
-                self::$ORD = self::getData('ord');
-            }
-
-            if (self::$CHR === null) {
-                self::$CHR = self::getData('chr');
-            }
-
             // Duplicate the string to avoid overwriting characters in-place
             $str .= $str;
 
@@ -13443,7 +13394,7 @@ final class UTF8
                         break;
                     default:
                         $str[$j] = "\xC3";
-                        $str[++$j] = self::$CHR[self::$ORD[$str[$i]] - 64];
+                        $str[++$j] = \chr(\ord($str[$i]) - 64);
                         break;
                 }
             }
@@ -13723,13 +13674,9 @@ final class UTF8
         $mUcs4 = 0; // cached Unicode character
         $mBytes = 1; // cached expected number of octets in the current sequence
 
-        if (self::$ORD === null) {
-            self::$ORD = self::getData('ord');
-        }
-
         $len = \strlen($str);
         for ($i = 0; $i < $len; ++$i) {
-            $in = self::$ORD[$str[$i]];
+            $in = \ord($str[$i]);
 
             if ($mState === 0) {
                 // When mState is zero we expect either a US-ASCII character or a
@@ -14256,23 +14203,15 @@ final class UTF8
         // init
         $buf = '';
 
-        if (self::$ORD === null) {
-            self::$ORD = self::getData('ord');
-        }
-
-        if (self::$CHR === null) {
-            self::$CHR = self::getData('chr');
-        }
-
         if (self::$WIN1252_TO_UTF8 === null) {
             self::$WIN1252_TO_UTF8 = self::getData('win1252_to_utf8');
         }
 
-        $ordC1 = self::$ORD[$input];
+        $ordC1 = \ord((string) $input);
         if (isset(self::$WIN1252_TO_UTF8[$ordC1])) { // found in Windows-1252 special cases
             $buf .= self::$WIN1252_TO_UTF8[$ordC1];
         } else {
-            $cc1 = self::$CHR[intval(floor($ordC1 / 64))] | "\xC0";
+            $cc1 = \chr($ordC1 >> 6) | "\xC0";
             $cc2 = ((string) $input & "\x3F") | "\x80";
             $buf .= $cc1 . $cc2;
         }
