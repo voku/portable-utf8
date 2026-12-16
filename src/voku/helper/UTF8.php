@@ -10344,11 +10344,8 @@ final class UTF8
 
         // iconv and mbstring do not support integer $needle
         if ((int) $needle === $needle) {
-            $needle = self::chr($needle);
-            if ($needle === null) {
-                // no character for this code point: never found (not an empty needle)
-                return false;
-            }
+            // no character for this code point: a needle longer than $haystack, which is never found
+            $needle = self::chr($needle) ?? $haystack . ' ';
         }
         $needle = (string) $needle;
 
@@ -10913,11 +10910,8 @@ final class UTF8
 
         // iconv and mbstring do not support integer $needle
         if ((int) $needle === $needle && $needle >= 0) {
-            $needle = self::chr($needle);
-            if ($needle === null) {
-                // no character for this code point: never found (not an empty needle)
-                return false;
-            }
+            // no character for this code point: a needle longer than $haystack, which is never found
+            $needle = self::chr($needle) ?? $haystack . ' ';
         }
         $needle = (string) $needle;
 
@@ -11087,11 +11081,8 @@ final class UTF8
 
         // iconv and mbstring do not support integer $needle
         if ((int) $needle === $needle && $needle >= 0) {
-            $needle = self::chr($needle);
-            if ($needle === null) {
-                // no character for this code point: never found (not an empty needle)
-                return false;
-            }
+            // no character for this code point: a needle longer than $haystack, which is never found
+            $needle = self::chr($needle) ?? $haystack . ' ';
         }
         $needle = (string) $needle;
 
