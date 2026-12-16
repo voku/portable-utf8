@@ -88,8 +88,38 @@ final class Utf8ChrEncodingTest extends \PHPUnit\Framework\TestCase
         }
     }
 
+    /**
+     * The decoder of "\uXXXX" escapes builds the C0 and C1 control characters with "UTF8::chr()".
+     *
+     * In a separate process: "UTF8::chr()" caches its results per process.
+     *
+     * @dataProvider supportProvider
+     *
+     * @runInSeparateProcess
+     *
+     * @preserveGlobalState disabled
+     */
+    public function testUnicodeEscapesBelowU00A0(bool $native)
+    {
+        $this->setNativeSupport($native);
+
+        static::assertSame("a\x7Fb", UTF8::to_utf8_string('a\u007fb'));
+        static::assertSame("a\xC2\x80b", UTF8::to_utf8_string('a\u0080b'));
+        static::assertSame("a\xC2\x81b", UTF8::to_utf8_string('a\u0081b'));
+        static::assertSame("a\xC2\x9Fb", UTF8::to_utf8_string('a\u009Fb'));
+        static::assertSame("a\xC2\xA0b", UTF8::to_utf8_string('a\u00a0b'));
+        static::assertSame("a\xC2\x80b", UTF8::to_utf8('a\u0080b'));
+    }
+
+    /**
+     * Without mbstring, "UTF8::chr()" warns that it cannot handle these encodings.
+     */
     public function testTextEncodings()
     {
+        if (!\extension_loaded('mbstring')) {
+            static::markTestSkipped('needs mbstring');
+        }
+
         static::assertSame('&#128;', UTF8::chr(0x80, 'HTML-ENTITIES'));
         static::assertSame('"\u0080"', UTF8::chr(0x80, 'JSON'));
         static::assertSame(\base64_encode("\xC2\x80"), UTF8::chr(0x80, 'BASE64'));
