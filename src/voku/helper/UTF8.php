@@ -7154,6 +7154,26 @@ final class UTF8
         string $str2,
         string $encoding = 'UTF-8'
     ): string {
+        // INFO: valid UTF-8 (the usual case): the common bytes, without the start of a char whose bytes are not all
+        //       common (one comparison in C instead of "mb_substr()" for every char, which scans from the start)
+        if (
+            $encoding === 'UTF-8'
+            &&
+            \preg_match('//u', $str1) === 1
+            &&
+            \preg_match('//u', $str2) === 1
+        ) {
+            $length = \strspn($str1 ^ $str2, "\0");
+            while ($length > 0 && isset($str1[$length]) && (\ord($str1[$length]) & 0xC0) === 0x80) {
+                --$length;
+            }
+
+            return self::substr_in_byte($str1, 0, $length);
+        }
+
+        // invalid UTF-8 is no PCRE failure here
+        self::reset_preg_last_error();
+
         // init
         $longest_common_prefix = '';
 
@@ -7310,6 +7330,32 @@ final class UTF8
         if ($str1 === '' || $str2 === '') {
             return '';
         }
+
+        // INFO: valid UTF-8 (the usual case): the common bytes at the end, from the first char whose bytes are all
+        //       common (one comparison in C instead of "mb_substr()" for every char, which scans from the start)
+        if (
+            $encoding === 'UTF-8'
+            &&
+            \preg_match('//u', $str1) === 1
+            &&
+            \preg_match('//u', $str2) === 1
+        ) {
+            $length1 = self::strlen_in_byte($str1);
+            $length2 = self::strlen_in_byte($str2);
+            $min_length = \min($length1, $length2);
+            $length = \strspn(
+                \strrev(self::substr_in_byte($str1, $length1 - $min_length) ^ self::substr_in_byte($str2, $length2 - $min_length)),
+                "\0"
+            );
+            while ($length > 0 && (\ord($str1[$length1 - $length]) & 0xC0) === 0x80) {
+                --$length;
+            }
+
+            return $length === 0 ? '' : self::substr_in_byte($str1, $length1 - $length);
+        }
+
+        // invalid UTF-8 is no PCRE failure here
+        self::reset_preg_last_error();
 
         if ($encoding === 'UTF-8') {
             $max_length = (int) \min(
