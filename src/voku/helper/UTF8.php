@@ -5245,6 +5245,12 @@ final class UTF8
         do {
             $offset_before = $offset;
 
+            // INFO: every BOM of the list starts with one of these bytes, so most strings need no "substr_compare()"
+            //       ("strspn()" also works at the end of the string, and "mbstring.func_overload" does not change it)
+            if (\strspn($str, "\xEF\xC3\x00\x20\xFF\xFE", $offset, 1) === 0) {
+                break;
+            }
+
             foreach (self::$BOM as $bom_string => $bom_byte_length) {
                 if (
                     $offset + $bom_byte_length <= $str_length
@@ -5602,89 +5608,132 @@ final class UTF8
             return $str;
         }
 
-        // invalid UTF-8 is no PCRE failure here
-        self::reset_preg_last_error();
-
         // INFO: all ASCII bytes (for "strspn()"), and for each lead byte of UTF-8 the number of continuation bytes and
-        //       the range of the first one (WHATWG Encoding Standard, "UTF-8 decoder")
+        //       the range of the first one (WHATWG Encoding Standard, "UTF-8 decoder"); only needed if PCRE fails
         /**
          * @psalm-suppress ImpureStaticVariable
          *
          * @var array{0: string, 1: array<string, array{0: int, 1: int, 2: int}>}|null
          */
         static $TABLES = null;
-        if ($TABLES === null) {
-            $ascii_bytes = '';
-            for ($byte = 0; $byte < 0x80; ++$byte) {
-                $ascii_bytes .= \chr($byte);
-            }
-
-            $lead_bytes = [];
-            for ($byte = 0xC2; $byte <= 0xF4; ++$byte) {
-                if ($byte <= 0xDF) {
-                    $lead_bytes[\chr($byte)] = [1, 0x80, 0xBF];
-                } elseif ($byte <= 0xEF) {
-                    $lead_bytes[\chr($byte)] = [2, $byte === 0xE0 ? 0xA0 : 0x80, $byte === 0xED ? 0x9F : 0xBF];
-                } else {
-                    $lead_bytes[\chr($byte)] = [3, $byte === 0xF0 ? 0x90 : 0x80, $byte === 0xF4 ? 0x8F : 0xBF];
-                }
-            }
-
-            $TABLES = [$ascii_bytes, $lead_bytes];
-        }
-
-        [$ascii_bytes, $lead_bytes] = $TABLES;
 
         // INFO: byte offsets, also with "mbstring.func_overload"
         $length = self::strlen_in_byte($str);
         $result = '';
-        $start = 0;
-        $i = 0;
-        while ($i < $length) {
-            $i += \strspn($str, $ascii_bytes, $i);
-            if ($i >= $length) {
-                break;
+        $offset = 0;
+        while ($offset < $length) {
+            // INFO: chunks of at most 64 KiB, so that one "preg_replace()" call stays far below "pcre.backtrack_limit"
+            //       (each valid char is one repetition). Each valid sequence and each maximal subpart starts with a
+            //       byte that is no continuation byte, followed by at most three continuation bytes, so a chunk
+            //       ends before such a byte, or before a continuation byte that follows three others.
+            $end = $offset + 65536;
+            if ($end < $length) {
+                $back = 0;
+                while ($back <= 3 && (\ord($str[$end - $back]) & 0xC0) === 0x80) {
+                    ++$back;
+                }
+
+                if ($back <= 3) {
+                    $end -= $back;
+                }
+            } else {
+                $end = $length;
             }
 
-            if (!isset($lead_bytes[$str[$i]])) {
-                // no lead byte: one U+FFFD for this byte
-                $result .= self::substr_in_byte($str, $start, $i - $start) . "\u{FFFD}";
-                $start = ++$i;
+            $chunk = self::substr_in_byte($str, $offset, $end - $offset);
+            $offset = $end;
+
+            // INFO: valid UTF-8 is skipped ("(*SKIP)(*FAIL)"); then a lead byte with the valid start of its sequence
+            //       (a maximal subpart) or any other byte that is no ASCII is one U+FFFD
+            $replaced = \preg_replace(
+                '/(?:[\x00-\x7F]++|[\xC2-\xDF][\x80-\xBF]|\xE0[\xA0-\xBF][\x80-\xBF]|[\xE1-\xEC\xEE\xEF][\x80-\xBF]{2}|\xED[\x80-\x9F][\x80-\xBF]|\xF0[\x90-\xBF][\x80-\xBF]{2}|[\xF1-\xF3][\x80-\xBF]{3}|\xF4[\x80-\x8F][\x80-\xBF]{2})++(*SKIP)(*FAIL)'
+                . '|\xE0[\xA0-\xBF]|[\xE1-\xEC\xEE\xEF][\x80-\xBF]|\xED[\x80-\x9F]|\xF0[\x90-\xBF][\x80-\xBF]?|[\xF1-\xF3][\x80-\xBF]{1,2}|\xF4[\x80-\x8F][\x80-\xBF]?|[\x80-\xFF]/',
+                "\u{FFFD}",
+                $chunk
+            );
+            if ($replaced !== null) {
+                $result .= $replaced;
 
                 continue;
             }
 
-            [$needed, $lower, $upper] = $lead_bytes[$str[$i]];
-
-            $j = $i + 1;
-            $k = 0;
-            for (; $k < $needed; ++$k, ++$j) {
-                if ($j >= $length) {
-                    break;
+            // INFO: PCRE failed (e.g. a low "pcre.backtrack_limit"): the same byte by byte
+            if ($TABLES === null) {
+                $ascii_bytes = '';
+                for ($byte = 0; $byte < 0x80; ++$byte) {
+                    $ascii_bytes .= \chr($byte);
                 }
 
-                $continuation = \ord($str[$j]);
-                if ($continuation < $lower || $continuation > $upper) {
-                    break;
+                $lead_bytes = [];
+                for ($byte = 0xC2; $byte <= 0xF4; ++$byte) {
+                    if ($byte <= 0xDF) {
+                        $lead_bytes[\chr($byte)] = [1, 0x80, 0xBF];
+                    } elseif ($byte <= 0xEF) {
+                        $lead_bytes[\chr($byte)] = [2, $byte === 0xE0 ? 0xA0 : 0x80, $byte === 0xED ? 0x9F : 0xBF];
+                    } else {
+                        $lead_bytes[\chr($byte)] = [3, $byte === 0xF0 ? 0x90 : 0x80, $byte === 0xF4 ? 0x8F : 0xBF];
+                    }
                 }
 
-                $lower = 0x80;
-                $upper = 0xBF;
+                $TABLES = [$ascii_bytes, $lead_bytes];
             }
 
-            if ($k === $needed) {
+            [$ascii_bytes, $lead_bytes] = $TABLES;
+
+            $chunk_length = self::strlen_in_byte($chunk);
+            $start = 0;
+            $i = 0;
+            while ($i < $chunk_length) {
+                $i += \strspn($chunk, $ascii_bytes, $i);
+                if ($i >= $chunk_length) {
+                    break;
+                }
+
+                if (!isset($lead_bytes[$chunk[$i]])) {
+                    // no lead byte: one U+FFFD for this byte
+                    $result .= self::substr_in_byte($chunk, $start, $i - $start) . "\u{FFFD}";
+                    $start = ++$i;
+
+                    continue;
+                }
+
+                [$needed, $lower, $upper] = $lead_bytes[$chunk[$i]];
+
+                $j = $i + 1;
+                $k = 0;
+                for (; $k < $needed; ++$k, ++$j) {
+                    if ($j >= $chunk_length) {
+                        break;
+                    }
+
+                    $continuation = \ord($chunk[$j]);
+                    if ($continuation < $lower || $continuation > $upper) {
+                        break;
+                    }
+
+                    $lower = 0x80;
+                    $upper = 0xBF;
+                }
+
+                if ($k === $needed) {
+                    $i = $j;
+
+                    continue;
+                }
+
+                // one U+FFFD for the lead byte and the valid continuation bytes behind it, the next byte is read again
+                $result .= self::substr_in_byte($chunk, $start, $i - $start) . "\u{FFFD}";
                 $i = $j;
-
-                continue;
+                $start = $i;
             }
 
-            // one U+FFFD for the lead byte and the valid continuation bytes behind it, the next byte is read again
-            $result .= self::substr_in_byte($str, $start, $i - $start) . "\u{FFFD}";
-            $i = $j;
-            $start = $i;
+            $result .= self::substr_in_byte($chunk, $start);
         }
 
-        return $result . self::substr_in_byte($str, $start);
+        // invalid UTF-8 is no PCRE failure here, and a failed "preg_replace()" above is handled
+        self::reset_preg_last_error();
+
+        return $result;
     }
 
     /**
@@ -8838,11 +8887,9 @@ final class UTF8
         $charsMax = \count($chars);
         // characters that already are $obfuscateChar are never counted below (only possible when it is
         // the helper char), so never ask for more than the rest, or the loop below would not end
-        $charsChangeable = 0;
-        foreach ($chars as $char) {
-            if ($char !== $obfuscateChar) {
-                ++$charsChangeable;
-            }
+        $charsChangeable = $charsMax;
+        if ($obfuscateChar === $obfuscateCharHelper) {
+            $charsChangeable -= \count(\array_keys($chars, $obfuscateChar, true));
         }
         $charsMaxChange = \min($charsChangeable, \round($charsMax * $percent));
         $charsCounter = 0;
