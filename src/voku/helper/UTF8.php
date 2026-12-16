@@ -222,13 +222,6 @@ final class UTF8
     private static $ENCODINGS;
 
     /**
-     * @var int[]|null
-     *
-     * @phpstan-var array<string ,int>|null
-     */
-    private static $ORD;
-
-    /**
      * @var string[]|null
      *
      * @phpstan-var array<string, string>|null
@@ -262,13 +255,6 @@ final class UTF8
      * @var array<string, array<string, string>>
      */
     private static $EMOJI_REPLACEMENTS_CACHE = [];
-
-    /**
-     * @var string[]|null
-     *
-     * @phpstan-var array<int, string>|null
-     */
-    private static $CHR;
 
     /**
      * __construct()
@@ -665,14 +651,7 @@ final class UTF8
         }
 
         if ($code_point <= 0x80) { // only for "simple"-chars
-            if (self::$CHR === null) {
-                self::$CHR = self::getData('chr');
-            }
-
-            /**
-             * @psalm-suppress PossiblyNullArrayAccess
-             */
-            $chr = self::$CHR[$code_point];
+            $chr = \chr($code_point);
 
             if ($encoding !== 'UTF-8') {
                 $chr = self::encode($encoding, $chr);
@@ -699,32 +678,23 @@ final class UTF8
         // fallback via vanilla php
         //
 
-        if (self::$CHR === null) {
-            self::$CHR = self::getData('chr');
-        }
-
         $code_point = (int) $code_point;
         if ($code_point <= 0x7FF) {
-            /**
-             * @psalm-suppress PossiblyNullArrayAccess
-             */
-            $chr = self::$CHR[($code_point >> 6) + 0xC0] .
-                   self::$CHR[($code_point & 0x3F) + 0x80];
+            $chr = \chr(($code_point >> 6) + 0xC0) .
+                   \chr(($code_point & 0x3F) + 0x80);
         } elseif ($code_point <= 0xFFFF) {
-            /**
-             * @psalm-suppress PossiblyNullArrayAccess
-             */
-            $chr = self::$CHR[($code_point >> 12) + 0xE0] .
-                   self::$CHR[(($code_point >> 6) & 0x3F) + 0x80] .
-                   self::$CHR[($code_point & 0x3F) + 0x80];
+            $chr = \chr(($code_point >> 12) + 0xE0) .
+                   \chr((($code_point >> 6) & 0x3F) + 0x80) .
+                   \chr(($code_point & 0x3F) + 0x80);
+        } elseif ($code_point <= 0x3FFFFF) {
+            $chr = \chr(($code_point >> 18) + 0xF0) .
+                   \chr((($code_point >> 12) & 0x3F) + 0x80) .
+                   \chr((($code_point >> 6) & 0x3F) + 0x80) .
+                   \chr(($code_point & 0x3F) + 0x80);
         } else {
-            /**
-             * @psalm-suppress PossiblyNullArrayAccess
-             */
-            $chr = self::$CHR[($code_point >> 18) + 0xF0] .
-                   self::$CHR[(($code_point >> 12) & 0x3F) + 0x80] .
-                   self::$CHR[(($code_point >> 6) & 0x3F) + 0x80] .
-                   self::$CHR[($code_point & 0x3F) + 0x80];
+            // no lead byte fits (before: an "Undefined array key" warning, and the bytes without a lead byte); "null"
+            // like "IntlChar::chr()"
+            return null;
         }
 
         if ($encoding !== 'UTF-8') {
@@ -4849,12 +4819,9 @@ final class UTF8
             $chr = self::encode($encoding, $chr);
         }
 
-        if (self::$ORD === null) {
-            self::$ORD = self::getData('ord');
-        }
-
-        if (isset(self::$ORD[$chr])) {
-            return $CHAR_CACHE[$cache_key] = self::$ORD[$chr];
+        // "" and one byte (also with "mbstring.func_overload")
+        if (!isset($chr[1])) {
+            return $CHAR_CACHE[$cache_key] = $chr === '' ? 0 : \ord($chr);
         }
 
         //
@@ -5245,6 +5212,12 @@ final class UTF8
         do {
             $offset_before = $offset;
 
+            // INFO: every BOM of the list starts with one of these bytes, so most strings need no "substr_compare()"
+            //       ("strspn()" also works at the end of the string, and "mbstring.func_overload" does not change it)
+            if (\strspn($str, "\xEF\xC3\x00\x20\xFF\xFE", $offset, 1) === 0) {
+                break;
+            }
+
             foreach (self::$BOM as $bom_string => $bom_byte_length) {
                 if (
                     $offset + $bom_byte_length <= $str_length
@@ -5602,89 +5575,132 @@ final class UTF8
             return $str;
         }
 
-        // invalid UTF-8 is no PCRE failure here
-        self::reset_preg_last_error();
-
         // INFO: all ASCII bytes (for "strspn()"), and for each lead byte of UTF-8 the number of continuation bytes and
-        //       the range of the first one (WHATWG Encoding Standard, "UTF-8 decoder")
+        //       the range of the first one (WHATWG Encoding Standard, "UTF-8 decoder"); only needed if PCRE fails
         /**
          * @psalm-suppress ImpureStaticVariable
          *
          * @var array{0: string, 1: array<string, array{0: int, 1: int, 2: int}>}|null
          */
         static $TABLES = null;
-        if ($TABLES === null) {
-            $ascii_bytes = '';
-            for ($byte = 0; $byte < 0x80; ++$byte) {
-                $ascii_bytes .= \chr($byte);
-            }
-
-            $lead_bytes = [];
-            for ($byte = 0xC2; $byte <= 0xF4; ++$byte) {
-                if ($byte <= 0xDF) {
-                    $lead_bytes[\chr($byte)] = [1, 0x80, 0xBF];
-                } elseif ($byte <= 0xEF) {
-                    $lead_bytes[\chr($byte)] = [2, $byte === 0xE0 ? 0xA0 : 0x80, $byte === 0xED ? 0x9F : 0xBF];
-                } else {
-                    $lead_bytes[\chr($byte)] = [3, $byte === 0xF0 ? 0x90 : 0x80, $byte === 0xF4 ? 0x8F : 0xBF];
-                }
-            }
-
-            $TABLES = [$ascii_bytes, $lead_bytes];
-        }
-
-        [$ascii_bytes, $lead_bytes] = $TABLES;
 
         // INFO: byte offsets, also with "mbstring.func_overload"
         $length = self::strlen_in_byte($str);
         $result = '';
-        $start = 0;
-        $i = 0;
-        while ($i < $length) {
-            $i += \strspn($str, $ascii_bytes, $i);
-            if ($i >= $length) {
-                break;
+        $offset = 0;
+        while ($offset < $length) {
+            // INFO: chunks of at most 64 KiB, so that one "preg_replace()" call stays far below "pcre.backtrack_limit"
+            //       (each valid char is one repetition). Each valid sequence and each maximal subpart starts with a
+            //       byte that is no continuation byte, followed by at most three continuation bytes, so a chunk
+            //       ends before such a byte, or before a continuation byte that follows three others.
+            $end = $offset + 65536;
+            if ($end < $length) {
+                $back = 0;
+                while ($back <= 3 && (\ord($str[$end - $back]) & 0xC0) === 0x80) {
+                    ++$back;
+                }
+
+                if ($back <= 3) {
+                    $end -= $back;
+                }
+            } else {
+                $end = $length;
             }
 
-            if (!isset($lead_bytes[$str[$i]])) {
-                // no lead byte: one U+FFFD for this byte
-                $result .= self::substr_in_byte($str, $start, $i - $start) . "\u{FFFD}";
-                $start = ++$i;
+            $chunk = self::substr_in_byte($str, $offset, $end - $offset);
+            $offset = $end;
+
+            // INFO: valid UTF-8 is skipped ("(*SKIP)(*FAIL)"); then a lead byte with the valid start of its sequence
+            //       (a maximal subpart) or any other byte that is no ASCII is one U+FFFD
+            $replaced = \preg_replace(
+                '/(?:[\x00-\x7F]++|[\xC2-\xDF][\x80-\xBF]|\xE0[\xA0-\xBF][\x80-\xBF]|[\xE1-\xEC\xEE\xEF][\x80-\xBF]{2}|\xED[\x80-\x9F][\x80-\xBF]|\xF0[\x90-\xBF][\x80-\xBF]{2}|[\xF1-\xF3][\x80-\xBF]{3}|\xF4[\x80-\x8F][\x80-\xBF]{2})++(*SKIP)(*FAIL)'
+                . '|\xE0[\xA0-\xBF]|[\xE1-\xEC\xEE\xEF][\x80-\xBF]|\xED[\x80-\x9F]|\xF0[\x90-\xBF][\x80-\xBF]?|[\xF1-\xF3][\x80-\xBF]{1,2}|\xF4[\x80-\x8F][\x80-\xBF]?|[\x80-\xFF]/',
+                "\u{FFFD}",
+                $chunk
+            );
+            if ($replaced !== null) {
+                $result .= $replaced;
 
                 continue;
             }
 
-            [$needed, $lower, $upper] = $lead_bytes[$str[$i]];
-
-            $j = $i + 1;
-            $k = 0;
-            for (; $k < $needed; ++$k, ++$j) {
-                if ($j >= $length) {
-                    break;
+            // INFO: PCRE failed (e.g. a low "pcre.backtrack_limit"): the same byte by byte
+            if ($TABLES === null) {
+                $ascii_bytes = '';
+                for ($byte = 0; $byte < 0x80; ++$byte) {
+                    $ascii_bytes .= \chr($byte);
                 }
 
-                $continuation = \ord($str[$j]);
-                if ($continuation < $lower || $continuation > $upper) {
-                    break;
+                $lead_bytes = [];
+                for ($byte = 0xC2; $byte <= 0xF4; ++$byte) {
+                    if ($byte <= 0xDF) {
+                        $lead_bytes[\chr($byte)] = [1, 0x80, 0xBF];
+                    } elseif ($byte <= 0xEF) {
+                        $lead_bytes[\chr($byte)] = [2, $byte === 0xE0 ? 0xA0 : 0x80, $byte === 0xED ? 0x9F : 0xBF];
+                    } else {
+                        $lead_bytes[\chr($byte)] = [3, $byte === 0xF0 ? 0x90 : 0x80, $byte === 0xF4 ? 0x8F : 0xBF];
+                    }
                 }
 
-                $lower = 0x80;
-                $upper = 0xBF;
+                $TABLES = [$ascii_bytes, $lead_bytes];
             }
 
-            if ($k === $needed) {
+            [$ascii_bytes, $lead_bytes] = $TABLES;
+
+            $chunk_length = self::strlen_in_byte($chunk);
+            $start = 0;
+            $i = 0;
+            while ($i < $chunk_length) {
+                $i += \strspn($chunk, $ascii_bytes, $i);
+                if ($i >= $chunk_length) {
+                    break;
+                }
+
+                if (!isset($lead_bytes[$chunk[$i]])) {
+                    // no lead byte: one U+FFFD for this byte
+                    $result .= self::substr_in_byte($chunk, $start, $i - $start) . "\u{FFFD}";
+                    $start = ++$i;
+
+                    continue;
+                }
+
+                [$needed, $lower, $upper] = $lead_bytes[$chunk[$i]];
+
+                $j = $i + 1;
+                $k = 0;
+                for (; $k < $needed; ++$k, ++$j) {
+                    if ($j >= $chunk_length) {
+                        break;
+                    }
+
+                    $continuation = \ord($chunk[$j]);
+                    if ($continuation < $lower || $continuation > $upper) {
+                        break;
+                    }
+
+                    $lower = 0x80;
+                    $upper = 0xBF;
+                }
+
+                if ($k === $needed) {
+                    $i = $j;
+
+                    continue;
+                }
+
+                // one U+FFFD for the lead byte and the valid continuation bytes behind it, the next byte is read again
+                $result .= self::substr_in_byte($chunk, $start, $i - $start) . "\u{FFFD}";
                 $i = $j;
-
-                continue;
+                $start = $i;
             }
 
-            // one U+FFFD for the lead byte and the valid continuation bytes behind it, the next byte is read again
-            $result .= self::substr_in_byte($str, $start, $i - $start) . "\u{FFFD}";
-            $i = $j;
-            $start = $i;
+            $result .= self::substr_in_byte($chunk, $start);
         }
 
-        return $result . self::substr_in_byte($str, $start);
+        // invalid UTF-8 is no PCRE failure here, and a failed "preg_replace()" above is handled
+        self::reset_preg_last_error();
+
+        return $result;
     }
 
     /**
@@ -7138,6 +7154,26 @@ final class UTF8
         string $str2,
         string $encoding = 'UTF-8'
     ): string {
+        // INFO: valid UTF-8 (the usual case): the common bytes, without the start of a char whose bytes are not all
+        //       common (one comparison in C instead of "mb_substr()" for every char, which scans from the start)
+        if (
+            $encoding === 'UTF-8'
+            &&
+            \preg_match('//u', $str1) === 1
+            &&
+            \preg_match('//u', $str2) === 1
+        ) {
+            $length = \strspn($str1 ^ $str2, "\0");
+            while ($length > 0 && isset($str1[$length]) && (\ord($str1[$length]) & 0xC0) === 0x80) {
+                --$length;
+            }
+
+            return self::substr_in_byte($str1, 0, $length);
+        }
+
+        // invalid UTF-8 is no PCRE failure here
+        self::reset_preg_last_error();
+
         // init
         $longest_common_prefix = '';
 
@@ -7294,6 +7330,32 @@ final class UTF8
         if ($str1 === '' || $str2 === '') {
             return '';
         }
+
+        // INFO: valid UTF-8 (the usual case): the common bytes at the end, from the first char whose bytes are all
+        //       common (one comparison in C instead of "mb_substr()" for every char, which scans from the start)
+        if (
+            $encoding === 'UTF-8'
+            &&
+            \preg_match('//u', $str1) === 1
+            &&
+            \preg_match('//u', $str2) === 1
+        ) {
+            $length1 = self::strlen_in_byte($str1);
+            $length2 = self::strlen_in_byte($str2);
+            $min_length = \min($length1, $length2);
+            $length = \strspn(
+                \strrev(self::substr_in_byte($str1, $length1 - $min_length) ^ self::substr_in_byte($str2, $length2 - $min_length)),
+                "\0"
+            );
+            while ($length > 0 && (\ord($str1[$length1 - $length]) & 0xC0) === 0x80) {
+                --$length;
+            }
+
+            return $length === 0 ? '' : self::substr_in_byte($str1, $length1 - $length);
+        }
+
+        // invalid UTF-8 is no PCRE failure here
+        self::reset_preg_last_error();
 
         if ($encoding === 'UTF-8') {
             $max_length = (int) \min(
@@ -8838,11 +8900,9 @@ final class UTF8
         $charsMax = \count($chars);
         // characters that already are $obfuscateChar are never counted below (only possible when it is
         // the helper char), so never ask for more than the rest, or the loop below would not end
-        $charsChangeable = 0;
-        foreach ($chars as $char) {
-            if ($char !== $obfuscateChar) {
-                ++$charsChangeable;
-            }
+        $charsChangeable = $charsMax;
+        if ($obfuscateChar === $obfuscateCharHelper) {
+            $charsChangeable -= \count(\array_keys($chars, $obfuscateChar, true));
         }
         $charsMaxChange = \min($charsChangeable, \round($charsMax * $percent));
         $charsCounter = 0;
@@ -10289,8 +10349,8 @@ final class UTF8
         }
 
         // iconv and mbstring do not support integer $needle
-        if ((int) $needle === $needle) {
-            $needle = (string) self::chr($needle);
+        if ((int) $needle === $needle && ($needle = self::chr($needle)) === null) {
+            return false; // no character for this code point: never found
         }
         $needle = (string) $needle;
 
@@ -10854,8 +10914,8 @@ final class UTF8
         }
 
         // iconv and mbstring do not support integer $needle
-        if ((int) $needle === $needle && $needle >= 0) {
-            $needle = (string) self::chr($needle);
+        if ((int) $needle === $needle && $needle >= 0 && ($needle = self::chr($needle)) === null) {
+            return false; // no character for this code point: never found
         }
         $needle = (string) $needle;
 
@@ -11024,8 +11084,8 @@ final class UTF8
         }
 
         // iconv and mbstring do not support integer $needle
-        if ((int) $needle === $needle && $needle >= 0) {
-            $needle = (string) self::chr($needle);
+        if ((int) $needle === $needle && $needle >= 0 && ($needle = self::chr($needle)) === null) {
+            return false; // no character for this code point: never found
         }
         $needle = (string) $needle;
 
@@ -13299,14 +13359,6 @@ final class UTF8
         $str_backup = $str;
         $len = \strlen($str);
 
-        if (self::$ORD === null) {
-            self::$ORD = self::getData('ord');
-        }
-
-        if (self::$CHR === null) {
-            self::$CHR = self::getData('chr');
-        }
-
         $no_char_found = '?';
         for ($i = 0, $j = 0; $i < $len; ++$i, ++$j) {
             switch ($str[$i] & "\xF0") {
@@ -13318,8 +13370,8 @@ final class UTF8
 
                         break;
                     }
-                    $c = (self::$ORD[$str[$i] & "\x1F"] << 6) | self::$ORD[$str[++$i] & "\x3F"];
-                    $str[$j] = $c < 256 ? self::$CHR[$c] : $no_char_found;
+                    $c = (\ord($str[$i] & "\x1F") << 6) | \ord($str[++$i] & "\x3F");
+                    $str[$j] = $c < 256 ? \chr($c) : $no_char_found;
 
                     break;
 
@@ -13378,14 +13430,6 @@ final class UTF8
         if (\PHP_VERSION_ID < 80200) {
             $str = @\utf8_encode($str);
         } else {
-            if (self::$ORD === null) {
-                self::$ORD = self::getData('ord');
-            }
-
-            if (self::$CHR === null) {
-                self::$CHR = self::getData('chr');
-            }
-
             // Duplicate the string to avoid overwriting characters in-place
             $str .= $str;
 
@@ -13402,7 +13446,7 @@ final class UTF8
                         break;
                     default:
                         $str[$j] = "\xC3";
-                        $str[++$j] = self::$CHR[self::$ORD[$str[$i]] - 64];
+                        $str[++$j] = \chr(\ord($str[$i]) - 64);
                         break;
                 }
             }
@@ -13682,13 +13726,9 @@ final class UTF8
         $mUcs4 = 0; // cached Unicode character
         $mBytes = 1; // cached expected number of octets in the current sequence
 
-        if (self::$ORD === null) {
-            self::$ORD = self::getData('ord');
-        }
-
         $len = \strlen($str);
         for ($i = 0; $i < $len; ++$i) {
-            $in = self::$ORD[$str[$i]];
+            $in = \ord($str[$i]);
 
             if ($mState === 0) {
                 // When mState is zero we expect either a US-ASCII character or a
@@ -14215,23 +14255,15 @@ final class UTF8
         // init
         $buf = '';
 
-        if (self::$ORD === null) {
-            self::$ORD = self::getData('ord');
-        }
-
-        if (self::$CHR === null) {
-            self::$CHR = self::getData('chr');
-        }
-
         if (self::$WIN1252_TO_UTF8 === null) {
             self::$WIN1252_TO_UTF8 = self::getData('win1252_to_utf8');
         }
 
-        $ordC1 = self::$ORD[$input];
+        $ordC1 = \ord((string) $input);
         if (isset(self::$WIN1252_TO_UTF8[$ordC1])) { // found in Windows-1252 special cases
             $buf .= self::$WIN1252_TO_UTF8[$ordC1];
         } else {
-            $cc1 = self::$CHR[intval(floor($ordC1 / 64))] | "\xC0";
+            $cc1 = \chr($ordC1 >> 6) | "\xC0";
             $cc2 = ((string) $input & "\x3F") | "\x80";
             $buf .= $cc1 . $cc2;
         }

@@ -48,6 +48,12 @@ final class Utf8DecodeRobustnessTest extends \PHPUnit\Framework\TestCase
         static::assertSame('', UTF8::remove_bom("\xEF\xBB\xBF\xEF\xBB\xBF"));
         static::assertSame("a\xEF\xBB\xBF", UTF8::remove_bom("a\xEF\xBB\xBF"));
 
+        // starts like a BOM, but is none
+        static::assertSame('  x', UTF8::remove_bom('  x'));
+        static::assertSame("\xC3\xA4x", UTF8::remove_bom("\xC3\xA4x"));
+        static::assertSame("\xEF\xBB", UTF8::remove_bom("\xEF\xBB"));
+        static::assertSame("\x00z", UTF8::remove_bom("\x00z"));
+
         // "\xFF\xFE\x00\x00" is the UTF-32 (LE) BOM, not the UTF-16 (LE) BOM + "\x00\x00", also after another BOM
         static::assertSame('z', UTF8::remove_bom("\xFF\xFE\x00\x00z"));
         static::assertSame('z', UTF8::remove_bom("\xFE\xFF\xFE\xFF\xFF\xFE\x00\x00z"));
@@ -244,6 +250,68 @@ final class Utf8DecodeRobustnessTest extends \PHPUnit\Framework\TestCase
     }
 
     /**
+     * Long input is checked in chunks of 64 KiB: no sequence is cut at a chunk end, and the result is the same as for
+     * the short input (an ASCII prefix does not change how the bytes behind it are replaced).
+     *
+     * @return void
+     */
+    public function testReplaceInvalidUtf8AcrossChunkEnds()
+    {
+        $tails = [
+            "\xF0\x9F\x98\x83",
+            "\xF0\x9F\x98",
+            "\xF0\x9F\x98\x83\x80\x80\x80\x80",
+            "\x80\x80\x80\x80\x80\x80",
+            "\xE2\x82\xAC\x80\x80\x80\x80",
+            "\xED\xA0\x80\xBF",
+            "\xC3\xA4\xC3\xFF\xC3\xA4",
+            "\xF4\x90\x80\x80\xF4\x8F\xBF\xBF",
+        ];
+
+        foreach ($tails as $tail) {
+            $expected = UTF8::replace_invalid_utf8($tail);
+            for ($pad = 65530; $pad <= 65538; ++$pad) {
+                $prefix = \str_repeat('a', $pad);
+                static::assertSame($prefix . $expected . 'b', UTF8::replace_invalid_utf8($prefix . $tail . 'b'), $pad . ' ' . \bin2hex($tail));
+            }
+        }
+
+        // many chunks of multibyte text
+        $text = \str_repeat('Привет 日本語 😃 ', 20000);
+        static::assertSame($text . "\u{FFFD}" . $text, UTF8::replace_invalid_utf8($text . "\xFF" . $text));
+        static::assertSame(\PREG_NO_ERROR, \preg_last_error());
+    }
+
+    /**
+     * Without PCRE (here: a failing PCRE) the result is the same.
+     *
+     * @runInSeparateProcess
+     */
+    public function testReplaceInvalidUtf8IfPcreFails()
+    {
+        $this->setIni('pcre.jit', '0');
+        $this->setIni('pcre.backtrack_limit', '1');
+
+        $tests = [
+            "a\xE4b"                       => "a\u{FFFD}b",
+            "\xF0\x9Fx"                    => "\u{FFFD}x",
+            "\xC0\x80"                     => "\u{FFFD}\u{FFFD}",
+            "\xED\xA0\x80"                 => "\u{FFFD}\u{FFFD}\u{FFFD}",
+            "\xF4\x90\x80\x80"             => "\u{FFFD}\u{FFFD}\u{FFFD}\u{FFFD}",
+            "\xE2\x82\xAC\x80"             => "€\u{FFFD}",
+            "\xF0\x9F\x98\x83\xF0"         => "😃\u{FFFD}",
+            "ä\xC3\xFFä"                  => "ä\u{FFFD}\u{FFFD}ä",
+        ];
+
+        foreach ($tests as $before => $after) {
+            static::assertSame($after, UTF8::replace_invalid_utf8($before), \bin2hex($before));
+        }
+
+        $prefix = \str_repeat('ä', 32767);
+        static::assertSame($prefix . "😀\u{FFFD}ä", UTF8::replace_invalid_utf8($prefix . "\xF0\x9F\x98\x80\x80ä"));
+    }
+
+    /**
      * @param string $name
      * @param string $value
      *
@@ -255,5 +323,28 @@ final class Utf8DecodeRobustnessTest extends \PHPUnit\Framework\TestCase
             $this->oldIni[$name] = \ini_get($name);
         }
         \ini_set($name, $value);
+    }
+
+    /**
+     * An integer needle that UTF8::chr() cannot convert (null) is never found; it is no empty needle.
+     *
+     * @return void
+     */
+    public function testSearchForCodePointWithoutCharacter()
+    {
+        foreach ([0x110000, 0x400000, \PHP_INT_MAX] as $code_point) {
+            static::assertFalse(@UTF8::strpos('abc', $code_point));
+            static::assertFalse(@UTF8::strrpos('abc', $code_point));
+            static::assertFalse(@UTF8::strripos('abc', $code_point));
+
+            // also with an encoding that decodes any appended filler ("YWJj" is "abc" in BASE64)
+            static::assertFalse(@UTF8::strpos('YWJj', $code_point, 0, 'BASE64'));
+            static::assertFalse(@UTF8::strrpos('YWJj', $code_point, 0, 'BASE64'));
+            static::assertFalse(@UTF8::strripos('YWJj', $code_point, 0, 'BASE64'));
+        }
+
+        static::assertSame(1, UTF8::strpos('aäb', 0xE4));
+        static::assertSame(2, UTF8::strrpos('aba', 0x61));
+        static::assertSame(2, UTF8::strripos('abA', 0x61));
     }
 }
