@@ -15,32 +15,7 @@ use voku\helper\UTF8;
  */
 final class Utf8ChrEncodingTest extends \PHPUnit\Framework\TestCase
 {
-    /**
-     * @var array<string, mixed>|null
-     */
-    private $oldSupport;
-
-    /**
-     * Restores "UTF8::$SUPPORT", also when an assertion failed.
-     */
-    protected function tearDown(): void
-    {
-        if ($this->oldSupport !== null) {
-            $this->supportProperty()->setValue(null, $this->oldSupport);
-            $this->oldSupport = null;
-        }
-    }
-
-    /**
-     * @return array<string, array{0: bool}>
-     */
-    public function supportProvider(): array
-    {
-        return [
-            'native extensions'           => [true],
-            'without mbstring/iconv/intl' => [false],
-        ];
-    }
+    use NativeSupportSwitchTrait;
 
     /**
      * In a separate process: "UTF8::chr()" caches its results per process.
@@ -119,41 +94,5 @@ final class Utf8ChrEncodingTest extends \PHPUnit\Framework\TestCase
         static::assertSame('"\u0080"', UTF8::chr(0x80, 'JSON'));
         static::assertSame(\base64_encode("\xC2\x80"), UTF8::chr(0x80, 'BASE64'));
         static::assertSame(\base64_encode('A'), UTF8::chr(0x41, 'BASE64'));
-    }
-
-    private function setNativeSupport(bool $native)
-    {
-        if ($native) {
-            return;
-        }
-
-        $property = $this->supportProperty();
-        $this->oldSupport = $property->getValue(null);
-
-        $property->setValue(
-            null,
-            \array_merge(
-                $this->oldSupport,
-                [
-                    'mbstring'                      => false,
-                    'mbstring_func_overload'        => false,
-                    'mbstring_regex'                => false,
-                    'iconv'                         => false,
-                    'intl'                          => false,
-                    'intl__transliterator_list_ids' => [],
-                    'intlChar'                      => false,
-                ]
-            )
-        );
-    }
-
-    private function supportProperty(): \ReflectionProperty
-    {
-        $property = new \ReflectionProperty(UTF8::class, 'SUPPORT');
-        if (\PHP_VERSION_ID < 80100) {
-            $property->setAccessible(true);
-        }
-
-        return $property;
     }
 }
