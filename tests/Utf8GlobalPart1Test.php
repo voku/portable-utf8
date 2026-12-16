@@ -231,7 +231,7 @@ final class Utf8GlobalPart1Test extends \PHPUnit\Framework\TestCase
             }
 
             foreach ($testArray as $before => $after) {
-                static::assertSame($after, UTF8::chr(UTF8::ord(UTF8::chr($before))), 'tested: ' . $before);
+                static::assertSame($after ?? "\0" /* UTF8::ord('') is 0 */, UTF8::chr(UTF8::ord(UTF8::chr($before))), 'tested: ' . $before);
             }
         }
 

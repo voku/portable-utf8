@@ -640,7 +640,7 @@ final class UTF8
         if (
             !\is_int($code_point) /* @phpstan-ignore-line | hack for bad inputs */
             ||
-            $code_point <= 0
+            $code_point < 0
         ) {
             return null;
         }
@@ -10369,7 +10369,9 @@ final class UTF8
         if ($clean_utf8) {
             // "mb_strpos()" and "iconv_strpos()" returns wrong position,
             // if invalid characters are found in $haystack before $needle
-            $needle = self::clean($needle);
+            if ($needle !== '' && ($needle = self::clean($needle)) === '') {
+                return false; // clean() removed the whole needle (e.g. "\0"): not an empty needle
+            }
             $haystack = self::clean($haystack);
         }
 
@@ -10933,7 +10935,9 @@ final class UTF8
 
         if ($clean_utf8) {
             // mb_strripos() && iconv_strripos() is not tolerant to invalid characters
-            $needle = self::clean($needle);
+            if ($needle !== '' && ($needle = self::clean($needle)) === '') {
+                return false; // clean() removed the whole needle (e.g. "\0"): not an empty needle
+            }
             $haystack = self::clean($haystack);
         }
 
@@ -11103,7 +11107,9 @@ final class UTF8
 
         if ($clean_utf8) {
             // mb_strrpos && iconv_strrpos is not tolerant to invalid characters
-            $needle = self::clean($needle);
+            if ($needle !== '' && ($needle = self::clean($needle)) === '') {
+                return false; // clean() removed the whole needle (e.g. "\0"): not an empty needle
+            }
             $haystack = self::clean($haystack);
         }
 
