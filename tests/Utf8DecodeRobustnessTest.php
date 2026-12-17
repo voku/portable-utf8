@@ -14,6 +14,10 @@ use voku\helper\UTF8;
  */
 final class Utf8DecodeRobustnessTest extends \PHPUnit\Framework\TestCase
 {
+    use NativeSupportSwitchTrait {
+        tearDown as restoreSupport;
+    }
+
     /**
      * @var array<string, false|string>
      */
@@ -33,6 +37,8 @@ final class Utf8DecodeRobustnessTest extends \PHPUnit\Framework\TestCase
 
         // reset "preg_last_error()"
         \preg_match('/^/', '');
+
+        $this->restoreSupport();
     }
 
     /**
@@ -206,24 +212,74 @@ final class Utf8DecodeRobustnessTest extends \PHPUnit\Framework\TestCase
     /**
      * @runInSeparateProcess
      */
-    public function testCleanReturnsTheInputIfPcreFails()
+    public function testCleanRemovesInvalidUtf8EvenIfPcreFails()
     {
+        // the PCRE code path (PHP >= 8.3 with "mbstring" uses "mb_scrub()")
+        $this->setNativeSupport(false);
         $this->setIni('pcre.jit', '0');
         $this->setIni('pcre.backtrack_limit', '1');
 
-        // before: ""
+        // 6.1.2: "", then the input unchanged; now the invalid bytes are removed byte by byte if PCRE fails
         $str = \str_repeat("a\xE4", 1000);
-        static::assertSame($str, UTF8::clean($str));
-        static::assertGreaterThan(\PREG_NO_ERROR, \preg_last_error());
+        static::assertSame(\str_repeat('a', 1000), UTF8::clean($str, false, false, false, false, false, false));
+    }
+
+    /**
+     * Every byte that is not part of a valid UTF-8 sequence is removed, also overlong forms, UTF-16 surrogates and
+     * code points above U+10FFFF (before, they were kept, so the result was no valid UTF-8).
+     *
+     * @dataProvider supportProvider
+     *
+     * @param bool $native
+     *
+     * @return void
+     */
+    public function testCleanRemovesEveryInvalidSequence(bool $native)
+    {
+        $this->setNativeSupport($native);
+
+        $tests = [
+            ''                                 => '',
+            'abc'                              => 'abc',
+            "ok \xEF\xBF\xBD"                  => "ok \u{FFFD}",
+            "a\xE4b"                           => 'ab',
+            "\xF0\x9Fx"                        => 'x',
+            "<\xC0\xBCscript>"                 => '<script>',
+            "\xC0\x80"                         => '',
+            "\xC1\xBF"                         => '',
+            "\xE0\x80\x80"                     => '',
+            "\xED\xA0\x80\xED\xB0\x80"         => '',
+            "\xF0\x80\x80\x80"                 => '',
+            "\xF4\x90\x80\x80"                 => '',
+            "\xF5\x80\x80\x80\xF7\xBF\xBF\xBF" => '',
+            "\xE2\x82\xAC\x80"                 => '€',
+            "\xF0\x9F\x98\x83\xF0"             => '😃',
+            "\xF4\x8F\xBF\xBF"                 => "\u{10FFFF}",
+        ];
+
+        foreach ($tests as $before => $after) {
+            static::assertSame($after, UTF8::clean($before, false, false, false, false, false, false), \bin2hex($before));
+            static::assertSame(1, \preg_match('//u', UTF8::clean($before)), \bin2hex($before));
+        }
+
+        // invalid UTF-8 is no PCRE failure
+        UTF8::clean("a\xC0\x80b");
+        static::assertSame(\PREG_NO_ERROR, \preg_last_error());
     }
 
     /**
      * Invalid UTF-8 is replaced like by the WHATWG decoder (one U+FFFD per maximal subpart).
      *
+     * @dataProvider supportProvider
+     *
+     * @param bool $native
+     *
      * @return void
      */
-    public function testReplaceInvalidUtf8LikeTheWhatwgDecoder()
+    public function testReplaceInvalidUtf8LikeTheWhatwgDecoder(bool $native)
     {
+        $this->setNativeSupport($native);
+
         $tests = [
             ''                     => '',
             'abc'                  => 'abc',
@@ -250,13 +306,61 @@ final class Utf8DecodeRobustnessTest extends \PHPUnit\Framework\TestCase
     }
 
     /**
-     * Long input is checked in chunks of 64 KiB: no sequence is cut at a chunk end, and the result is the same as for
-     * the short input (an ASCII prefix does not change how the bytes behind it are replaced).
+     * "mb_scrub()" (PHP >= 8.3 with "mbstring") and PCRE replace and remove the same bytes: every string of one to
+     * three boundary bytes, and of four starting with a four-byte lead byte.
      *
      * @return void
      */
-    public function testReplaceInvalidUtf8AcrossChunkEnds()
+    public function testReplaceInvalidUtf8IsTheSameWithAndWithoutMbstring()
     {
+        $bytes = [];
+        foreach ([0x00, 0x41, 0x7F, 0x80, 0x8F, 0x90, 0x9F, 0xA0, 0xBF, 0xC0, 0xC1, 0xC2, 0xDF, 0xE0, 0xE1, 0xEC, 0xED, 0xEE, 0xEF, 0xF0, 0xF1, 0xF3, 0xF4, 0xF5, 0xFF] as $byte) {
+            $bytes[] = \chr($byte);
+        }
+
+        $strings = $bytes;
+        foreach ([1, 2] as $length) {
+            foreach ($strings as $str) {
+                if (\strlen($str) === $length) {
+                    foreach ($bytes as $byte) {
+                        $strings[] = $str . $byte;
+                    }
+                }
+            }
+        }
+        foreach (["\xF0", "\xF1", "\xF4", "\xF5"] as $lead) {
+            foreach ($strings as $str) {
+                if (\strlen($str) === 3) {
+                    $strings[] = $lead . $str;
+                }
+            }
+        }
+
+        $native = [];
+        foreach ($strings as $str) {
+            $native[] = [UTF8::replace_invalid_utf8($str), UTF8::clean($str, false, false, false, false, false, false)];
+        }
+
+        $this->setNativeSupport(false);
+        foreach ($strings as $i => $str) {
+            static::assertSame($native[$i], [UTF8::replace_invalid_utf8($str), UTF8::clean($str, false, false, false, false, false, false)], \bin2hex($str));
+        }
+    }
+
+    /**
+     * Long input is checked in chunks of 64 KiB: no sequence is cut at a chunk end, and the result is the same as for
+     * the short input (an ASCII prefix does not change how the bytes behind it are replaced).
+     *
+     * @dataProvider supportProvider
+     *
+     * @param bool $native
+     *
+     * @return void
+     */
+    public function testReplaceInvalidUtf8AcrossChunkEnds(bool $native)
+    {
+        $this->setNativeSupport($native);
+
         $tails = [
             "\xF0\x9F\x98\x83",
             "\xF0\x9F\x98",
@@ -289,6 +393,8 @@ final class Utf8DecodeRobustnessTest extends \PHPUnit\Framework\TestCase
      */
     public function testReplaceInvalidUtf8IfPcreFails()
     {
+        // the PCRE code path (PHP >= 8.3 with "mbstring" uses "mb_scrub()")
+        $this->setNativeSupport(false);
         $this->setIni('pcre.jit', '0');
         $this->setIni('pcre.backtrack_limit', '1');
 
