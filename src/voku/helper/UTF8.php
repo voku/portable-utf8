@@ -949,7 +949,11 @@ final class UTF8
         }
 
         if ($remove_invisible_characters) {
-            $str = self::remove_invisible_characters($str, $remove_invisible_characters_url_encoded);
+            $str_tmp = self::remove_invisible_characters($str, $remove_invisible_characters_url_encoded);
+            // INFO: "ASCII::remove_invisible_characters()" returns "" if PCRE fails: keep the (valid UTF-8) text then
+            if ($str_tmp !== '' || \preg_last_error() === \PREG_NO_ERROR) {
+                $str = $str_tmp;
+            }
         }
 
         if ($normalize_whitespace) {
@@ -5641,8 +5645,12 @@ final class UTF8
         ) {
             $substitute_character = \mb_substitute_character();
             \mb_substitute_character($replacement === '' ? 'none' : 0xFFFD);
-            $result = \mb_scrub($str, 'UTF-8');
-            \mb_substitute_character($substitute_character);
+            try {
+                $result = \mb_scrub($str, 'UTF-8');
+            } finally {
+                // the setting is for the whole request: restore it also if "mb_scrub()" throws (e.g. disabled)
+                \mb_substitute_character($substitute_character);
+            }
 
             // invalid UTF-8 is no PCRE failure here
             self::reset_preg_last_error();

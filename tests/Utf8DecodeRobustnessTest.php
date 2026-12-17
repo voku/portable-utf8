@@ -222,6 +222,10 @@ final class Utf8DecodeRobustnessTest extends \PHPUnit\Framework\TestCase
         // 6.1.2: "", then the input unchanged; now the invalid bytes are removed byte by byte if PCRE fails
         $str = \str_repeat("a\xE4", 1000);
         static::assertSame(\str_repeat('a', 1000), UTF8::clean($str, false, false, false, false, false, false));
+
+        // the default removal of invisible characters can fail too: the text is kept then (with or without the NUL,
+        // depending on the "portable-ascii" version), not replaced by ""
+        static::assertSame('ab', \str_replace("\0", '', UTF8::clean("a\xE4\0b")));
     }
 
     /**
