@@ -984,6 +984,30 @@ final class UTF8
     }
 
     /**
+     * "$clean_utf8" of the search methods: removes invalid UTF-8 (and e.g. NUL) from $haystack and $needle, because
+     * "mb_strpos()" and "iconv_strpos()" return wrong positions if invalid characters come before the needle.
+     *
+     * @param string $haystack
+     * @param string $needle
+     *
+     * @return bool
+     *              <p>false if clean() removed the whole needle: it is not found then (and not searched as "", which
+     *              is found everywhere)</p>
+     */
+    private static function clean_haystack_and_needle(string &$haystack, string &$needle): bool
+    {
+        $haystack = self::clean($haystack);
+
+        if ($needle === '') {
+            return true;
+        }
+
+        $needle = self::clean($needle);
+
+        return $needle !== '';
+    }
+
+    /**
      * Clean-up a string and show only printable UTF-8 chars at the end  + fix UTF-8 encoding.
      *
      * EXAMPLE: <code>UTF8::cleanup("\xEF\xBB\xBF„Abcdef\xc2\xa0\x20…” — 😃 - DÃ¼sseldorf"); // '„Abcdef  …” — 😃 - Düsseldorf'</code>
@@ -9862,11 +9886,8 @@ final class UTF8
             return false;
         }
 
-        if ($clean_utf8) {
-            // "mb_strpos()" and "iconv_strpos()" returns wrong position,
-            // if invalid characters are found in $haystack before $needle
-            $haystack = self::clean($haystack);
-            $needle = self::clean($needle);
+        if ($clean_utf8 && !self::clean_haystack_and_needle($haystack, $needle)) {
+            return false; // clean() removed the whole needle (e.g. "\0"): not found
         }
 
         if (self::$SUPPORT['mbstring'] === true) {
@@ -9951,11 +9972,8 @@ final class UTF8
             return false;
         }
 
-        if ($clean_utf8) {
-            // "mb_strpos()" and "iconv_strpos()" returns wrong position,
-            // if invalid characters are found in $haystack before $needle
-            $needle = self::clean($needle);
-            $haystack = self::clean($haystack);
+        if ($clean_utf8 && !self::clean_haystack_and_needle($haystack, $needle)) {
+            return false; // clean() removed the whole needle (e.g. "\0"): not found
         }
 
         if ($needle === '') {
@@ -10398,13 +10416,8 @@ final class UTF8
             return false;
         }
 
-        if ($clean_utf8) {
-            // "mb_strpos()" and "iconv_strpos()" returns wrong position,
-            // if invalid characters are found in $haystack before $needle
-            if ($needle !== '' && ($needle = self::clean($needle)) === '') {
-                return false; // clean() removed the whole needle (e.g. "\0"): not an empty needle
-            }
-            $haystack = self::clean($haystack);
+        if ($clean_utf8 && !self::clean_haystack_and_needle($haystack, $needle)) {
+            return false; // clean() removed the whole needle (e.g. "\0"): not found
         }
 
         if ($encoding !== 'UTF-8' && $encoding !== 'CP850') {
@@ -10625,11 +10638,8 @@ final class UTF8
             $encoding = self::normalize_encoding($encoding, 'UTF-8');
         }
 
-        if ($clean_utf8) {
-            // "mb_strpos()" and "iconv_strpos()" returns wrong position,
-            // if invalid characters are found in $haystack before $needle
-            $needle = self::clean($needle);
-            $haystack = self::clean($haystack);
+        if ($clean_utf8 && !self::clean_haystack_and_needle($haystack, $needle)) {
+            return false; // clean() removed the whole needle (e.g. "\0"): not found
         }
 
         //
@@ -10873,11 +10883,8 @@ final class UTF8
             $encoding = self::normalize_encoding($encoding, 'UTF-8');
         }
 
-        if ($clean_utf8) {
-            // "mb_strpos()" and "iconv_strpos()" returns wrong position,
-            // if invalid characters are found in $haystack before $needle
-            $needle = self::clean($needle);
-            $haystack = self::clean($haystack);
+        if ($clean_utf8 && !self::clean_haystack_and_needle($haystack, $needle)) {
+            return false; // clean() removed the whole needle (e.g. "\0"): not found
         }
 
         //
@@ -10965,12 +10972,8 @@ final class UTF8
             return false;
         }
 
-        if ($clean_utf8) {
-            // mb_strripos() && iconv_strripos() is not tolerant to invalid characters
-            if ($needle !== '' && ($needle = self::clean($needle)) === '') {
-                return false; // clean() removed the whole needle (e.g. "\0"): not an empty needle
-            }
-            $haystack = self::clean($haystack);
+        if ($clean_utf8 && !self::clean_haystack_and_needle($haystack, $needle)) {
+            return false; // clean() removed the whole needle (e.g. "\0"): not found
         }
 
         if ($encoding !== 'UTF-8' && $encoding !== 'CP850') {
@@ -11137,12 +11140,8 @@ final class UTF8
             return false;
         }
 
-        if ($clean_utf8) {
-            // mb_strrpos && iconv_strrpos is not tolerant to invalid characters
-            if ($needle !== '' && ($needle = self::clean($needle)) === '') {
-                return false; // clean() removed the whole needle (e.g. "\0"): not an empty needle
-            }
-            $haystack = self::clean($haystack);
+        if ($clean_utf8 && !self::clean_haystack_and_needle($haystack, $needle)) {
+            return false; // clean() removed the whole needle (e.g. "\0"): not found
         }
 
         if ($encoding !== 'UTF-8' && $encoding !== 'CP850') {
@@ -11362,11 +11361,8 @@ final class UTF8
             return false;
         }
 
-        if ($clean_utf8) {
-            // "mb_strpos()" and "iconv_strpos()" returns wrong position,
-            // if invalid characters are found in $haystack before $needle
-            $needle = self::clean($needle);
-            $haystack = self::clean($haystack);
+        if ($clean_utf8 && !self::clean_haystack_and_needle($haystack, $needle)) {
+            return false; // clean() removed the whole needle (e.g. "\0"): not found
         }
 
         if ($needle === '') {
@@ -12099,11 +12095,8 @@ final class UTF8
             $encoding = self::normalize_encoding($encoding, 'UTF-8');
         }
 
-        if ($clean_utf8) {
-            // "mb_strpos()" and "iconv_strpos()" returns wrong position,
-            // if invalid characters are found in $haystack before $needle
-            $needle = self::clean($needle);
-            $haystack = self::clean($haystack);
+        if ($clean_utf8 && !self::clean_haystack_and_needle($haystack, $needle)) {
+            return 0; // clean() removed the whole needle (e.g. "\0"): not found
         }
 
         if ($offset || $length > 0) {
