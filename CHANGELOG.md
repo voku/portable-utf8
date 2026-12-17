@@ -1,6 +1,6 @@
 # Changelog
 
-### 7.0.0 (unreleased)
+### 7.0.0 (2026-12-17)
 
 A major release because files were removed from `src/` (see the upgrade note); no public method signatures change, one method is new (`UTF8::replace_invalid_utf8()`). It also fixes the gaps that `voku/anti-xss` had to work around (voku/anti-xss#232). Upgrade note: `src/voku/helper/data/emoji.php`, `chr.php` and `ord.php` are no longer part of this package (internal data, never public API); code that included `emoji.php` directly can use `\Voku\PortableUtf8EmojiData\EmojiMap::load()` from the new required package `voku/portable-utf8-emoji-data` instead, and `chr.php`/`ord.php` were the same as PHP's `chr()` for 0-255 and `ord()` for one byte (and `''` => 0).
 
