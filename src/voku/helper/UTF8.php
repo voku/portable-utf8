@@ -715,31 +715,25 @@ final class UTF8
      */
     private static function code_point_needle(int $code_point, string $encoding)
     {
+        $utf8 = self::chr($code_point);
+
+        // without mbstring, the needle stays UTF-8: the searches do not use $encoding then (or warn about it)
+        if ($utf8 === null || self::$SUPPORT['mbstring'] !== true) {
+            return $utf8;
+        }
+
         if ($encoding !== 'UTF-8' && $encoding !== 'CP850') {
             $encoding = self::normalize_encoding($encoding, 'UTF-8');
         }
 
-        $utf8 = self::chr($code_point);
-        if ($utf8 === null || $encoding === 'UTF-8') {
+        if ($encoding === 'UTF-8') {
             return $utf8;
         }
 
-        $chr = self::chr($code_point, $encoding);
+        $chr = (string) \mb_convert_encoding($utf8, $encoding, 'UTF-8');
 
-        // no character in $encoding: the conversion returns its substitute "?" (mbstring) or the UTF-8 bytes
-        if (
-            $code_point !== 0x3F
-            &&
-            (
-                $chr === self::chr(0x3F, $encoding)
-                ||
-                ($code_point >= 0x80 && $chr === $utf8)
-            )
-        ) {
-            return null;
-        }
-
-        return $chr;
+        // a code point without a character in $encoding does not come back (but the substitute character, or nothing)
+        return (string) \mb_convert_encoding($chr, 'UTF-8', $encoding) === $utf8 ? $chr : null;
     }
 
     /**
