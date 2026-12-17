@@ -5642,6 +5642,8 @@ final class UTF8
             self::$SUPPORT['mbstring'] === true
             &&
             ($replacement === "\u{FFFD}" || $replacement === '')
+            &&
+            \function_exists('mb_scrub') // e.g. "disable_functions" without the polyfill: PCRE below
         ) {
             $substitute_character = \mb_substitute_character();
             \mb_substitute_character($replacement === '' ? 'none' : 0xFFFD);
