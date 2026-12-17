@@ -938,34 +938,22 @@ final class UTF8
         bool $remove_invisible_characters = true,
         bool $remove_invisible_characters_url_encoded = false
     ): string {
-        // http://stackoverflow.com/questions/1401317/remove-non-utf8-characters-from-string
-        // caused connection reset problem on larger strings
-
-        $regex = '/
-          (
-            (?: [\x00-\x7F]               # single-byte sequences   0xxxxxxx
-            |   [\xC0-\xDF][\x80-\xBF]    # double-byte sequences   110xxxxx 10xxxxxx
-            |   [\xE0-\xEF][\x80-\xBF]{2} # triple-byte sequences   1110xxxx 10xxxxxx * 2
-            |   [\xF0-\xF7][\x80-\xBF]{3} # quadruple-byte sequence 11110xxx 10xxxxxx * 3
-            ){1,100}                      # ...one or more times
-          )
-        | ( [\x80-\xBF] )                 # invalid byte in range 10000000 - 10111111
-        | ( [\xC0-\xFF] )                 # invalid byte in range 11000000 - 11111111
-        /x';
-        $str_tmp = \preg_replace($regex, '$1', $str);
-        if ($str_tmp === null) {
-            // INFO: PCRE failed (e.g. "pcre.backtrack_limit"): the input is returned unchanged (before: ""), and
-            //       without another PCRE call, so that "preg_last_error()" tells the caller about it
-            return $str;
-        }
-        $str = $str_tmp;
+        // INFO: every byte that is not part of a valid UTF-8 sequence is removed, also overlong forms (e.g. "\xC0\xBC"
+        //       for "<"), UTF-16 surrogates ("\xED\xA0\x80") and code points above U+10FFFF (before, the regex
+        //       accepted any lead byte with the right number of continuation bytes, so these were kept); valid UTF-8
+        //       is checked once and not copied, and a PCRE failure is handled byte by byte
+        $str = self::scrub_utf8($str, '');
 
         if ($replace_diamond_question_mark) {
             $str = self::replace_diamond_question_mark($str);
         }
 
         if ($remove_invisible_characters) {
-            $str = self::remove_invisible_characters($str, $remove_invisible_characters_url_encoded);
+            $str_tmp = self::remove_invisible_characters($str, $remove_invisible_characters_url_encoded);
+            // INFO: "ASCII::remove_invisible_characters()" returns "" if PCRE fails: keep the (valid UTF-8) text then
+            if ($str_tmp !== '' || \preg_last_error() === \PREG_NO_ERROR) {
+                $str = $str_tmp;
+            }
         }
 
         if ($normalize_whitespace) {
@@ -5623,12 +5611,53 @@ final class UTF8
      */
     public static function replace_invalid_utf8(string $str): string
     {
+        return self::scrub_utf8($str, "\u{FFFD}");
+    }
+
+    /**
+     * Replaces each invalid UTF-8 sequence (maximal subpart) with $replacement: "\u{FFFD}" for
+     * "UTF8::replace_invalid_utf8()", "" for "UTF8::clean()".
+     *
+     * @param string $str
+     * @param string $replacement
+     *
+     * @return string
+     */
+    private static function scrub_utf8(string $str, string $replacement): string
+    {
         if ($str === '') {
             return '';
         }
 
         if (\preg_match('//u', $str) === 1) {
             return $str;
+        }
+
+        // INFO: the UTF-8 decoder of "mbstring" in PHP >= 8.3 also replaces each maximal subpart, and it is about three
+        //       times faster than PCRE; older versions differ (e.g. PHP 8.1.0 gives one "\u{FFFD}" for "\xDF\xC0"),
+        //       and the polyfill is slower; "none" removes the invalid bytes
+        if (
+            \PHP_VERSION_ID >= 80300
+            &&
+            self::$SUPPORT['mbstring'] === true
+            &&
+            ($replacement === "\u{FFFD}" || $replacement === '')
+            &&
+            \function_exists('mb_scrub') // e.g. "disable_functions" without the polyfill: PCRE below
+        ) {
+            $substitute_character = \mb_substitute_character();
+            \mb_substitute_character($replacement === '' ? 'none' : 0xFFFD);
+            try {
+                $result = \mb_scrub($str, 'UTF-8');
+            } finally {
+                // the setting is for the whole request: restore it also if "mb_scrub()" throws (e.g. disabled)
+                \mb_substitute_character($substitute_character);
+            }
+
+            // invalid UTF-8 is no PCRE failure here
+            self::reset_preg_last_error();
+
+            return $result;
         }
 
         // INFO: all ASCII bytes (for "strspn()"), and for each lead byte of UTF-8 the number of continuation bytes and
@@ -5671,7 +5700,7 @@ final class UTF8
             $replaced = \preg_replace(
                 '/(?:[\x00-\x7F]++|[\xC2-\xDF][\x80-\xBF]|\xE0[\xA0-\xBF][\x80-\xBF]|[\xE1-\xEC\xEE\xEF][\x80-\xBF]{2}|\xED[\x80-\x9F][\x80-\xBF]|\xF0[\x90-\xBF][\x80-\xBF]{2}|[\xF1-\xF3][\x80-\xBF]{3}|\xF4[\x80-\x8F][\x80-\xBF]{2})++(*SKIP)(*FAIL)'
                 . '|\xE0[\xA0-\xBF]|[\xE1-\xEC\xEE\xEF][\x80-\xBF]|\xED[\x80-\x9F]|\xF0[\x90-\xBF][\x80-\xBF]?|[\xF1-\xF3][\x80-\xBF]{1,2}|\xF4[\x80-\x8F][\x80-\xBF]?|[\x80-\xFF]/',
-                "\u{FFFD}",
+                $replacement,
                 $chunk
             );
             if ($replaced !== null) {
@@ -5713,8 +5742,8 @@ final class UTF8
                 }
 
                 if (!isset($lead_bytes[$chunk[$i]])) {
-                    // no lead byte: one U+FFFD for this byte
-                    $result .= self::substr_in_byte($chunk, $start, $i - $start) . "\u{FFFD}";
+                    // no lead byte: one $replacement for this byte
+                    $result .= self::substr_in_byte($chunk, $start, $i - $start) . $replacement;
                     $start = ++$i;
 
                     continue;
@@ -5744,8 +5773,8 @@ final class UTF8
                     continue;
                 }
 
-                // one U+FFFD for the lead byte and the valid continuation bytes behind it, the next byte is read again
-                $result .= self::substr_in_byte($chunk, $start, $i - $start) . "\u{FFFD}";
+                // one $replacement for the lead byte and the valid continuation bytes behind it, the next byte is read again
+                $result .= self::substr_in_byte($chunk, $start, $i - $start) . $replacement;
                 $i = $j;
                 $start = $i;
             }
