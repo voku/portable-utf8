@@ -1992,6 +1992,45 @@ final class Utf8GlobalPart1Test extends \PHPUnit\Framework\TestCase
         }
     }
 
+    /**
+     * "is_binary($str, true)" skips finfo for strings without a control char that libmagic never counts as text:
+     * finfo must not say "binary" for such a string (two or more bytes), with the libmagic of every PHP version.
+     */
+    public function testIsBinaryStrictSkipsFinfoOnlyForText()
+    {
+        if (!\class_exists('finfo')) {
+            static::markTestSkipped('finfo is not supported');
+        }
+
+        $finfo = new \finfo(\FILEINFO_MIME_ENCODING);
+        $prefixes = ['', '%PDF-1.4', "\x89PNG\r\n", 'GIF89a', "PK\x03\x04", "\x1f\x8b", '{\\rtf1', '<?xml ', 'MZ', "\xEF\xBB\xBF", "\xFF\xFE", '#!/bin/sh', "\x7fELF"];
+        $parts = ['a', ' ', "\t", "\n", "\r", "\x0B", "\x0C", "\x07", "\x08", "\x1B", 'ä', '€', '😀', "\u{0085}", "\u{FEFF}", "\x80", "\xC0\xAF", "\xED\xA0\x80", "\xE4", "\xFF", "\x00", "\x01", "\x1C", "\x7F"];
+        \mt_srand(42);
+        $checked = 0;
+        for ($i = 0; $i < 3000; ++$i) {
+            $prefix = $prefixes[\mt_rand(0, \count($prefixes) - 1)];
+            $str = $prefix;
+            for ($j = \mt_rand(0, 10); $j > 0; --$j) {
+                $str .= $parts[\mt_rand(0, \count($parts) - 1)];
+            }
+
+            if (\strlen($str) < 2 || \preg_match('/[\x00-\x06\x0E-\x1A\x1C-\x1F\x7F]/', $str)) {
+                continue;
+            }
+
+            ++$checked;
+            static::assertNotSame('binary', $finfo->buffer($str), \bin2hex($str));
+            if ($prefix === '') { // (a file signature, e.g. PNG, is "binary" before finfo is asked)
+                static::assertFalse(UTF8::is_binary($str, true), \bin2hex($str));
+            }
+        }
+        static::assertGreaterThan(500, $checked);
+
+        // finfo is still asked for strings with such a control char, and for one byte
+        static::assertTrue(UTF8::is_binary("a\x01b", true));
+        static::assertSame($finfo->buffer('a') === 'binary', UTF8::is_binary('a', true));
+    }
+
     public function testIsBinaryStrict()
     {
         if (!\class_exists('finfo')) {

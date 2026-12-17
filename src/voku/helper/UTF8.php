@@ -26,6 +26,14 @@ namespace voku\helper;
 final class UTF8
 {
     /**
+     * The chars of "\\s" in "mb_ereg_replace()" (Oniguruma, UTF-8), as a PCRE char class: the default chars of
+     * "UTF8::trim()", "UTF8::ltrim()" and "UTF8::rtrim()" (PCRE "\\s" with "/u" also matches U+180E).
+     *
+     * @var string
+     */
+    private const TRIM_WHITESPACE = '[\t-\r \x{85}\x{A0}\x{1680}\x{2000}-\x{200A}\x{2028}\x{2029}\x{202F}\x{205F}\x{3000}]';
+
+    /**
      * Bom => Byte-Length
      *
      * INFO: https://en.wikipedia.org/wiki/Byte_order_mark
@@ -3686,6 +3694,13 @@ final class UTF8
                 throw new \RuntimeException('ext-fileinfo: is not installed');
             }
 
+            // INFO: libmagic (finfo) only says "binary" for two or more bytes if one of them is a control char that is
+            //       never in text (NUL, \x01-\x06, \x0E-\x1A, \x1C-\x1F, \x7F): skip the slow call (about 0.5 ms, also
+            //       for a short string) for all other strings, e.g. every UTF-8 text from "UTF8::encode()"
+            if (\strlen($input) > 1 && \preg_match('/[\x00-\x06\x0E-\x1A\x1C-\x1F\x7F]/', $input) === 0) {
+                return false;
+            }
+
             /**
              * @psalm-suppress ImpureMethodCall - it will return the same result for the same file ...
              */
@@ -4486,24 +4501,32 @@ final class UTF8
             return '';
         }
 
-        if (self::$SUPPORT['mbstring_regex'] === true) {
-            if ($chars !== null) {
-                /** @noinspection PregQuoteUsageInspection */
-                $chars = \preg_quote($chars);
-                $pattern = "^[{$chars}]+";
-            } else {
-                $pattern = '^[\\s]+';
+        if ($chars === null) {
+            // invalid UTF-8: "", like "mb_ereg_replace()" and "preg_replace()" before
+            if (\preg_match('//u', $str) !== 1) {
+                return '';
             }
+
+            // INFO: ASCII whitespace via "ltrim()"; PCRE only if a multibyte whitespace char can be at the start
+            //       (lead byte \xC2, \xE1, \xE2 or \xE3): about 50 times faster than "mb_ereg_replace()" for 2 KB
+            $str = \ltrim($str, " \t\n\r\x0B\x0C");
+            if ($str !== '' && \strpos("\xC2\xE1\xE2\xE3", $str[0]) !== false) {
+                $str = (string) \preg_replace('/^' . self::TRIM_WHITESPACE . '+/u', '', $str);
+            }
+
+            return $str;
+        }
+
+        if (self::$SUPPORT['mbstring_regex'] === true) {
+            /** @noinspection PregQuoteUsageInspection */
+            $chars = \preg_quote($chars);
+            $pattern = "^[{$chars}]+";
 
             return (string) \mb_ereg_replace($pattern, '', $str);
         }
 
-        if ($chars !== null) {
-            $chars = \preg_quote($chars, '/');
-            $pattern = "^[{$chars}]+";
-        } else {
-            $pattern = '^[\\s]+';
-        }
+        $chars = \preg_quote($chars, '/');
+        $pattern = "^[{$chars}]+";
 
         return self::regex_replace($str, $pattern, '');
     }
@@ -5842,24 +5865,32 @@ final class UTF8
             return '';
         }
 
-        if (self::$SUPPORT['mbstring_regex'] === true) {
-            if ($chars !== null) {
-                /** @noinspection PregQuoteUsageInspection */
-                $chars = \preg_quote($chars);
-                $pattern = "[{$chars}]+$";
-            } else {
-                $pattern = '[\\s]+$';
+        if ($chars === null) {
+            // invalid UTF-8: "", like "mb_ereg_replace()" and "preg_replace()" before
+            if (\preg_match('//u', $str) !== 1) {
+                return '';
             }
+
+            // INFO: ASCII whitespace via "rtrim()"; PCRE over the string only if it ends with a multibyte whitespace
+            //       char (the bytes of U+0085, U+00A0, U+1680, U+2000-U+200A, U+2028, U+2029, U+202F, U+205F or U+3000)
+            $str = \rtrim($str, " \t\n\r\x0B\x0C");
+            if ($str !== '' && \preg_match('/(?:\xC2[\x85\xA0]|\xE1\x9A\x80|\xE2\x80[\x80-\x8A\xA8\xA9\xAF]|\xE2\x81\x9F|\xE3\x80\x80)\z/', \substr($str, -3)) === 1) {
+                $str = (string) \preg_replace('/' . self::TRIM_WHITESPACE . '+\z/u', '', $str);
+            }
+
+            return $str;
+        }
+
+        if (self::$SUPPORT['mbstring_regex'] === true) {
+            /** @noinspection PregQuoteUsageInspection */
+            $chars = \preg_quote($chars);
+            $pattern = "[{$chars}]+$";
 
             return (string) \mb_ereg_replace($pattern, '', $str);
         }
 
-        if ($chars !== null) {
-            $chars = \preg_quote($chars, '/');
-            $pattern = "[{$chars}]+$";
-        } else {
-            $pattern = '[\\s]+$';
-        }
+        $chars = \preg_quote($chars, '/');
+        $pattern = "[{$chars}]+$";
 
         return self::regex_replace($str, $pattern, '');
     }
@@ -9931,25 +9962,31 @@ final class UTF8
 
         $encoding = self::normalize_encoding($encoding, 'UTF-8');
 
-        if (
-            $encoding === 'UTF-8' // INFO: "grapheme_stripos()" can't handle other encodings
-            &&
-            $offset >= 0 // grapheme_stripos() can't handle negative offset
-            &&
-            self::$SUPPORT['intl'] === true
-        ) {
-            $return_tmp = \grapheme_stripos($haystack, $needle, $offset);
-            if ($return_tmp !== false) {
-                return $return_tmp;
-            }
-        }
-
         //
         // fallback for ascii only
         //
 
         if (ASCII::is_ascii($haystack . $needle)) {
             return \stripos($haystack, $needle, $offset);
+        }
+
+        //
+        // fallback via PCRE: "/iu" matches with the simple case folding, like "mb_stripos()", and finds the needle in
+        // $haystack itself, so the position is the number of chars before it (no case conversion of $haystack)
+        //
+
+        if ($offset === 0 && $encoding === 'UTF-8') {
+            $result = \preg_match('/' . \preg_quote($needle, '/') . '/iu', $haystack, $match, \PREG_OFFSET_CAPTURE);
+            if ($result === 0) {
+                return false;
+            }
+
+            if ($result === 1) {
+                return (int) self::strlen(\substr($haystack, 0, $match[0][1]));
+            }
+
+            // invalid UTF-8 or a PCRE error: the vanilla code below
+            self::reset_preg_last_error();
         }
 
         //
@@ -10036,17 +10073,6 @@ final class UTF8
             \trigger_error('UTF8::stristr() without mbstring cannot handle "' . $encoding . '" encoding', \E_USER_WARNING);
         }
 
-        if (
-            $encoding === 'UTF-8' // INFO: "grapheme_stristr()" can't handle other encodings
-            &&
-            self::$SUPPORT['intl'] === true
-        ) {
-            $return_tmp = \grapheme_stristr($haystack, $needle, $before_needle);
-            if ($return_tmp !== false) {
-                return $return_tmp;
-            }
-        }
-
         if (ASCII::is_ascii($needle . $haystack)) {
             return \stristr($haystack, $needle, $before_needle);
         }
@@ -10061,7 +10087,8 @@ final class UTF8
             return $match[1];
         }
 
-        return self::substr($haystack, (int) self::strlen($match[1], $encoding), null, $encoding);
+        // the match is a byte prefix of $haystack: no need to count its chars
+        return \substr($haystack, \strlen($match[1]));
     }
 
     /**
@@ -10149,27 +10176,16 @@ final class UTF8
         }
 
         //
-        // fallback via iconv
-        //
-
-        if (self::$SUPPORT['iconv'] === true) {
-            $return_tmp = \iconv_strlen($str, $encoding);
-            if ($return_tmp !== false) {
-                return $return_tmp;
-            }
-        }
-
-        //
-        // fallback via intl
+        // fallback via iconv (not for UTF-8: the vanilla code below is much faster than "iconv_*()" with glibc)
         //
 
         if (
-            $encoding === 'UTF-8' // INFO: "grapheme_strlen()" can't handle other encodings
+            $encoding !== 'UTF-8'
             &&
-            self::$SUPPORT['intl'] === true
+            self::$SUPPORT['iconv'] === true
         ) {
-            $return_tmp = \grapheme_strlen($str);
-            if ($return_tmp !== false && $return_tmp !== null) {
+            $return_tmp = \iconv_strlen($str, $encoding);
+            if ($return_tmp !== false) {
                 return $return_tmp;
             }
         }
@@ -10186,14 +10202,21 @@ final class UTF8
         // fallback via vanilla php
         //
 
-        \preg_match_all('/./us', $str, $parts);
-
-        $return_tmp = \count($parts[0]);
-        if ($return_tmp === 0) {
+        // invalid UTF-8: false, like "preg_match_all('/./us')" before
+        if (\preg_match('//u', $str) !== 1) {
             return false;
         }
 
-        return $return_tmp;
+        // INFO: every byte that is no continuation byte (\x80-\xBF) starts a char; "count_chars()" counts all bytes
+        //       in one pass (2.9 KB: about 4 µs, "preg_match_all('/./us')" with the matches: about 100 µs)
+        $length = \strlen($str);
+        foreach (\count_chars($str, 1) as $byte => $count) {
+            if ($byte >= 0x80 && $byte <= 0xBF) {
+                $length -= $count;
+            }
+        }
+
+        return $length;
     }
 
     /**
@@ -10492,27 +10515,12 @@ final class UTF8
         }
 
         //
-        // fallback via intl
+        // fallback via iconv (not for UTF-8: the vanilla code below is much faster than "iconv_*()" with glibc)
         //
 
         if (
-            $encoding === 'UTF-8' // INFO: "grapheme_strpos()" can't handle other encodings
+            $encoding !== 'UTF-8'
             &&
-            $offset >= 0 // grapheme_strpos() can't handle negative offset
-            &&
-            self::$SUPPORT['intl'] === true
-        ) {
-            $return_tmp = \grapheme_strpos($haystack, $needle, $offset);
-            if ($return_tmp !== false) {
-                return $return_tmp;
-            }
-        }
-
-        //
-        // fallback via iconv
-        //
-
-        if (
             $offset >= 0 // iconv_strpos() can't handle negative offset
             &&
             self::$SUPPORT['iconv'] === true
@@ -10711,10 +10719,14 @@ final class UTF8
         }
 
         //
-        // fallback via iconv
+        // fallback via iconv (not for UTF-8: the vanilla code below is much faster than "iconv_*()" with glibc)
         //
 
-        if (self::$SUPPORT['iconv'] === true) {
+        if (
+            $encoding !== 'UTF-8'
+            &&
+            self::$SUPPORT['iconv'] === true
+        ) {
             $needle_tmp = self::substr($needle, 0, 1, $encoding);
             if ($needle_tmp === false) {
                 return false;
@@ -11045,28 +11057,29 @@ final class UTF8
         }
 
         //
-        // fallback via intl
-        //
-
-        if (
-            $encoding === 'UTF-8' // INFO: "grapheme_strripos()" can't handle other encodings
-            &&
-            $offset >= 0 // grapheme_strripos() can't handle negative offset
-            &&
-            self::$SUPPORT['intl'] === true
-        ) {
-            $return_tmp = \grapheme_strripos($haystack, $needle, $offset);
-            if ($return_tmp !== false) {
-                return $return_tmp;
-            }
-        }
-
-        //
         // fallback for ascii only
         //
 
         if (ASCII::is_ascii($haystack . $needle)) {
             return \strripos($haystack, $needle, $offset);
+        }
+
+        //
+        // fallback via PCRE (see "UTF8::stripos()"): the greedy ".*" finds the last match, also an overlapping one
+        //
+
+        if ($offset === 0 && $encoding === 'UTF-8') {
+            $result = \preg_match('/.*(' . \preg_quote($needle, '/') . ')/ius', $haystack, $match, \PREG_OFFSET_CAPTURE);
+            if ($result === 0) {
+                return false;
+            }
+
+            if ($result === 1) {
+                return (int) self::strlen(\substr($haystack, 0, $match[1][1]));
+            }
+
+            // invalid UTF-8 or a PCRE error: the vanilla code below
+            self::reset_preg_last_error();
         }
 
         //
@@ -11210,23 +11223,6 @@ final class UTF8
              * @psalm-suppress ImpureFunctionCall - this is only a warning
              */
             \trigger_error('UTF8::strrpos() without mbstring cannot handle "' . $encoding . '" encoding', \E_USER_WARNING);
-        }
-
-        //
-        // fallback via intl
-        //
-
-        if (
-            $offset >= 0 // grapheme_strrpos() can't handle negative offset
-            &&
-            $encoding === 'UTF-8' // INFO: "grapheme_strrpos()" can't handle other encodings
-            &&
-            self::$SUPPORT['intl'] === true
-        ) {
-            $return_tmp = \grapheme_strrpos($haystack, $needle, $offset);
-            if ($return_tmp !== false) {
-                return $return_tmp;
-            }
         }
 
         //
@@ -11442,21 +11438,6 @@ final class UTF8
         }
 
         //
-        // fallback via intl
-        //
-
-        if (
-            $encoding === 'UTF-8' // INFO: "grapheme_strstr()" can't handle other encodings
-            &&
-            self::$SUPPORT['intl'] === true
-        ) {
-            $return_tmp = \grapheme_strstr($haystack, $needle, $before_needle);
-            if ($return_tmp !== false) {
-                return $return_tmp;
-            }
-        }
-
-        //
         // fallback for ascii only
         //
 
@@ -11478,7 +11459,8 @@ final class UTF8
             return $match[1];
         }
 
-        return self::substr($haystack, (int) self::strlen($match[1]));
+        // the match is a byte prefix of $haystack: no need to count its chars
+        return \substr($haystack, \strlen($match[1]));
     }
 
     /**
@@ -11981,27 +11963,12 @@ final class UTF8
         }
 
         //
-        // fallback via intl
+        // fallback via iconv (not for UTF-8: the vanilla code below is much faster than "iconv_*()" with glibc)
         //
 
         if (
-            $encoding === 'UTF-8' // INFO: "grapheme_substr()" can't handle other encodings
+            $encoding !== 'UTF-8'
             &&
-            $offset >= 0 // grapheme_substr() can't handle negative offset
-            &&
-            self::$SUPPORT['intl'] === true
-        ) {
-            $return_tmp = \grapheme_substr($str, $offset, $length);
-            if ($return_tmp !== false) {
-                return $return_tmp;
-            }
-        }
-
-        //
-        // fallback via iconv
-        //
-
-        if (
             $length >= 0 // "iconv_substr()" can't handle negative length
             &&
             self::$SUPPORT['iconv'] === true
@@ -13162,24 +13129,20 @@ final class UTF8
             return '';
         }
 
+        if ($chars === null) {
+            return self::rtrim(self::ltrim($str));
+        }
+
         if (self::$SUPPORT['mbstring_regex'] === true) {
-            if ($chars !== null) {
-                /** @noinspection PregQuoteUsageInspection */
-                $chars = \preg_quote($chars);
-                $pattern = "^[{$chars}]+|[{$chars}]+\$";
-            } else {
-                $pattern = '^[\\s]+|[\\s]+$';
-            }
+            /** @noinspection PregQuoteUsageInspection */
+            $chars = \preg_quote($chars);
+            $pattern = "^[{$chars}]+|[{$chars}]+\$";
 
             return (string) \mb_ereg_replace($pattern, '', $str);
         }
 
-        if ($chars !== null) {
-            $chars = \preg_quote($chars, '/');
-            $pattern = "^[{$chars}]+|[{$chars}]+\$";
-        } else {
-            $pattern = '^[\\s]+|[\\s]+$';
-        }
+        $chars = \preg_quote($chars, '/');
+        $pattern = "^[{$chars}]+|[{$chars}]+\$";
 
         return self::regex_replace($str, $pattern, '');
     }
