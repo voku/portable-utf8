@@ -2,43 +2,111 @@
 
 ### 7.0.0 (2026-12-17)
 
-A major release because files were removed from `src/` (see the upgrade note); no public method signatures change, one method is new (`UTF8::replace_invalid_utf8()`). It also fixes the gaps that `voku/anti-xss` had to work around (voku/anti-xss#232). Upgrade note: `src/voku/helper/data/emoji.php`, `chr.php` and `ord.php` are no longer part of this package (internal data, never public API); code that included `emoji.php` directly can use `\Voku\PortableUtf8EmojiData\EmojiMap::load()` from the new required package `voku/portable-utf8-emoji-data` instead, and `chr.php`/`ord.php` were the same as PHP's `chr()` for 0-255 and `ord()` for one byte (and `''` => 0). It also requires `voku/portable-ascii` `^3.0` instead of `~2.1.0` (see below).
+## **portable-utf8 7.0 – What's changed?**
 
-- fixed `UTF8::is_utf16()` and `UTF8::is_utf32()`: UTF-16/UTF-32 text without digits was not detected (e.g. "Hello World" or "Grüße" in UTF-16LE gave `false`). The check looked for the decoded characters among the character counts instead of the characters, so only digits matched by accident. Now text with ASCII characters (spaces, punctuation, Latin letters) is detected in both byte orders; text without any (e.g. only CJK characters) is still not detected, as before. A byte order is only returned for valid UTF-16/UTF-32 (an incomplete last character, also the first half of a UTF-16 surrogate pair, is ignored for the validation and for the byte order), so binary files such as PDFs are not detected by the now working check; a BOM of the checked width (UTF-16 or UTF-32) decides the byte order: the text behind this BOM must be valid in it, otherwise the result is `false` (other BOMs behind it are not removed for this check; "\xFF\xFE\x00\x00" counts as a UTF-32LE BOM, also for `UTF8::is_utf16()`); the byte lengths are also correct with "mbstring.func_overload" (PHP 7). Pointed out by a commit in the tingv/portable-utf8 fork (18c84792b)
-- new `UTF8::replace_invalid_utf8()`: replaces each invalid UTF-8 sequence with one U+FFFD, like the WHATWG decoder (browsers) and `mb_scrub()` on PHP >= 8.3, on every PHP version and without mbstring (PHP >= 8.3 with mbstring: `mb_scrub()`; else one byte-mode PCRE call per 64 KiB; if PCRE fails, e.g. for a low `pcre.backtrack_limit`, the same result byte by byte); valid UTF-8 is returned unchanged
-- `UTF8::replace_diamond_question_mark()` gives the same result with and without mbstring and on every PHP version: each invalid UTF-8 sequence (maximal subpart) is replaced with `$replacement_char` through `UTF8::replace_invalid_utf8()` (without mbstring, the invalid bytes were removed, and also invisible characters such as a form feed, which is whitespace in HTML; PHP 8.1.0's mbstring gave one replacement for `"\xDF\xC0"`, other versions two). Valid UTF-8 is no longer copied through `mb_convert_encoding()`
-- fixed `UTF8::replace_diamond_question_mark()` with mbstring for a `$replacement_char` that is not one ASCII char: invalid UTF-8 was replaced with the char of the code point `ord($replacement_char)`, e.g. `Ã` for `é`, and only `X` for `XYZ`; now the whole `$replacement_char` is inserted, as for `U+FFFD`
-- fixed `UTF8::replace_diamond_question_mark()` for a `$replacement_char` that contains U+FFFD: it was replaced again (`"\u{FFFD}x"` gave `"\u{FFFD}xx"`)
-- with `mbstring.func_overload` (PHP < 8), `UTF8::remove_bom()`, `UTF8::replace_invalid_utf8()` and the `%uXXXX` decoding of `UTF8::rawurldecode()` work with byte offsets (`UTF8::strlen_in_byte()`, `UTF8::substr_in_byte()`, `UTF8::strpos_in_byte()`)
-- fixed `UTF8::remove_bom()` for a run of BOMs (`"\xEF\xBB\xBF\xEF\xBB\xBFa"`): only the first was removed, now all leading BOMs are removed (one `substr()` instead of one per BOM)
-- a PCRE failure (e.g. `pcre.backtrack_limit`) no longer turns a string into `""` or a partly decoded string: `UTF8::clean()` removes the invalid UTF-8 byte by byte then (see below) and keeps the text if the removal of invisible characters fails, and `UTF8::to_utf8()` (also with `$decode_html_entity_to_utf8`), `UTF8::html_entity_decode()` and `UTF8::rawurldecode()` return their input unchanged then, and `preg_last_error()` still reports the error (before, a later PCRE call could reset it); `UTF8::to_utf8()` with an array returns the whole array unchanged if one element fails (before: the elements before it converted, and a later element reset the error)
-- fixed `UTF8::clean()`: it kept invalid UTF-8 that has the shape of a UTF-8 sequence, so its result was not always valid UTF-8: overlong forms (e.g. `"\xC0\xBC"`, an overlong `<`, or `"\xC0\x80"`), UTF-16 surrogates (`"\xED\xA0\x80"`) and code points above U+10FFFF (`"\xF4\x90\x80\x80"`, lead bytes `\xF5`-`\xF7`). Now every byte that is not part of a valid UTF-8 sequence is removed, so the result is valid UTF-8 (also for the methods that call it, e.g. with `$clean_utf8`); other input gives the same result as before. perf: valid UTF-8 is checked once instead of being rebuilt by a regex (2.2 KB: about 4 µs -> 0.2 µs for this step), and invalid UTF-8 is removed by `mb_scrub()` on PHP >= 8.3 with mbstring
-- fixed the search methods without mbstring (`UTF8::strlen()`, `substr()`, `strpos()`, `strrpos()`, `stripos()`, `strripos()`, `strstr()`, `stristr()` and the methods based on them): with intl they counted grapheme clusters (`grapheme_*()`), not code points like `mb_*()` (e.g. `UTF8::strpos("e\u{0301}tat x", 'x')`: 5 instead of 6), and without iconv `UTF8::strlen()` did too; the results no longer depend on iconv/intl
-- perf: the search methods without mbstring no longer use `iconv_*()` for UTF-8 (glibc: about 0.7 ms for `iconv_strlen()` and 1.4 ms for `iconv_strrpos()` on 2 KB): a byte search plus the length of the prefix, like symfony/polyfill-mbstring >= 1.43; `UTF8::strlen()` counts the bytes that start a char with `count_chars()`, `UTF8::stripos()` and `UTF8::strripos()` (offset 0) search with PCRE `/iu` (the simple case folding of `mb_stripos()`) instead of case-folding both strings, `UTF8::strstr()` and `UTF8::stristr()` cut at the matched byte prefix (2-3 KB, iconv+intl without mbstring: e.g. `strpos()` 2.6 ms -> 3 µs, `strrchr()` 3.4 ms -> 1 µs, `strlen()` 1.7 ms -> 3 µs)
-- perf: `UTF8::is_binary($str, true)` (and so `UTF8::str_detect_encoding()` and `UTF8::encode()`) skips the finfo call (about 0.5 ms, also for a short string) for strings of three or more bytes without a control char that libmagic never counts as text, where finfo never says "binary" (`UTF8::encode('ISO-8859-1', $str)`: about 0.5 ms -> 4 µs)
-- perf: `UTF8::trim()`, `UTF8::ltrim()` and `UTF8::rtrim()` without `$chars` strip ASCII whitespace with `trim()` and use PCRE only for multibyte whitespace at the start or end, instead of `mb_ereg_replace()` (2 KB: about 60 µs -> 2-4 µs); same chars as `\s` of `mb_ereg` (so without mbstring and on PHP >= 8.6 U+180E is no longer removed), invalid UTF-8 still gives `""`
-- perf: `UTF8::rawurldecode()` decodes `%uXXXX` without PCRE (before, the escapes were only decoded if a `preg_match()` succeeded), calls `rawurldecode()` only for input with a `%`, and `UTF8::to_utf8()` no longer copies valid UTF-8 byte by byte and runs its escape regex only for input with `\u` (64 KiB of plain text: about 81 ms -> 2 ms, 2.3 -> 1.2 bytes of memory per input byte)
-- docs: the README method headings are code spans now, so GitHub keeps generic types such as `list<string>` in them and all index links work; removed the index link to a "Warning" section that no longer exists
-- require `voku/portable-ascii` `^3.0` (was `~2.1.0`); projects whose other packages still require portable-ascii `^2.0` (e.g. `illuminate/support` up to 13.x, so Laravel) cannot install this release until those allow `^3.0`. portable-ascii 3.0 moves its Unicode transliteration tables (used by `UTF8::to_ascii()`) into the package `voku/portable-ascii-mapping-data`; projects can leave that out via `replace` as well (see README). With portable-ascii 3.0, `UTF8::is_ascii()` returns false for strings that contain the control characters DLE (`\x10`) or DC3 (`\x13`), and `UTF8::to_ascii()` removes them, as it removes the other control characters (portable-ascii 2.1 kept them as ASCII). Compared with portable-ascii 2.1.1, no other result of `UTF8::to_ascii()` or `UTF8::is_ascii()` changes (checked for every code point up to U+FFFF and for malformed UTF-8).
-- the emoji map moves into the new required package `voku/portable-utf8-emoji-data` (a plain, pre-sorted array literal). A normal installation behaves exactly as before. Projects that don't use `UTF8::emoji_encode()`/`UTF8::emoji_decode()` can leave the package out via `"replace": {"voku/portable-utf8-emoji-data": "*"}` in their root `composer.json`. Those two methods then throw a `RuntimeException`; `UTF8::is_html()` and `UTF8::strrev()` keep working without the emoji map
-- perf: the emoji map is no longer sorted with `uksort()` on the first emoji call of each request, the reversible emoji placeholders of `UTF8::emoji_encode($str, true)` are no longer built per request but ship precomputed with `voku/portable-utf8-emoji-data` 1.1 (first such call per request with OPcache: about 600 µs -> 65 µs; 32-bit PHP still builds them), and `UTF8::getSupportInfo()` loads the transliterator list lazily (#283, #276)
-- fixed `UTF8::emoji_encode()` for emoji sequences that contain a shorter emoji, e.g. `🤽🏼‍♀️` (which contains `🤽🏼`): 389 of the 2789 emoji came out as two names with a zero-width joiner between them instead of their own name. `emoji_encode()` and `emoji_decode()` now use `strtr()`, which replaces the longest match at each position and never rescans replaced text; it is also much faster on longer strings (2.4 KB: about 3.5 ms -> 24 µs). Text that was encoded the old way still decodes
-- `UTF8::chr()`, `UTF8::ord()`, `UTF8::utf8_decode()`, `UTF8::utf8_encode()`, `UTF8::to_utf8()` and the non-PCRE fallback of `UTF8::is_utf8()` use PHP's `chr()`/`ord()` instead of the byte tables `data/chr.php` and `data/ord.php` (#271): the same result for every byte and every code point up to 0x3FFFFF, with and without intl and mbstring; without intl, `UTF8::chr()` returns `null` for a code point above 0x3FFFFF, like with intl (before: an "Undefined array key" warning and bytes without a lead byte)
-- fix `UTF8::strpos()`, `UTF8::strrpos()` and `UTF8::strripos()` with an integer needle that `UTF8::chr()` cannot convert (`null`, e.g. a code point above 0x10FFFF with intl): they return `false`; before, the needle became `""` and was "found" at the start (`strpos`) or end (`strrpos`, `strripos`) of the haystack
-- fixed `UTF8::chr(0)`: U+0000 is a valid code point and gives `"\0"` (before: `null`). So `UTF8::strpos()`, `UTF8::strrpos()` and `UTF8::strripos()` find NUL for the needle `0` (e.g. `UTF8::strpos("a\0b", 0) === 1`), `UTF8::min()` and `UTF8::max()` return `"\0"` instead of `null` when it is the lowest or highest code point, and `UTF8::to_utf8()` / `UTF8::to_utf8_string()` decode the escape `\u0000` to `"\0"`, like `json_decode()` (before, it was removed) (#308)
-- fixed `UTF8::strpos()`, `UTF8::strrpos()` and `UTF8::strripos()` with `$clean_utf8 = true` for a needle that `UTF8::clean()` removes completely (e.g. `"\0"` or invalid UTF-8): they return `false`; before, the needle became `""` and was "found" at the start or end of the haystack (#308)
-- fixed `UTF8::stripos()`, `UTF8::strstr()`, `UTF8::stristr()`, `UTF8::strrchr()`, `UTF8::strrichr()` and `UTF8::substr_count()` with `$clean_utf8 = true` in the same way (#311): a needle that `UTF8::clean()` removes completely is not found (`false`, or `0` for `substr_count()`); before, `stripos()` returned `0`, `strstr()`/`stristr()` the whole haystack, `strrchr()`/`strrichr()` `""`, and `substr_count()` threw a `ValueError` on PHP 8
-- fixed `UTF8::chr()` below U+0100 (#310): U+0080 gave the invalid byte `"\x80"` instead of `"\xC2\x80"` (in another `$encoding` it came out as `€`), and with an `$encoding` such as UTF-16 or UTF-32 the code points up to U+007F were returned unconverted as one byte (e.g. `UTF8::chr(0x41, 'UTF-16LE')` gave `"A"` instead of `"A\0"`); they are now converted from UTF-8, without guessing the source encoding (which also removes the `UTF8::is_utf16()`/`UTF8::is_utf32()` "without mbstring" warnings for e.g. `UTF8::chr(0x41, 'ISO-8859-1')`)
-- fixed `UTF8::to_utf8_string()` / `UTF8::to_utf8()` for the escapes `\u0080` - `\u009F`: they were decoded as two characters (e.g. `\u0081` as `"\xC3\x82\xC2\x81"`, "Â" + U+0081) instead of one (`"\xC2\x81"`)
-- fixed `UTF8::strpos()`, `UTF8::strrpos()` and `UTF8::strripos()` with a code point as `$needle` and another `$encoding` than UTF-8: the needle was always UTF-8, so e.g. `0xE4` was not found in an ISO-8859-1 haystack; with mbstring it is now the character in `$encoding`, and a code point without a character there is not found (instead of matching the substitute character, e.g. `?`, of the conversion)
-- perf: `UTF8::str_longest_common_prefix()` and `UTF8::str_longest_common_suffix()` compare valid UTF-8 byte by byte and cut the result at a char boundary, instead of calling `mb_substr()` for every char (2.4 KB: about 4 ms -> 5 µs with mbstring, 10 s -> a few µs without); same results, invalid UTF-8 is compared as before
-- perf: `UTF8::strrev()` with intl walks the grapheme clusters once instead of calling `grapheme_substr()` per position, which scanned the string from the start each time (3 KB with emoji: about 380 ms in 6.1.2 -> 1.3 ms); same output
-- fixed `UTF8::str_replace_ending()` and `UTF8::str_ireplace_ending()` throwing a `ValueError` (PHP 8) when `$search` is longer than `$str`, e.g. for an empty string; `$str` is now returned unchanged (#295, thanks to @Mohith-Kumar28)
-- fixed `UTF8::str_obfuscate()` looping forever when `$percent` is greater than 1 (it now obfuscates every character except `$keepChars`, as with 1.0), and when `$obfuscateChar` is `☃` and the string already contains it (e.g. `str_obfuscate('a☃', 1.0, '☃')`)
-- fixed `UTF8::wordwrap()` emitting "Undefined array key" warnings with `$cut = true` when a cut ends right on the break (e.g. `wordwrap("ä-", 1, "-", true)`); the output is unchanged (#281)
-- fixed `UTF8::fix_utf8()` for Windows-1252 mojibake such as `TÃœV`, on all PHP versions (#282)
-- fixed `UTF8::encode()` to throw an `InvalidArgumentException` for invalid base64 input instead of crashing (#282)
-- fixed `UTF8::strrev()` with intl for emoji sequences the emoji map only partly covers (e.g. `🤽🏼‍♀️` with skin tone and gender) and for repeated flags (`🇵🇲🇵🇲`): the output contained `_-_PORTABLE_UTF8_-_...` placeholders or wrong flags. With intl and ICU >= 62 (Unicode 11, whose grapheme clusters keep all emoji ZWJ sequences together), `strrev()` now reverses grapheme clusters directly, which also makes its first call per request much faster (PHP-FPM 8.3 + OPcache: about 1.2 ms -> 50 µs). A lone skin-tone modifier now stays with the preceding character, as Unicode's grapheme rules say. With an older ICU or without intl, nothing changes
+- **Correct UTF-8 handling:** Fixed invalid byte sequences, encoding detection, Unicode escape decoding, BOM removal, and code point conversion.
+- **New API:** `UTF8::replace_invalid_utf8()` provides consistent, browser-compatible replacement of malformed UTF-8 across PHP versions.
+- **Consistent behavior:** String search and character offsets no longer depend on which PHP extensions are installed when processing valid UTF-8.
+- **Massive performance improvements:** Several string operations now take microseconds instead of milliseconds or even seconds.
+- **Better emoji support:** Correct handling of complex emoji sequences, significantly faster encoding and decoding.
+- **More robust processing:** Fixed infinite loops, incorrect search results, PCRE failure handling, and encoding-related issues relevant to `anti-xss`.
+- **Smaller core:** Emoji data moved into a dedicated Composer package, redundant byte lookup tables removed.
+
+**Breaking changes:** Existing public method signatures remain unchanged, but corrected behavior may affect existing applications. This release requires `portable-ascii ^3.0`, which may temporarily prevent upgrades in Laravel projects.
+
+**Optional smaller install:** `UTF8::emoji_encode()` and `UTF8::emoji_decode()` use the emoji map from
+[`voku/portable-utf8-emoji-data`](https://github.com/voku/portable-utf8-emoji-data),
+which `composer require voku/portable-utf8` installs automatically. Applications that do not
+use these two methods can leave the map out in their root `composer.json`:
+
+```json
+{
+    "replace": {
+        "voku/portable-utf8-emoji-data": "*"
+    }
+}
+```
+
+**Thanks** to @Mohith-Kumar28 (#295), @amalsaidov (#301) and @tingv for their fixes and hints.
+
+**PS:** The following detailed changelog was generated by AI agents. Apparently, fixing bugs is easier than writing short changelogs. 
+
+#### Upgrade Notes
+
+- **Major version:** Internal data files were removed from `src/`, and several corrected results differ from 6.1.2 (see "Bug Fixes"). No public method signature changes; one method is new (`UTF8::replace_invalid_utf8()`).
+- **`voku/portable-ascii` `^3.0` (was `~2.1.0`):**
+  - Projects whose other packages still require portable-ascii `^2.0` (e.g. `illuminate/support` up to 13.x, so Laravel) cannot install this release until those allow `^3.0`.
+  - `UTF8::is_ascii()` returns `false` for strings with the control characters DLE (`\x10`) or DC3 (`\x13`), and `UTF8::to_ascii()` removes them like the other control characters. Compared with portable-ascii 2.1.1, no other result of these two methods changes (checked for every code point up to U+FFFF and for malformed UTF-8).
+  - The Unicode transliteration tables used by `UTF8::to_ascii()` now come from `voku/portable-ascii-mapping-data`, which can be left out via `replace` as well (see README).
+- **Moved emoji map:** `src/voku/helper/data/emoji.php` (internal data, never public API) moved to the new required package `voku/portable-utf8-emoji-data` (a plain, pre-sorted array literal). Code that included the file directly can use `\Voku\PortableUtf8EmojiData\EmojiMap::load()`. A normal installation needs no changes. Without the package, `UTF8::emoji_encode()` and `UTF8::emoji_decode()` throw a `RuntimeException`, while `UTF8::is_html()` and `UTF8::strrev()` keep working without the emoji map.
+- **Removed byte tables (#271):** `src/voku/helper/data/chr.php` and `ord.php` (internal data) are gone; they were the same as PHP's `chr()` for 0-255 and `ord()` for one byte (and `''` => 0).
+
+#### New API
+
+- **`UTF8::replace_invalid_utf8()`:** Replaces each invalid UTF-8 sequence with one U+FFFD, like the WHATWG decoder (browsers) and `mb_scrub()` on PHP >= 8.3, but on every PHP version and without mbstring. Valid UTF-8 is returned unchanged. It uses `mb_scrub()` on PHP >= 8.3 with mbstring, else one byte-mode PCRE call per 64 KiB; if PCRE fails (e.g. for a low `pcre.backtrack_limit`), it gives the same result byte by byte.
+
+#### Bug Fixes: Invalid UTF-8 & Encodings
+
+These include the gaps that `voku/anti-xss` had to work around (voku/anti-xss#232).
+
+- **`UTF8::clean()`:** The result is now always valid UTF-8, also for the methods that call it (e.g. with `$clean_utf8`). Before, it kept overlong forms (e.g. `"\xC0\xBC"`, an overlong `<`, or `"\xC0\x80"`), UTF-16 surrogates (`"\xED\xA0\x80"`) and code points above U+10FFFF (`"\xF4\x90\x80\x80"`, lead bytes `\xF5`-`\xF7`). Other input gives the same result as before.
+- **`UTF8::replace_diamond_question_mark()`:**
+  - Same result with and without mbstring and on every PHP version: each invalid sequence (maximal subpart) is replaced with `$replacement_char` through `UTF8::replace_invalid_utf8()`. Before, without mbstring the invalid bytes were removed, and also invisible characters such as a form feed; PHP 8.1.0's mbstring gave one replacement for `"\xDF\xC0"`, other versions two.
+  - The whole `$replacement_char` is inserted, also if it is not one ASCII char (with mbstring, invalid UTF-8 became e.g. `Ã` for `é`, and only `X` for `XYZ`).
+  - A `$replacement_char` that contains U+FFFD is no longer replaced again (`"\u{FFFD}x"` gave `"\u{FFFD}xx"`).
+- **`UTF8::is_utf16()` & `UTF8::is_utf32()` (thanks to @tingv, 18c84792b in the tingv/portable-utf8 fork):**
+  - Text without digits is now detected in both byte orders if it has ASCII characters (e.g. "Hello World" or "Grüße" in UTF-16LE gave `false`). Text without any (e.g. only CJK characters) is still not detected.
+  - A byte order is only returned for valid UTF-16/UTF-32, so binary files such as PDFs are not detected. An incomplete last character, also the first half of a UTF-16 surrogate pair, is ignored.
+  - A BOM of the checked width decides the byte order: the text behind it must be valid in it, otherwise the result is `false`. Other BOMs behind it are not removed for this check; `"\xFF\xFE\x00\x00"` counts as a UTF-32LE BOM, also for `UTF8::is_utf16()`.
+- **`UTF8::remove_bom()`:** Removes all leading BOMs, not only the first of a run (`"\xEF\xBB\xBF\xEF\xBB\xBFa"`).
+- **`UTF8::chr()`:**
+  - `UTF8::chr(0)` gives `"\0"` instead of `null` (#308). So `UTF8::min()` and `UTF8::max()` return `"\0"` instead of `null` when it is the lowest or highest code point.
+  - U+0080 gives `"\xC2\x80"` instead of the invalid byte `"\x80"` (in another `$encoding` it came out as `€`), and code points up to U+007F are converted into an `$encoding` such as UTF-16 or UTF-32 (`UTF8::chr(0x41, 'UTF-16LE')` gave `"A"` instead of `"A\0"`). This also removes the "without mbstring" warnings of `UTF8::is_utf16()`/`UTF8::is_utf32()` for e.g. `UTF8::chr(0x41, 'ISO-8859-1')` (#310).
+  - Without intl, a code point above 0x3FFFFF gives `null`, like with intl (before: an "Undefined array key" warning and bytes without a lead byte).
+- **`UTF8::to_utf8()` & `UTF8::to_utf8_string()`:** The escape `\u0000` is decoded to `"\0"`, like `json_decode()` (before, it was removed, #308), and `\u0080` - `\u009F` to one character instead of two (`\u0081` gave `"\xC3\x82\xC2\x81"` instead of `"\xC2\x81"`).
+- **`UTF8::fix_utf8()`:** Fixes Windows-1252 mojibake such as `TÃœV` on all PHP versions (#282).
+- **`UTF8::encode()`:** Throws an `InvalidArgumentException` for invalid base64 input instead of crashing (#282).
+
+#### Bug Fixes: Search
+
+- **Without mbstring:** `UTF8::strlen()`, `substr()`, `strpos()`, `strrpos()`, `stripos()`, `strripos()`, `strstr()`, `stristr()` and the methods based on them count code points like `mb_*()`. Before, they counted grapheme clusters with intl (`UTF8::strpos("e\u{0301}tat x", 'x')` gave 5 instead of 6), and `UTF8::strlen()` did too without iconv.
+- **Code point as `$needle` of `UTF8::strpos()`, `UTF8::strrpos()` and `UTF8::strripos()`:**
+  - The needle `0` finds NUL (`UTF8::strpos("a\0b", 0) === 1`, #308).
+  - A code point that `UTF8::chr()` cannot convert (e.g. above 0x10FFFF with intl) gives `false`; before, it was "found" at the start or end of the haystack.
+  - With another `$encoding` than UTF-8 and mbstring, the needle is the character in `$encoding`, so e.g. `0xE4` is found in an ISO-8859-1 haystack. A code point without a character there is not found, instead of matching the substitute character (e.g. `?`).
+- **`$clean_utf8 = true` with a needle that `UTF8::clean()` removes completely** (e.g. `"\0"` or invalid UTF-8): it is not found (#308, #311). `UTF8::strpos()`, `strrpos()`, `strripos()`, `stripos()`, `strstr()`, `stristr()`, `strrchr()` and `strrichr()` return `false`, and `UTF8::substr_count()` returns `0`. Before, the needle was "found" at the start or end, `strstr()`/`stristr()` returned the whole haystack, `strrchr()`/`strrichr()` `""`, and `substr_count()` threw a `ValueError` on PHP 8.
+
+#### Bug Fixes: Emoji
+
+- **`UTF8::emoji_encode()`:** Emoji sequences that contain a shorter emoji, e.g. `🤽🏼‍♀️` (which contains `🤽🏼`), get their own name. Before, 389 of the 2789 emoji came out as two names with a zero-width joiner between them. Text that was encoded the old way still decodes.
+- **`UTF8::strrev()` with intl:** No more `_-_PORTABLE_UTF8_-_...` placeholders or wrong flags in the output for emoji sequences that the emoji map only partly covers (e.g. `🤽🏼‍♀️`) and for repeated flags (`🇵🇲🇵🇲`). With ICU >= 62 it reverses grapheme clusters directly, so a lone skin-tone modifier now stays with the preceding character, as Unicode's grapheme rules say. With an older ICU or without intl, nothing changes (#289).
+
+#### Bug Fixes: Robustness
+
+- **PCRE failures (e.g. `pcre.backtrack_limit`):** No longer turn a string into `""` or a partly decoded string, and `preg_last_error()` still reports the error.
+  - `UTF8::clean()` removes the invalid UTF-8 byte by byte then, and keeps the text if the removal of invisible characters fails.
+  - `UTF8::to_utf8()` (also with `$decode_html_entity_to_utf8`), `UTF8::html_entity_decode()` and `UTF8::rawurldecode()` return their input unchanged; `UTF8::to_utf8()` with an array returns the whole array unchanged if one element fails.
+- **`UTF8::str_obfuscate()`:** Fixed infinite loops when `$percent` is greater than 1 (now the same as 1.0: every character except `$keepChars`), and when `$obfuscateChar` is `☃` and the string already contains it (e.g. `str_obfuscate('a☃', 1.0, '☃')`).
+- **`UTF8::str_replace_ending()` & `UTF8::str_ireplace_ending()` (#295, thanks to @Mohith-Kumar28):** Return `$str` unchanged when `$search` is longer than `$str` (e.g. for an empty string), instead of throwing a `ValueError` on PHP 8.
+- **`UTF8::str_truncate()` (#301, thanks to @amalsaidov):** Returns only `$substring` when it is as long as or longer than `$length`; before, a longer one kept most of the text (`str_truncate('Hello world', 2, '...')` gave `Hello worl...`, now `...`).
+- **`UTF8::wordwrap()`:** No more "Undefined array key" warnings with `$cut = true` when a cut ends right on the break (e.g. `wordwrap("ä-", 1, "-", true)`); the output is unchanged (#281).
+- **`mbstring.func_overload` (PHP < 8):** `UTF8::remove_bom()`, `UTF8::replace_invalid_utf8()`, `UTF8::is_utf16()`, `UTF8::is_utf32()` and the `%uXXXX` decoding of `UTF8::rawurldecode()` work with byte lengths and offsets.
+
+#### Performance
+
+- **`UTF8::str_longest_common_prefix()` & `UTF8::str_longest_common_suffix()`:** Compare valid UTF-8 byte by byte instead of calling `mb_substr()` per char (2.4 KB: about 4 ms -> 5 µs with mbstring, 10 s -> a few µs without); same results.
+- **`UTF8::strrev()` with intl:** Walks the grapheme clusters once instead of scanning from the start for each position (3 KB with emoji: about 380 ms -> 1.3 ms). The first call per request takes about 50 µs instead of 1.2 ms (PHP-FPM 8.3 + OPcache).
+- **Search methods without mbstring:** A byte search plus the length of the prefix instead of `iconv_*()`, like symfony/polyfill-mbstring >= 1.43 (2-3 KB, iconv+intl without mbstring: `strpos()` 2.6 ms -> 3 µs, `strrchr()` 3.4 ms -> 1 µs, `strlen()` 1.7 ms -> 3 µs). `UTF8::stripos()` and `UTF8::strripos()` (offset 0) search with PCRE `/iu` instead of case-folding both strings.
+- **`UTF8::emoji_encode()` & `UTF8::emoji_decode()`:** Use `strtr()` (2.4 KB: about 3.5 ms -> 24 µs). The emoji map is no longer sorted on the first emoji call of each request, and the reversible placeholders of `UTF8::emoji_encode($str, true)` ship precomputed (first such call per request with OPcache: about 600 µs -> 65 µs; 32-bit PHP still builds them) (#283, #276).
+- **`UTF8::is_binary($str, true)`, `UTF8::str_detect_encoding()` & `UTF8::encode()`:** Skip the finfo call for strings of three or more bytes without a control char that libmagic never counts as text (`UTF8::encode('ISO-8859-1', $str)`: about 0.5 ms -> 4 µs).
+- **`UTF8::to_utf8()` & `UTF8::rawurldecode()`:** Valid UTF-8 is no longer copied byte by byte, and escapes are only decoded if the input can contain some (64 KiB of plain text: about 81 ms -> 2 ms, 2.3 -> 1.2 bytes of memory per input byte).
+- **`UTF8::trim()`, `UTF8::ltrim()` & `UTF8::rtrim()` without `$chars`:** PHP's `trim()` plus PCRE only for multibyte whitespace at the start or end, instead of `mb_ereg_replace()` (2 KB: about 60 µs -> 2-4 µs). Same chars as `\s` of `mb_ereg`, so without mbstring and on PHP >= 8.6 U+180E is no longer removed; invalid UTF-8 still gives `""`.
+- **`UTF8::clean()`:** Checks valid UTF-8 once instead of rebuilding it with a regex (2.2 KB: about 4 µs -> 0.2 µs for this step), and uses `mb_scrub()` for invalid UTF-8 on PHP >= 8.3 with mbstring.
+- **`UTF8::getSupportInfo()`:** Loads the transliterator list lazily (#283, #276).
+
+#### Documentation
+
+- The README method headings are code spans now, so GitHub keeps generic types such as `list<string>` in them and all index links work; removed the index link to a "Warning" section that no longer exists.
 
 ### 6.1.2 (2026-11-29)
 
