@@ -1994,7 +1994,7 @@ final class Utf8GlobalPart1Test extends \PHPUnit\Framework\TestCase
 
     /**
      * "is_binary($str, true)" skips finfo for strings without a control char that libmagic never counts as text:
-     * finfo must not say "binary" for such a string (two or more bytes), with the libmagic of every PHP version.
+     * finfo must not say "binary" for such a string (three or more bytes), with the libmagic of every PHP version.
      */
     public function testIsBinaryStrictSkipsFinfoOnlyForText()
     {
@@ -2014,7 +2014,7 @@ final class Utf8GlobalPart1Test extends \PHPUnit\Framework\TestCase
                 $str .= $parts[\mt_rand(0, \count($parts) - 1)];
             }
 
-            if (\strlen($str) < 2 || \preg_match('/[\x00-\x06\x0E-\x1A\x1C-\x1F\x7F]/', $str)) {
+            if (\strlen($str) < 3 || \preg_match('/[\x00-\x06\x0E-\x1A\x1C-\x1F\x7F]/', $str)) {
                 continue;
             }
 
@@ -2026,9 +2026,11 @@ final class Utf8GlobalPart1Test extends \PHPUnit\Framework\TestCase
         }
         static::assertGreaterThan(500, $checked);
 
-        // finfo is still asked for strings with such a control char, and for one byte
+        // finfo is still asked for strings with such a control char, and for one or two bytes (some libmagic versions,
+        // e.g. of PHP 8.1 and 8.2, say "binary" for "aa")
         static::assertTrue(UTF8::is_binary("a\x01b", true));
         static::assertSame($finfo->buffer('a') === 'binary', UTF8::is_binary('a', true));
+        static::assertSame($finfo->buffer('aa') === 'binary', UTF8::is_binary('aa', true));
     }
 
     public function testIsBinaryStrict()

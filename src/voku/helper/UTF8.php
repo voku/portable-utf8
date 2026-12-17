@@ -3694,10 +3694,11 @@ final class UTF8
                 throw new \RuntimeException('ext-fileinfo: is not installed');
             }
 
-            // INFO: libmagic (finfo) only says "binary" for two or more bytes if one of them is a control char that is
-            //       never in text (NUL, \x01-\x06, \x0E-\x1A, \x1C-\x1F, \x7F): skip the slow call (about 0.5 ms, also
-            //       for a short string) for all other strings, e.g. every UTF-8 text from "UTF8::encode()"
-            if (\strlen($input) > 1 && \preg_match('/[\x00-\x06\x0E-\x1A\x1C-\x1F\x7F]/', $input) === 0) {
+            // INFO: libmagic (finfo) only says "binary" for three or more bytes if one of them is a control char that
+            //       is never in text (NUL, \x01-\x06, \x0E-\x1A, \x1C-\x1F, \x7F): skip the slow call (about 0.5 ms,
+            //       also for a short string) for all other strings, e.g. every UTF-8 text from "UTF8::encode()"; some
+            //       libmagic versions (e.g. of PHP 8.1 and 8.2) say "binary" for every string of one or two bytes
+            if (\strlen($input) > 2 && \preg_match('/[\x00-\x06\x0E-\x1A\x1C-\x1F\x7F]/', $input) === 0) {
                 return false;
             }
 
