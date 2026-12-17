@@ -705,6 +705,44 @@ final class UTF8
     }
 
     /**
+     * The character of a code point in the charset of a search (an integer needle of "strpos()", "strrpos()" and
+     * "strripos()"), or null if the code point has no character there.
+     *
+     * @param int    $code_point
+     * @param string $encoding
+     *
+     * @return string|null
+     */
+    private static function code_point_needle(int $code_point, string $encoding)
+    {
+        if ($encoding !== 'UTF-8' && $encoding !== 'CP850') {
+            $encoding = self::normalize_encoding($encoding, 'UTF-8');
+        }
+
+        $utf8 = self::chr($code_point);
+        if ($utf8 === null || $encoding === 'UTF-8') {
+            return $utf8;
+        }
+
+        $chr = self::chr($code_point, $encoding);
+
+        // no character in $encoding: the conversion returns its substitute "?" (mbstring) or the UTF-8 bytes
+        if (
+            $code_point !== 0x3F
+            &&
+            (
+                $chr === self::chr(0x3F, $encoding)
+                ||
+                ($code_point >= 0x80 && $chr === $utf8)
+            )
+        ) {
+            return null;
+        }
+
+        return $chr;
+    }
+
+    /**
      * Applies callback to all characters of a string.
      *
      * EXAMPLE: <code>UTF8::chr_map([UTF8::class, 'strtolower'], 'Κόσμε'); // ['κ','ό', 'σ', 'μ', 'ε']</code>
@@ -10349,7 +10387,7 @@ final class UTF8
         }
 
         // iconv and mbstring do not support integer $needle
-        if ((int) $needle === $needle && ($needle = self::chr($needle)) === null) {
+        if ((int) $needle === $needle && ($needle = self::code_point_needle($needle, $encoding)) === null) {
             return false; // no character for this code point: never found
         }
         $needle = (string) $needle;
@@ -10916,7 +10954,7 @@ final class UTF8
         }
 
         // iconv and mbstring do not support integer $needle
-        if ((int) $needle === $needle && $needle >= 0 && ($needle = self::chr($needle)) === null) {
+        if ((int) $needle === $needle && $needle >= 0 && ($needle = self::code_point_needle($needle, $encoding)) === null) {
             return false; // no character for this code point: never found
         }
         $needle = (string) $needle;
@@ -11088,7 +11126,7 @@ final class UTF8
         }
 
         // iconv and mbstring do not support integer $needle
-        if ((int) $needle === $needle && $needle >= 0 && ($needle = self::chr($needle)) === null) {
+        if ((int) $needle === $needle && $needle >= 0 && ($needle = self::code_point_needle($needle, $encoding)) === null) {
             return false; // no character for this code point: never found
         }
         $needle = (string) $needle;
