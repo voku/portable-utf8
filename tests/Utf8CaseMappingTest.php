@@ -31,6 +31,51 @@ final class Utf8CaseMappingTest extends \PHPUnit\Framework\TestCase
         static::assertSame('straße ⱟꟁ 𐖗', u::strtolower('STRAẞE ⰯꟀ 𐕰'));
         static::assertSame('STRASSE ⰯꟀ 𐕰', u::strtoupper('straße ⱟꟁ 𐖗'));
         static::assertSame('i̇stanbul', u::strtolower('İstanbul'));
+        static::assertSame('ǆ ⅰ ⓐ', u::strtolower('ǅ Ⅰ Ⓐ', 'utf8'));
+        static::assertSame('Ǆ Ⅰ Ⓐ FF', u::strtoupper('ǆ ⅰ ⓐ ﬀ', 'utf8'));
+    }
+
+    /**
+     * @return array<int, array{0: string, 1: string}>
+     */
+    public function finalSigmaProvider(): array
+    {
+        // expected: ICU's "Any-Lower"
+        return [
+            ['ΣΑΣ ΣΑΣ.', 'σας σας.'],
+            ['ΌΣΟΣ', 'όσος'],
+            ['Σ', 'σ'],
+            [' Σ ', ' σ '],
+            ['ΑΣΣ', 'ασς'],
+            ["ΑΣ'", "ας'"],
+            ["ΑΣ'Α", "ασ'α"],
+            ["Α\u{301}Σ", "α\u{301}ς"],
+            ["ΑΣ\u{301}", "ας\u{301}"],
+            ['ⅠΣ', 'ⅰς'],
+            ['Ⅰ Σ', 'ⅰ σ'],
+            ['ΣΑΣ-ΣΑΣ', 'σας-σας'],
+        ];
+    }
+
+    /**
+     * @dataProvider finalSigmaProvider
+     */
+    public function testFinalSigma(string $str, string $expected)
+    {
+        static::assertSame($expected, u::strtolower($str));
+        static::assertSame($expected, u::strtolower($str, 'utf8'));
+
+        // the fallback for "mb_strtolower()" without the rule (before PHP 8.3, symfony/polyfill-mbstring)
+        $method = new \ReflectionMethod(u::class, 'final_sigma');
+        $method->setAccessible(true);
+        static::assertSame($expected, \mb_strtolower((string) $method->invoke(null, $str)));
+    }
+
+    public function testFinalSigmaKeepsInvalidUtf8()
+    {
+        $method = new \ReflectionMethod(u::class, 'final_sigma');
+        $method->setAccessible(true);
+        static::assertSame("\xCE\xA3\xFF", $method->invoke(null, "\xCE\xA3\xFF"));
     }
 
     private function assertMappings(string $kind)
@@ -40,7 +85,6 @@ final class Utf8CaseMappingTest extends \PHPUnit\Framework\TestCase
 
         $byVersion = [];
         $examples = [];
-        $legacy = [];
         foreach ($data[$kind] as $char => [$expected, $version]) {
             $char = (string) $char;
             $actual = $kind === 'lower' ? u::strtolower($char) : u::strtoupper($char);
@@ -55,17 +99,11 @@ final class Utf8CaseMappingTest extends \PHPUnit\Framework\TestCase
             }
 
             $byVersion[$version] = ($byVersion[$version] ?? 0) + 1;
-            if (\version_compare($version, '9.0', '<')) {
-                $legacy[] = \dechex(u::ord($char));
-            }
             if (\count($examples) < 12) {
                 $examples[] = \sprintf('U+%04X %s => %s (expected %s, Unicode %s)', u::ord($char), $char, $actual, $expected, $version);
             }
         }
 
-        if ($legacy !== []) {
-            \fwrite(\STDERR, "\nLEGACY-" . $kind . ' ' . \PHP_VERSION . ': ' . \implode(',', $legacy) . "\n");
-        }
         \ksort($byVersion, \SORT_NATURAL);
         static::assertSame(
             [],

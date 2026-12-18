@@ -230,6 +230,33 @@ final class UTF8
     private static $ENCODINGS;
 
     /**
+     * The case mappings of Unicode 15.1 that "mb_strtolower()" / "mb_strtoupper()" lack here (an older mbstring or
+     * symfony/polyfill-mbstring), and whether "mb_strtolower()" knows the Final Sigma rule.
+     *
+     * @var array{lower: array<string, string>, upper: array<string, string>, final_sigma: bool}|null
+     */
+    private static $CASE_SUPPLEMENT;
+
+    /**
+     * true: "mb_strtolower()" alone gives the mappings of $CASE_SUPPLEMENT (null: not checked yet)
+     *
+     * @var bool|null
+     */
+    private static $CASE_LOWER_NATIVE;
+
+    /**
+     * true: "mb_strtoupper()" alone gives the mappings of $CASE_SUPPLEMENT (null: not checked yet)
+     *
+     * @var bool|null
+     */
+    private static $CASE_UPPER_NATIVE;
+
+    /**
+     * @var array{sigma: string, cased: string, ignorable: string}|null
+     */
+    private static $FINAL_SIGMA_REGEX;
+
+    /**
      * @var string[]|null
      *
      * @phpstan-var array<string, string>|null
@@ -11698,7 +11725,11 @@ final class UTF8
         }
 
         if ($lang === null && $encoding === 'UTF-8') {
-            return \mb_strtolower($str);
+            if (self::$CASE_LOWER_NATIVE === true) {
+                return \mb_strtolower($str);
+            }
+
+            return self::strtocase_utf8($str, true);
         }
 
         $encoding = self::normalize_encoding($encoding, 'UTF-8');
@@ -11726,6 +11757,10 @@ final class UTF8
              * @psalm-suppress ImpureFunctionCall - this is only a warning
              */
             \trigger_error('UTF8::strtolower() without intl cannot handle the "lang" parameter: ' . $lang, \E_USER_WARNING);
+        }
+
+        if ($encoding === 'UTF-8') {
+            return self::strtocase_utf8($str, true);
         }
 
         // always fallback via symfony polyfill
@@ -11777,7 +11812,11 @@ final class UTF8
         }
 
         if ($lang === null && $encoding === 'UTF-8') {
-            return \mb_strtoupper($str);
+            if (self::$CASE_UPPER_NATIVE === true) {
+                return \mb_strtoupper($str);
+            }
+
+            return self::strtocase_utf8($str, false);
         }
 
         $encoding = self::normalize_encoding($encoding, 'UTF-8');
@@ -11805,6 +11844,10 @@ final class UTF8
              * @psalm-suppress ImpureFunctionCall - this is only a warning
              */
             \trigger_error('UTF8::strtoupper() without intl cannot handle the "lang" parameter: ' . $lang, \E_USER_WARNING);
+        }
+
+        if ($encoding === 'UTF-8') {
+            return self::strtocase_utf8($str, false);
         }
 
         // always fallback via symfony polyfill
@@ -13934,6 +13977,145 @@ final class UTF8
         }
 
         return $mState === 0;
+    }
+
+    /**
+     * Lower- or uppercase an UTF-8 string with the default case mappings of Unicode 15.1, on every PHP version and
+     * also with symfony/polyfill-mbstring: "mb_strtolower()" / "mb_strtoupper()" do the work, the mappings that they
+     * lack here come from "data/case_supplement.php", and the Final Sigma rule (Σ at the end of a word -> ς) is
+     * applied if "mb_strtolower()" does not know it (before PHP 8.3).
+     *
+     * @param string $str
+     * @param bool   $lower
+     *
+     * @return string
+     */
+    private static function strtocase_utf8(string $str, bool $lower): string
+    {
+        if (self::$CASE_SUPPLEMENT === null) {
+            self::$CASE_SUPPLEMENT = self::case_supplement();
+            self::$CASE_LOWER_NATIVE = self::$CASE_SUPPLEMENT['lower'] === [] && self::$CASE_SUPPLEMENT['final_sigma'];
+            self::$CASE_UPPER_NATIVE = self::$CASE_SUPPLEMENT['upper'] === [];
+        }
+
+        if ($lower) {
+            if (
+                self::$CASE_SUPPLEMENT['final_sigma'] === false
+                &&
+                \strpos($str, "\xCE\xA3") !== false
+            ) {
+                $str = self::final_sigma($str);
+            }
+
+            if (self::$CASE_SUPPLEMENT['lower'] !== [] && \preg_match('/[\x80-\xFF]/', $str) === 1) {
+                $str = \strtr($str, self::$CASE_SUPPLEMENT['lower']);
+            }
+
+            return \mb_strtolower($str);
+        }
+
+        if (self::$CASE_SUPPLEMENT['upper'] !== [] && \preg_match('/[\x80-\xFF]/', $str) === 1) {
+            $str = \strtr($str, self::$CASE_SUPPLEMENT['upper']);
+        }
+
+        return \mb_strtoupper($str);
+    }
+
+    /**
+     * Find out once which mappings of "data/case_supplement.php" "mb_strtolower()" / "mb_strtoupper()" lack here
+     * (with one call each) and whether "mb_strtolower()" knows the Final Sigma rule.
+     *
+     * @return array{lower: array<string, string>, upper: array<string, string>, final_sigma: bool}
+     */
+    private static function case_supplement(): array
+    {
+        /** @var array{lower: array<string, string>, upper: array<string, string>} $data */
+        $data = self::getData('case_supplement');
+
+        $supplement = [
+            'lower'       => [],
+            'upper'       => [],
+            'final_sigma' => false,
+        ];
+        foreach (['lower', 'upper'] as $kind) {
+            $chars = \array_map('strval', \array_keys($data[$kind]));
+            // "\n" has no case mapping and is no letter, so each character is mapped on its own
+            $joined = \implode("\n", $chars);
+            if ($kind === 'lower') {
+                $mapped = \explode("\n", \mb_strtolower($joined . "\nA\u{3A3}"));
+                $supplement['final_sigma'] = \array_pop($mapped) === "a\u{3C2}";
+            } else {
+                $mapped = \explode("\n", \mb_strtoupper($joined));
+            }
+            foreach ($chars as $i => $char) {
+                if (($mapped[$i] ?? null) !== $data[$kind][$char]) {
+                    $supplement[$kind][$char] = $data[$kind][$char];
+                }
+            }
+        }
+
+        return $supplement;
+    }
+
+    /**
+     * Replace each Σ that ends a word with ς, as the Final Sigma rule of Unicode's SpecialCasing.txt says: a Σ that
+     * follows a cased letter and is not followed by one (case-ignorable characters in between do not count).
+     *
+     * @param string $str
+     *
+     * @return string
+     */
+    private static function final_sigma(string $str): string
+    {
+        if (self::$SUPPORT['pcre_utf8'] !== true) {
+            return $str;
+        }
+
+        if (self::$FINAL_SIGMA_REGEX === null) {
+            /** @var array{cased: string, ignorable: string} $context */
+            $context = self::getData('case_context');
+            self::$FINAL_SIGMA_REGEX = [
+                // a Σ that is not followed by a cased letter: PCRE only tries the Σ in the string
+                'sigma'     => '/\x{3A3}(?![' . $context['ignorable'] . ']*[' . $context['cased'] . '])/u',
+                'cased'     => '/^[' . $context['cased'] . ']$/u',
+                'ignorable' => '/^[' . $context['ignorable'] . ']$/u',
+            ];
+        }
+
+        // false: invalid UTF-8
+        if (!\preg_match_all(self::$FINAL_SIGMA_REGEX['sigma'], $str, $matches, \PREG_OFFSET_CAPTURE)) {
+            return $str;
+        }
+
+        foreach ($matches[0] as $match) {
+            $offset = $match[1];
+
+            // the Σ must follow a cased letter (case-ignorable characters in between do not count)
+            $end = $offset;
+            while ($end > 0) {
+                $start = $end - 1;
+                while ($start > 0 && (\ord($str[$start]) & 0xC0) === 0x80) {
+                    --$start;
+                }
+                $char = \substr($str, $start, $end - $start);
+
+                if (\preg_match(self::$FINAL_SIGMA_REGEX['ignorable'], $char) === 1) {
+                    $end = $start;
+
+                    continue;
+                }
+
+                if (\preg_match(self::$FINAL_SIGMA_REGEX['cased'], $char) === 1) {
+                    // Σ (CE A3) -> ς (CF 82): the same length, so the other offsets stay valid
+                    $str[$offset] = "\xCF";
+                    $str[$offset + 1] = "\x82";
+                }
+
+                break;
+            }
+        }
+
+        return $str;
     }
 
     /**
