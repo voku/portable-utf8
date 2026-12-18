@@ -5,7 +5,6 @@
 - Performance: `UTF8::codepoints()` reads a valid UTF-8 string in one pass (about 4× faster); `UTF8::chr()` and `UTF8::ord()` look up UTF-8 in their own cache without building a key on each call (`chr()` about 1.5–2.5×, `ord()` 1.3–2× faster). Results are unchanged, also for invalid UTF-8.
 - `UTF8::chr()` with intl: a code point above U+10FFFF with an encoding other than UTF-8 returns `null` (like with UTF-8) instead of throwing a `TypeError`.
 - `UTF8::strtoupper()`: the warning without intl about the `$lang` parameter names `UTF8::strtoupper()` instead of `UTF8::strtolower()`.
-- Smaller install: `composer.json` requires `ext-iconv` instead of `symfony/polyfill-iconv` (1.56 MB, 44 % of a default install). symfony/polyfill-mbstring needs `ext-iconv` as well. Where the extension is missing, Composer says so; `composer require symfony/polyfill-iconv` provides it as before.
 - The data files in `src/voku/helper/data/` are generated from readable sources in `build/data/` (`php build/generate_data.php`) as compact array literals: 19 KB instead of 33 KB, with the same arrays.
 
 ### 7.0.0 (2026-12-17)

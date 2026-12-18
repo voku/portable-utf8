@@ -28,8 +28,8 @@
     ],
     "require": {
         "php": ">=7.1.0",
-        "ext-iconv": "*",
         "symfony/polyfill-php72": "~1.0",
+        "symfony/polyfill-iconv": "~1.0",
         "symfony/polyfill-intl-grapheme": "~1.0",
         "symfony/polyfill-intl-normalizer": "~1.0",
         "symfony/polyfill-mbstring": "~1.0",
@@ -37,16 +37,15 @@
         "voku/portable-utf8-emoji-data": "^1.1"
     },
     "require-dev": {
-        "phpunit/phpunit": "~6.0 || ~7.0 || ~8.0 || ~9.0",
-        "symfony/polyfill-iconv": "~1.0"
+        "phpunit/phpunit": "~6.0 || ~7.0 || ~8.0 || ~9.0"
     },
     "suggest": {
         "ext-json": "Use JSON for string detection",
         "ext-ctype": "Use Ctype for e.g. hexadecimal digit detection",
         "ext-fileinfo": "Use Fileinfo for better binary file detection",
         "ext-intl": "Use Intl for best performance",
-        "ext-mbstring": "Use Mbstring for best performance",
-        "symfony/polyfill-iconv": "Only without ext-iconv: provides \"ext-iconv\" (and its functions) in plain PHP"
+        "ext-iconv": "Use iconv for best performance",
+        "ext-mbstring": "Use Mbstring for best performance"
     },
     "autoload": {
         "psr-4": {
