@@ -28,8 +28,8 @@
     ],
     "require": {
         "php": ">=7.1.0",
+        "ext-iconv": "*",
         "symfony/polyfill-php72": "~1.0",
-        "symfony/polyfill-iconv": "~1.0",
         "symfony/polyfill-intl-grapheme": "~1.0",
         "symfony/polyfill-intl-normalizer": "~1.0",
         "symfony/polyfill-mbstring": "~1.0",
@@ -44,8 +44,8 @@
         "ext-ctype": "Use Ctype for e.g. hexadecimal digit detection",
         "ext-fileinfo": "Use Fileinfo for better binary file detection",
         "ext-intl": "Use Intl for best performance",
-        "ext-iconv": "Use iconv for best performance",
-        "ext-mbstring": "Use Mbstring for best performance"
+        "ext-mbstring": "Use Mbstring for best performance",
+        "symfony/polyfill-iconv": "Only without ext-iconv: provides \"ext-iconv\" (and its functions) in plain PHP"
     },
     "autoload": {
         "psr-4": {
