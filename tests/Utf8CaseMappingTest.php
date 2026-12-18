@@ -40,6 +40,7 @@ final class Utf8CaseMappingTest extends \PHPUnit\Framework\TestCase
 
         $byVersion = [];
         $examples = [];
+        $legacy = [];
         foreach ($data[$kind] as $char => [$expected, $version]) {
             $char = (string) $char;
             $actual = $kind === 'lower' ? u::strtolower($char) : u::strtoupper($char);
@@ -54,11 +55,17 @@ final class Utf8CaseMappingTest extends \PHPUnit\Framework\TestCase
             }
 
             $byVersion[$version] = ($byVersion[$version] ?? 0) + 1;
+            if (\version_compare($version, '9.0', '<')) {
+                $legacy[] = \dechex(u::ord($char));
+            }
             if (\count($examples) < 12) {
                 $examples[] = \sprintf('U+%04X %s => %s (expected %s, Unicode %s)', u::ord($char), $char, $actual, $expected, $version);
             }
         }
 
+        if ($legacy !== []) {
+            \fwrite(\STDERR, "\nLEGACY-" . $kind . ' ' . \PHP_VERSION . ': ' . \implode(',', $legacy) . "\n");
+        }
         \ksort($byVersion, \SORT_NATURAL);
         static::assertSame(
             [],
