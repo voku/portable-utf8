@@ -626,6 +626,13 @@ final class UTF8
          */
         static $CHAR_CACHE = [];
 
+        /**
+         * @psalm-suppress ImpureStaticVariable
+         *
+         * @var array<int,string> UTF-8: the code point is the key (no key to build on each call)
+         */
+        static $UTF8_CACHE = [];
+
         if ($encoding !== 'UTF-8' && $encoding !== 'CP850') {
             $encoding = self::normalize_encoding($encoding, 'UTF-8');
         }
@@ -653,9 +660,15 @@ final class UTF8
             return null;
         }
 
-        $cache_key = $code_point . '_' . $encoding;
-        if (isset($CHAR_CACHE[$cache_key])) {
-            return $CHAR_CACHE[$cache_key];
+        if ($encoding === 'UTF-8') {
+            $cache = &$UTF8_CACHE;
+            $cache_key = $code_point;
+        } else {
+            $cache = &$CHAR_CACHE;
+            $cache_key = $code_point . '_' . $encoding;
+        }
+        if (isset($cache[$cache_key])) {
+            return $cache[$cache_key];
         }
 
         if ($code_point < 0x80) { // only for "simple"-chars
@@ -665,7 +678,7 @@ final class UTF8
                 $chr = self::encode($encoding, $chr, false, 'UTF-8');
             }
 
-            return $CHAR_CACHE[$cache_key] = $chr;
+            return $cache[$cache_key] = $chr;
         }
 
         //
@@ -673,13 +686,18 @@ final class UTF8
         //
 
         if (self::$SUPPORT['intlChar'] === true) {
+            // like "IntlChar::chr()"; before, its "null" went on to UTF8::encode() for other encodings (TypeError)
+            if ($code_point > 0x10FFFF) {
+                return null;
+            }
+
             $chr = \IntlChar::chr($code_point);
 
             if ($encoding !== 'UTF-8') {
                 $chr = self::encode($encoding, $chr);
             }
 
-            return $CHAR_CACHE[$cache_key] = $chr;
+            return $cache[$cache_key] = $chr;
         }
 
         //
@@ -709,7 +727,7 @@ final class UTF8
             $chr = self::encode($encoding, $chr);
         }
 
-        return $CHAR_CACHE[$cache_key] = $chr;
+        return $cache[$cache_key] = $chr;
     }
 
     /**
@@ -1070,6 +1088,11 @@ final class UTF8
     public static function codepoints($arg, bool $use_u_style = false): array
     {
         if (\is_string($arg)) {
+            $code_points = self::codepoints_of_valid_utf8($arg);
+            if ($code_points !== null) {
+                return $use_u_style ? \array_map([self::class, 'int_to_hex'], $code_points) : $code_points;
+            }
+
             $arg = self::str_split($arg);
         }
 
@@ -1105,6 +1128,35 @@ final class UTF8
 
         /* @phpstan-ignore-next-line | FP? */
         return $arg;
+    }
+
+    /**
+     * The code points of a valid UTF-8 string in one pass, without splitting it into characters first; "null" for
+     * invalid UTF-8 (and without mbstring for non-ASCII), which codepoints() handles character by character as before.
+     *
+     * @return list<int>|null
+     */
+    private static function codepoints_of_valid_utf8(string $str)
+    {
+        if ($str === '') {
+            return [];
+        }
+
+        if (\preg_match('/[\x80-\xFF]/', $str) === 0) {
+            /** @var list<int> $code_points - "unpack": only false if the format string contains errors */
+            $code_points = \array_values((array) \unpack('C*', $str));
+
+            return $code_points;
+        }
+
+        if (self::$SUPPORT['mbstring'] !== true || \preg_match('//u', $str) !== 1) {
+            return null;
+        }
+
+        /** @var list<int> $code_points - "unpack": only false if the format string contains errors */
+        $code_points = \array_values((array) \unpack('N*', (string) \mb_convert_encoding($str, 'UTF-32BE', 'UTF-8')));
+
+        return $code_points;
     }
 
     /**
@@ -4870,16 +4922,33 @@ final class UTF8
          */
         static $CHAR_CACHE = [];
 
+        /**
+         * @psalm-suppress ImpureStaticVariable
+         *
+         * @var array<string,int> UTF-8: the character is the key (no key to build on each call)
+         */
+        static $UTF8_CACHE = [];
+
         // init
         $chr = (string) $chr;
+
+        if ($encoding === 'UTF-8' && isset($UTF8_CACHE[$chr])) {
+            return $UTF8_CACHE[$chr];
+        }
 
         if ($encoding !== 'UTF-8' && $encoding !== 'CP850') {
             $encoding = self::normalize_encoding($encoding, 'UTF-8');
         }
 
-        $cache_key = $chr . '_' . $encoding;
-        if (isset($CHAR_CACHE[$cache_key])) {
-            return $CHAR_CACHE[$cache_key];
+        if ($encoding === 'UTF-8') {
+            $cache = &$UTF8_CACHE;
+            $cache_key = $chr;
+        } else {
+            $cache = &$CHAR_CACHE;
+            $cache_key = $chr . '_' . $encoding;
+        }
+        if (isset($cache[$cache_key])) {
+            return $cache[$cache_key];
         }
 
         // check again, if it's still not UTF-8
@@ -4889,7 +4958,7 @@ final class UTF8
 
         // "" and one byte (also with "mbstring.func_overload")
         if (!isset($chr[1])) {
-            return $CHAR_CACHE[$cache_key] = $chr === '' ? 0 : \ord($chr);
+            return $cache[$cache_key] = $chr === '' ? 0 : \ord($chr);
         }
 
         //
@@ -4899,7 +4968,7 @@ final class UTF8
         if (self::$SUPPORT['intlChar'] === true) {
             $code = \IntlChar::ord($chr);
             if ($code) {
-                return $CHAR_CACHE[$cache_key] = $code;
+                return $cache[$cache_key] = $code;
             }
         }
 
@@ -4914,18 +4983,18 @@ final class UTF8
         $code = $chr ? $chr[1] : 0;
 
         if ($code >= 0xF0 && isset($chr[4])) {
-            return $CHAR_CACHE[$cache_key] = ((($code - 0xF0) << 18) + (($chr[2] - 0x80) << 12) + (($chr[3] - 0x80) << 6) + $chr[4] - 0x80);
+            return $cache[$cache_key] = ((($code - 0xF0) << 18) + (($chr[2] - 0x80) << 12) + (($chr[3] - 0x80) << 6) + $chr[4] - 0x80);
         }
 
         if ($code >= 0xE0 && isset($chr[3])) {
-            return $CHAR_CACHE[$cache_key] = ((($code - 0xE0) << 12) + (($chr[2] - 0x80) << 6) + $chr[3] - 0x80);
+            return $cache[$cache_key] = ((($code - 0xE0) << 12) + (($chr[2] - 0x80) << 6) + $chr[3] - 0x80);
         }
 
         if ($code >= 0xC0 && isset($chr[2])) {
-            return $CHAR_CACHE[$cache_key] = ((($code - 0xC0) << 6) + $chr[2] - 0x80);
+            return $cache[$cache_key] = ((($code - 0xC0) << 6) + $chr[2] - 0x80);
         }
 
-        return $CHAR_CACHE[$cache_key] = $code;
+        return $cache[$cache_key] = $code;
     }
 
     /**

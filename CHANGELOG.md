@@ -2,6 +2,8 @@
 
 ### Unreleased
 
+- Performance: `UTF8::codepoints()` reads a valid UTF-8 string in one pass (about 4× faster); `UTF8::chr()` and `UTF8::ord()` look up UTF-8 in their own cache without building a key on each call (`chr()` about 1.5–2.5×, `ord()` 1.3–2× faster). Results are unchanged, also for invalid UTF-8.
+- `UTF8::chr()` with intl: a code point above U+10FFFF with an encoding other than UTF-8 returns `null` (like with UTF-8) instead of throwing a `TypeError`.
 - `UTF8::strtoupper()`: the warning without intl about the `$lang` parameter names `UTF8::strtoupper()` instead of `UTF8::strtolower()`.
 
 ### 7.0.0 (2026-12-17)
