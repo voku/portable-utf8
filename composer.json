@@ -37,7 +37,8 @@
         "voku/portable-utf8-emoji-data": "^1.1"
     },
     "require-dev": {
-        "phpunit/phpunit": "~6.0 || ~7.0 || ~8.0 || ~9.0"
+        "phpunit/phpunit": "~6.0 || ~7.0 || ~8.0 || ~9.0",
+        "symfony/polyfill-iconv": "~1.0"
     },
     "suggest": {
         "ext-json": "Use JSON for string detection",
