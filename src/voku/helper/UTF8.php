@@ -233,7 +233,7 @@ final class UTF8
      * The case mappings of Unicode 15.1 that "mb_strtolower()" / "mb_strtoupper()" lack here (an older mbstring or
      * symfony/polyfill-mbstring), and whether "mb_strtolower()" knows the Final Sigma rule.
      *
-     * @var array{lower: array<string, string>, upper: array<string, string>, final_sigma: bool}|null
+     * @var array{lower: array<string, string>, upper: array<string, string>, lower_regex: string, upper_regex: string, final_sigma: bool}|null
      */
     private static $CASE_SUPPLEMENT;
 
@@ -8464,13 +8464,21 @@ final class UTF8
             $str = self::clean($str);
         }
 
-        if (self::$SUPPORT['pcre_utf8'] === true && \preg_match('//u', $str) !== 1) {
-            $ret = self::str_split_invalid_utf8($str);
-        } elseif (
-            $try_to_use_mb_functions
+        $use_mb_functions = $try_to_use_mb_functions && self::$SUPPORT['mbstring'] === true;
+        if (
+            $use_mb_functions
             &&
-            self::$SUPPORT['mbstring'] === true
+            self::$SUPPORT['pcre_utf8'] === true
+            &&
+            !(
+                // the strict UTF-8 check of mbstring (PHP 8.1+) is much cheaper than "preg_match('//u')"
+                \PHP_VERSION_ID >= 80100
+                    ? \mb_check_encoding($str, 'UTF-8')
+                    : \preg_match('//u', $str) === 1
+            )
         ) {
+            $ret = self::str_split_invalid_utf8($str);
+        } elseif ($use_mb_functions) {
             if (\function_exists('mb_str_split')) {
                 try {
                     /**
@@ -8500,9 +8508,10 @@ final class UTF8
             }
         } elseif (self::$SUPPORT['pcre_utf8'] === true) {
             $return_array = [];
-            \preg_match_all('/./us', $str, $return_array);
-            /** @phpstan-ignore-next-line - old code :/ */
-            $ret = $return_array[0] ?? [];
+            // false: invalid UTF-8
+            $ret = \preg_match_all('/./us', $str, $return_array) === false
+                ? self::str_split_invalid_utf8($str)
+                : $return_array[0];
         } else {
             // fallback
 
@@ -14007,14 +14016,15 @@ final class UTF8
                 $str = self::final_sigma($str);
             }
 
-            if (self::$CASE_SUPPLEMENT['lower'] !== [] && \preg_match('/[\x80-\xFF]/', $str) === 1) {
+            // "strtr()" prepares all of its keys on each call: only if one of them is in the string
+            if (self::$CASE_SUPPLEMENT['lower'] !== [] && \preg_match(self::$CASE_SUPPLEMENT['lower_regex'], $str) === 1) {
                 $str = \strtr($str, self::$CASE_SUPPLEMENT['lower']);
             }
 
             return \mb_strtolower($str);
         }
 
-        if (self::$CASE_SUPPLEMENT['upper'] !== [] && \preg_match('/[\x80-\xFF]/', $str) === 1) {
+        if (self::$CASE_SUPPLEMENT['upper'] !== [] && \preg_match(self::$CASE_SUPPLEMENT['upper_regex'], $str) === 1) {
             $str = \strtr($str, self::$CASE_SUPPLEMENT['upper']);
         }
 
@@ -14025,7 +14035,7 @@ final class UTF8
      * Find out once which mappings of "data/case_supplement.php" "mb_strtolower()" / "mb_strtoupper()" lack here
      * (with one call each) and whether "mb_strtolower()" knows the Final Sigma rule.
      *
-     * @return array{lower: array<string, string>, upper: array<string, string>, final_sigma: bool}
+     * @return array{lower: array<string, string>, upper: array<string, string>, lower_regex: string, upper_regex: string, final_sigma: bool}
      */
     private static function case_supplement(): array
     {
@@ -14035,6 +14045,8 @@ final class UTF8
         $supplement = [
             'lower'       => [],
             'upper'       => [],
+            'lower_regex' => '',
+            'upper_regex' => '',
             'final_sigma' => false,
         ];
         foreach (['lower', 'upper'] as $kind) {
@@ -14053,6 +14065,13 @@ final class UTF8
                 }
             }
         }
+
+        // a character class of the missing characters (each key is one character; only used if there are any)
+        $quote = static function ($char): string {
+            return \preg_quote((string) $char, '/');
+        };
+        $supplement['lower_regex'] = '/[' . \implode('', \array_map($quote, \array_keys($supplement['lower']))) . ']/u';
+        $supplement['upper_regex'] = '/[' . \implode('', \array_map($quote, \array_keys($supplement['upper']))) . ']/u';
 
         return $supplement;
     }
