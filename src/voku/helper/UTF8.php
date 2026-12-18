@@ -8437,7 +8437,9 @@ final class UTF8
             $str = self::clean($str);
         }
 
-        if (
+        if (self::$SUPPORT['pcre_utf8'] === true && \preg_match('//u', $str) !== 1) {
+            $ret = self::str_split_invalid_utf8($str);
+        } elseif (
             $try_to_use_mb_functions
             &&
             self::$SUPPORT['mbstring'] === true
@@ -8541,6 +8543,27 @@ final class UTF8
         }
 
         return $ret;
+    }
+
+    /**
+     * str_split() of invalid UTF-8: each valid character, and each byte that is not part of one, on its own, so
+     * nothing is lost and the result is the same on every PHP version, with and without mbstring (before:
+     * mb_str_split() took a lead byte together with the next bytes, also a valid "b" after "\xC3"; on PHP 7.1 - 7.3
+     * and without mbstring, parts of the string or all of it were missing).
+     *
+     * @return list<string>
+     *
+     * @psalm-pure
+     */
+    private static function str_split_invalid_utf8(string $str): array
+    {
+        \preg_match_all(
+            '/[\x00-\x7F]|[\xC2-\xDF][\x80-\xBF]|\xE0[\xA0-\xBF][\x80-\xBF]|[\xE1-\xEC\xEE\xEF][\x80-\xBF]{2}|\xED[\x80-\x9F][\x80-\xBF]|\xF0[\x90-\xBF][\x80-\xBF]{2}|[\xF1-\xF3][\x80-\xBF]{3}|\xF4[\x80-\x8F][\x80-\xBF]{2}|[\x80-\xFF]/',
+            $str,
+            $matches
+        );
+
+        return $matches[0];
     }
 
     /**
