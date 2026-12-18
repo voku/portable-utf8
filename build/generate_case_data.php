@@ -12,7 +12,8 @@ declare(strict_types=1);
  * Also writes src/voku/helper/data/case_supplement.php: the mappings that an older mbstring or
  * symfony/polyfill-mbstring may lack (UTF8::strtolower() and UTF8::strtoupper() check at runtime which they need):
  * every mapping from Unicode 9.0 on, every mapping to more than one code point, and every mapping of a character
- * that is not a plain upper- or lowercase letter (titlecase digraphs, Roman numerals, circled letters, ...).
+ * that is not a plain upper- or lowercase letter (titlecase digraphs, Roman numerals, circled letters, ...) and of the
+ * digraphs that have a titlecase form.
  *
  * And src/voku/helper/data/case_context.php: the PCRE classes of the characters that are Cased and not
  * Case_Ignorable, and of the Case_Ignorable characters, for the Final Sigma rule of UTF8::strtolower().
@@ -82,7 +83,14 @@ $supplement = ['lower' => [], 'upper' => []];
 foreach (['lower', 'upper'] as $kind) {
     foreach ($data[$kind] as $char => [$mapped, $version]) {
         $char = (string) $char;
-        if (\version_compare($version, '9.0', '>=') || !$plainLetter($char) || !$plainLetter($mapped)) {
+        if (
+            \version_compare($version, '9.0', '>=')
+            || !$plainLetter($char)
+            || !$plainLetter($mapped)
+            // one of the digraphs with a titlecase form (Ǆ ǅ ǆ, ...): PHP 7.1 maps ǆ to ǅ
+            || \IntlChar::totitle(\IntlChar::ord($char)) !== \IntlChar::toupper(\IntlChar::ord($char))
+            || \IntlChar::totitle(\IntlChar::ord($mapped)) !== \IntlChar::toupper(\IntlChar::ord($mapped))
+        ) {
             $supplement[$kind][$char] = $mapped;
         }
     }

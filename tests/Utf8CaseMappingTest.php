@@ -65,17 +65,33 @@ final class Utf8CaseMappingTest extends \PHPUnit\Framework\TestCase
         static::assertSame($expected, u::strtolower($str));
         static::assertSame($expected, u::strtolower($str, 'utf8'));
 
-        // the fallback for "mb_strtolower()" without the rule (before PHP 8.3, symfony/polyfill-mbstring)
-        $method = new \ReflectionMethod(u::class, 'final_sigma');
-        $method->setAccessible(true);
-        static::assertSame($expected, \mb_strtolower((string) $method->invoke(null, $str)));
+        // the fallback for "mb_strtolower()" without the rule (before PHP 8.3, symfony/polyfill-mbstring) on its own:
+        // each Σ that becomes ς in $expected, and only these (all characters here keep their length in bytes)
+        static::assertSame(\strlen($str), \strlen($expected));
+        $sigma = $str;
+        $offset = 0;
+        while (($offset = \strpos($str, "\u{3A3}", $offset)) !== false) {
+            if (\substr($expected, $offset, 2) === "\u{3C2}") {
+                $sigma = \substr_replace($sigma, "\u{3C2}", $offset, 2);
+            }
+            $offset += 2;
+        }
+        static::assertSame($sigma, self::finalSigma($str));
     }
 
     public function testFinalSigmaKeepsInvalidUtf8()
     {
+        static::assertSame("\xCE\xA3\xFF", self::finalSigma("\xCE\xA3\xFF"));
+    }
+
+    private static function finalSigma(string $str): string
+    {
         $method = new \ReflectionMethod(u::class, 'final_sigma');
-        $method->setAccessible(true);
-        static::assertSame("\xCE\xA3\xFF", $method->invoke(null, "\xCE\xA3\xFF"));
+        if (\PHP_VERSION_ID < 80100) {
+            $method->setAccessible(true);
+        }
+
+        return (string) $method->invoke(null, $str);
     }
 
     private function assertMappings(string $kind)
@@ -85,6 +101,7 @@ final class Utf8CaseMappingTest extends \PHPUnit\Framework\TestCase
 
         $byVersion = [];
         $examples = [];
+        $codePoints = [];
         foreach ($data[$kind] as $char => [$expected, $version]) {
             $char = (string) $char;
             $actual = $kind === 'lower' ? u::strtolower($char) : u::strtoupper($char);
@@ -92,23 +109,26 @@ final class Utf8CaseMappingTest extends \PHPUnit\Framework\TestCase
                 continue;
             }
 
-            // a newer Unicode version in mbstring than the fixture's
-            $native = $kind === 'lower' ? \mb_strtolower($char) : \mb_strtoupper($char);
-            if ($native !== $char && $native === $actual) {
-                continue;
+            // a newer Unicode version in mbstring than the fixture's (PHP 8.4+)
+            if (\PHP_VERSION_ID >= 80400 && \extension_loaded('mbstring')) {
+                $native = $kind === 'lower' ? \mb_strtolower($char) : \mb_strtoupper($char);
+                if ($native !== $char && $native === $actual) {
+                    continue;
+                }
             }
 
             $byVersion[$version] = ($byVersion[$version] ?? 0) + 1;
             if (\count($examples) < 12) {
                 $examples[] = \sprintf('U+%04X %s => %s (expected %s, Unicode %s)', u::ord($char), $char, $actual, $expected, $version);
             }
+            $codePoints[] = \sprintf('%X', u::ord($char));
         }
 
         \ksort($byVersion, \SORT_NATURAL);
         static::assertSame(
             [],
             $byVersion,
-            'PHP ' . \PHP_VERSION . ', mbstring ' . (\extension_loaded('mbstring') ? 'loaded' : 'polyfill') . ': ' . \implode('; ', $examples)
+            'PHP ' . \PHP_VERSION . ', mbstring ' . (\extension_loaded('mbstring') ? 'loaded' : 'polyfill') . ': ' . \implode('; ', $examples) . ' | all: ' . \implode(',', $codePoints)
         );
     }
 }
