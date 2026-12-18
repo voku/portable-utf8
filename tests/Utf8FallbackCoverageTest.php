@@ -205,7 +205,7 @@ final class Utf8FallbackCoverageTest extends \PHPUnit\Framework\TestCase
         static::assertSame('Foo Bar', UTF8::str_titleize("foo\x00 bar", null, 'UTF-8', true));
         static::assertSame('Foo bar Baz', UTF8::str_titleize('foo bar baz', ['bar'], 'ISO-8859-1'));
 
-        if (UTF8::getSupportInfo('intl') === true || \class_exists(\Voku\Transliterator\TransliteratorPolyfill::class)) {
+        if (UTF8::getSupportInfo('intl') === true) {
             static::assertSame('İstanbul İzmir', UTF8::str_titleize('istanbul izmir', null, 'UTF-8', false, 'tr', true, false, ' '));
 
             return;
@@ -235,7 +235,7 @@ final class Utf8FallbackCoverageTest extends \PHPUnit\Framework\TestCase
             static::assertStringContainsString('tr', $warning);
         }
         // each warning names the method that could not use "lang"
-                static::assertSame(
+        static::assertSame(
             ['UTF8::strtolower() ', 'UTF8::strtoupper() ', 'UTF8::strtolower() ', 'UTF8::strtoupper() '],
             \array_map(static function (string $warning): string {
                 return \substr($warning, 0, 19);

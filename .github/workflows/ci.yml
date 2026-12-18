@@ -155,37 +155,6 @@ jobs:
           php -r 'exit(extension_loaded("intl") === ($argv[1] === "intl") ? 0 : 1);' '${{ matrix.intl }}'
           php vendor/bin/phpunit -c phpunit.xml --filter EmojiDataOptOutTest
 
-  tests-with-transliterator-polyfill:
-    # Without ext-intl, strtolower()/strtoupper() with $lang use
-    # voku/transliterator-polyfill (ICU's rules in plain PHP) if it is installed:
-    # the whole suite, with the same expected results as with intl.
-    runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        php: [7.2, 8.4]
-    timeout-minutes: 10
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v7
-
-      - name: Setup PHP
-        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
-        with:
-          php-version: ${{ matrix.php }}
-          coverage: none
-          extensions: zip, :intl
-          tools: composer
-
-      - name: Install dependencies
-        run: |
-          composer update --prefer-dist --no-interaction # NOSONAR: libraries keep no composer.lock; each PHP version must resolve its own dependencies
-
-      - name: Run tests
-        run: |
-          php -r 'require "vendor/autoload.php"; exit(!extension_loaded("intl") && class_exists(\Voku\Transliterator\TransliteratorPolyfill::class) ? 0 : 1);' && echo "no intl, polyfill installed"
-          php vendor/bin/phpunit -c phpunit.xml
-
   phpstan:
     runs-on: ubuntu-latest
     strategy:
@@ -229,8 +198,7 @@ jobs:
 
       - name: Install PHPStan
         run: |
-          # voku/transliterator-polyfill: the ext-intl fallback in UTF8::icuTransliterate()
-          composer require --dev --no-interaction phpstan/phpstan:^2.1 phpstan/phpstan-strict-rules:^2.0 voku/transliterator-polyfill:^0.2
+          composer require --dev --no-interaction phpstan/phpstan:^2.1 phpstan/phpstan-strict-rules:^2.0
 
       - name: Run PHPStan (PHP ${{ matrix.label }})
         run: |

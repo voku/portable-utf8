@@ -3540,30 +3540,6 @@ final class UTF8
     }
 
     /**
-     * Is an ICU transliterator available: ext-intl's, or without ext-intl "voku/transliterator-polyfill"'s (if
-     * installed)?
-     */
-    private static function hasIcuTransliterator(): bool
-    {
-        return self::$SUPPORT['intl'] === true
-               ||
-               \class_exists(\Voku\Transliterator\TransliteratorPolyfill::class);
-    }
-
-    /**
-     * "transliterator_transliterate()", or without ext-intl the one of "voku/transliterator-polyfill" (the same ICU
-     * rules in PHP); see hasIcuTransliterator().
-     */
-    private static function icuTransliterate(string $id, string $str): string
-    {
-        if (self::$SUPPORT['intl'] === true) {
-            return (string) \transliterator_transliterate($id, $str);
-        }
-
-        return (string) \Voku\Transliterator\TransliteratorPolyfill::transliterate($id, $str);
-    }
-
-    /**
      * Returns true if the string contains only alphabetic chars, false otherwise.
      *
      * @param string $str <p>The input string.</p>
@@ -11636,7 +11612,7 @@ final class UTF8
         $encoding = self::normalize_encoding($encoding, 'UTF-8');
 
         if ($lang !== null) {
-            if (self::hasIcuTransliterator()) {
+            if (self::$SUPPORT['intl'] === true) {
                 if (self::$INTL_TRANSLITERATOR_LIST === null) {
                     self::$INTL_TRANSLITERATOR_LIST = self::getData('transliterator_list');
                 }
@@ -11651,7 +11627,7 @@ final class UTF8
                     $language_code = 'Any-Lower';
                 }
 
-                return self::icuTransliterate($language_code, $str);
+                return (string) \transliterator_transliterate($language_code, $str);
             }
 
             /**
@@ -11715,7 +11691,7 @@ final class UTF8
         $encoding = self::normalize_encoding($encoding, 'UTF-8');
 
         if ($lang !== null) {
-            if (self::hasIcuTransliterator()) {
+            if (self::$SUPPORT['intl'] === true) {
                 if (self::$INTL_TRANSLITERATOR_LIST === null) {
                     self::$INTL_TRANSLITERATOR_LIST = self::getData('transliterator_list');
                 }
@@ -11730,7 +11706,7 @@ final class UTF8
                     $language_code = 'Any-Upper';
                 }
 
-                return self::icuTransliterate($language_code, $str);
+                return (string) \transliterator_transliterate($language_code, $str);
             }
 
             /**

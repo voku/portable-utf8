@@ -2,8 +2,7 @@
 
 ### Unreleased
 
-- `UTF8::strtolower()` and `UTF8::strtoupper()` with `$lang`: without ext-intl, use [`voku/transliterator-polyfill`](https://github.com/voku/transliterator-polyfill) (ICU's transliteration rules in plain PHP) if it is installed, instead of ignoring `$lang` with a warning. The package is optional and experimental (`suggest`).
-- `UTF8::strtoupper()`: the warning without intl names `UTF8::strtoupper()` instead of `UTF8::strtolower()`.
+- `UTF8::strtoupper()`: the warning without intl about the `$lang` parameter names `UTF8::strtoupper()` instead of `UTF8::strtolower()`.
 
 ### 7.0.0 (2026-12-17)
 

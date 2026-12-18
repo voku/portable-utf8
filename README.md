@@ -128,7 +128,6 @@ The problem with "mbstring" and others is that most of the time you cannot ensur
 *   To speed up string handling, it is recommended that you have "mbstring" or "iconv" available on your server, as well as the latest version of PCRE library
 *   Although Portable UTF-8 is easy to use; moving from native API to Portable UTF-8 may not be straight-forward for everyone. It is highly recommended that you do not update your scripts to include Portable UTF-8 or replace or change anything before you first know the reason and consequences. Most of the time, some native function may be all what you need.
 *   There is also a shim for "mbstring", "iconv" and "intl", so you can use it also on shared webspace. 
-*   Without "intl", `UTF8::strtolower()` and `UTF8::strtoupper()` ignore the `$lang` parameter (e.g. `tr`, `az`, `lt`) and trigger a warning, unless the experimental [voku/transliterator-polyfill](https://github.com/voku/transliterator-polyfill) is installed: it runs ICU's transliteration rules in plain PHP (`composer require voku/transliterator-polyfill`).
 
 ## Usage
 

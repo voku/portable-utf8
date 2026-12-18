@@ -628,7 +628,7 @@ final class Utf8GlobalPart2Test extends \PHPUnit\Framework\TestCase
 
         // language === "tr"
         if (
-            (UTF8::intl_loaded() || \class_exists(\Voku\Transliterator\TransliteratorPolyfill::class))
+            UTF8::intl_loaded()
             &&
             \in_array('tr-Lower', $support['intl__transliterator_list_ids'], true)
         ) {
@@ -741,7 +741,7 @@ final class Utf8GlobalPart2Test extends \PHPUnit\Framework\TestCase
 
         // language === "tr"
         if (
-            (UTF8::intl_loaded() || \class_exists(\Voku\Transliterator\TransliteratorPolyfill::class))
+            UTF8::intl_loaded()
             &&
             \in_array('tr-Upper', $support['intl__transliterator_list_ids'], true)
         ) {
