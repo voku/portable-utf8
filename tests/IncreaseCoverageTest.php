@@ -53,7 +53,7 @@ final class IncreaseCoverageTest extends \PHPUnit\Framework\TestCase
     public function testStrDelimitWithLang()
     {
         // Line 5977 or 5989 depending on mbstring_regex
-        if (UTF8::getSupportInfo('intl') === true) {
+        if (UTF8::getSupportInfo('intl') === true || \class_exists(\Voku\Transliterator\TransliteratorPolyfill::class)) {
             static::assertSame('test-string', UTF8::str_delimit('testString', '-', 'UTF-8', false, 'Any'));
 
             return;
