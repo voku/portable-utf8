@@ -567,35 +567,14 @@ final class Utf8GlobalPart2Test extends \PHPUnit\Framework\TestCase
             'TeSt-ẞ'        => 'test-ß',
         ];
 
-        if (Bootup::is_php('8.3')) {
-            $tests += [
-                'ABC-ΣΣ' => 'abc-σς',
-                'ΣΣΣ'    => 'σσς',
-                'DINÇ'   => 'dinç',
-            ];
-        } else {
-            $tests += [
-                'ABC-ΣΣ' => 'abc-σσ', // result for language === "tr" --> "abc-σς"
-                'ΣΣΣ'    => 'σσσ', // result for language === "tr" --> "σσς"
-                'DINÇ'   => 'dinç', // result for language === "tr" --> "dınç"
-            ];
-        }
-
-        if (
-            Bootup::is_php('7.3')
-            &&
-            UTF8::mbstring_loaded()
-        ) {
-            $tests += [
-                'DÉJÀ Σσς Iıİi' => 'déjà σσς iıi̇i', // result for language === "tr" --> "déjà σσς ııii"
-                'DİNÇ'          => 'di̇nç',
-            ];
-        } else {
-            $tests += [
-                'DÉJÀ Σσς Iıİi' => 'déjà σσς iıii', // result for language === "tr" --> "déjà σσς ııii"
-                'DİNÇ'          => 'dinç',
-            ];
-        }
+        // the same on every PHP version, with and without mbstring (Final Sigma, İ -> i̇)
+        $tests += [
+            'ABC-ΣΣ'        => 'abc-σς',
+            'ΣΣΣ'           => 'σσς',
+            'DINÇ'          => 'dinç', // result for language === "tr" --> "dınç"
+            'DÉJÀ Σσς Iıİi' => 'déjà σσς iıi̇i', // result for language === "tr" --> "déjà σσς ııii"
+            'DİNÇ'          => 'di̇nç',
+        ];
 
         foreach ($tests as $before => $after) {
             static::assertSame($after, UTF8::strtolower($before), 'tested: ' . $before);

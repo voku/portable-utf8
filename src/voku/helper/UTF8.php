@@ -230,6 +230,34 @@ final class UTF8
     private static $ENCODINGS;
 
     /**
+     * The case mappings of Unicode 15.1 that "mb_strtolower()" / "mb_strtoupper()" lack here (an older mbstring or
+     * symfony/polyfill-mbstring), and whether "mb_strtolower()" knows the Final Sigma rule.
+     *
+     * @var array{lower: array<string, string>, upper: array<string, string>, final_sigma: bool}|null
+     */
+    private static $CASE_SUPPLEMENT;
+
+    /**
+     * A cheap check whether UTF8::strtolower() has to add to "mb_strtolower()" here: a regex of the first bytes of
+     * the missing mappings (and of Σ, without the Final Sigma rule in mbstring); '': nothing; null: not checked yet.
+     *
+     * @var string|null
+     */
+    private static $CASE_LOWER_CHECK;
+
+    /**
+     * The same for UTF8::strtoupper() and "mb_strtoupper()".
+     *
+     * @var string|null
+     */
+    private static $CASE_UPPER_CHECK;
+
+    /**
+     * @var array{sigma: string, cased: string, ignorable: string}|null
+     */
+    private static $FINAL_SIGMA_REGEX;
+
+    /**
      * @var string[]|null
      *
      * @phpstan-var array<string, string>|null
@@ -8437,11 +8465,21 @@ final class UTF8
             $str = self::clean($str);
         }
 
+        $use_mb_functions = $try_to_use_mb_functions && self::$SUPPORT['mbstring'] === true;
         if (
-            $try_to_use_mb_functions
+            $use_mb_functions
             &&
-            self::$SUPPORT['mbstring'] === true
+            self::$SUPPORT['pcre_utf8'] === true
+            &&
+            !(
+                // the strict UTF-8 check of mbstring (PHP 8.1+) is much cheaper than "preg_match('//u')"
+                \PHP_VERSION_ID >= 80100
+                    ? \mb_check_encoding($str, 'UTF-8')
+                    : \preg_match('//u', $str) === 1
+            )
         ) {
+            $ret = self::str_split_invalid_utf8($str);
+        } elseif ($use_mb_functions) {
             if (\function_exists('mb_str_split')) {
                 try {
                     /**
@@ -8471,9 +8509,10 @@ final class UTF8
             }
         } elseif (self::$SUPPORT['pcre_utf8'] === true) {
             $return_array = [];
-            \preg_match_all('/./us', $str, $return_array);
-            /** @phpstan-ignore-next-line - old code :/ */
-            $ret = $return_array[0] ?? [];
+            // false: invalid UTF-8
+            $ret = \preg_match_all('/./us', $str, $return_array) === false
+                ? self::str_split_invalid_utf8($str)
+                : $return_array[0];
         } else {
             // fallback
 
@@ -8541,6 +8580,30 @@ final class UTF8
         }
 
         return $ret;
+    }
+
+    /**
+     * str_split() of invalid UTF-8: each valid character, and each byte that is not part of one, on its own, so
+     * nothing is lost and the result is the same on every PHP version, with and without mbstring (before:
+     * mb_str_split() took a lead byte together with the next bytes, also a valid "b" after "\xC3"; on PHP 7.1 - 7.3
+     * and without mbstring, parts of the string or all of it were missing).
+     *
+     * @return list<string>
+     *
+     * @psalm-pure
+     */
+    private static function str_split_invalid_utf8(string $str): array
+    {
+        if (\preg_match_all(
+            '/[\x00-\x7F]|[\xC2-\xDF][\x80-\xBF]|\xE0[\xA0-\xBF][\x80-\xBF]|[\xE1-\xEC\xEE\xEF][\x80-\xBF]{2}|\xED[\x80-\x9F][\x80-\xBF]|\xF0[\x90-\xBF][\x80-\xBF]{2}|[\xF1-\xF3][\x80-\xBF]{3}|\xF4[\x80-\x8F][\x80-\xBF]{2}|[\x80-\xFF]/',
+            $str,
+            $matches
+        ) === false) {
+            // not expected (no "u" modifier, no backtracking): bytes, so that nothing gets lost
+            return \str_split($str);
+        }
+
+        return $matches[0];
     }
 
     /**
@@ -11675,6 +11738,14 @@ final class UTF8
         }
 
         if ($lang === null && $encoding === 'UTF-8') {
+            if (
+                self::$CASE_LOWER_CHECK !== ''
+                &&
+                (self::$CASE_LOWER_CHECK === null || \preg_match(self::$CASE_LOWER_CHECK, $str) === 1)
+            ) {
+                $str = self::case_supplement_apply($str, true);
+            }
+
             return \mb_strtolower($str);
         }
 
@@ -11703,6 +11774,10 @@ final class UTF8
              * @psalm-suppress ImpureFunctionCall - this is only a warning
              */
             \trigger_error('UTF8::strtolower() without intl cannot handle the "lang" parameter: ' . $lang, \E_USER_WARNING);
+        }
+
+        if ($encoding === 'UTF-8') {
+            return self::strtocase_utf8($str, true);
         }
 
         // always fallback via symfony polyfill
@@ -11754,6 +11829,14 @@ final class UTF8
         }
 
         if ($lang === null && $encoding === 'UTF-8') {
+            if (
+                self::$CASE_UPPER_CHECK !== ''
+                &&
+                (self::$CASE_UPPER_CHECK === null || \preg_match(self::$CASE_UPPER_CHECK, $str) === 1)
+            ) {
+                $str = self::case_supplement_apply($str, false);
+            }
+
             return \mb_strtoupper($str);
         }
 
@@ -11782,6 +11865,10 @@ final class UTF8
              * @psalm-suppress ImpureFunctionCall - this is only a warning
              */
             \trigger_error('UTF8::strtoupper() without intl cannot handle the "lang" parameter: ' . $lang, \E_USER_WARNING);
+        }
+
+        if ($encoding === 'UTF-8') {
+            return self::strtocase_utf8($str, false);
         }
 
         // always fallback via symfony polyfill
@@ -13911,6 +13998,176 @@ final class UTF8
         }
 
         return $mState === 0;
+    }
+
+    /**
+     * Lower- or uppercase an UTF-8 string with the default case mappings of Unicode 15.1, on every PHP version and
+     * also with symfony/polyfill-mbstring: "mb_strtolower()" / "mb_strtoupper()" do the work, the mappings that they
+     * lack here come from "data/case_supplement.php", and the Final Sigma rule (Σ at the end of a word -> ς) is
+     * applied if "mb_strtolower()" does not know it (before PHP 8.3).
+     *
+     * UTF8::strtolower() and UTF8::strtoupper() have the same check inline for the default case (no extra call).
+     *
+     * @param string $str
+     * @param bool   $lower
+     *
+     * @return string
+     */
+    private static function strtocase_utf8(string $str, bool $lower): string
+    {
+        $check = $lower ? self::$CASE_LOWER_CHECK : self::$CASE_UPPER_CHECK;
+        if ($check !== '' && ($check === null || \preg_match($check, $str) === 1)) {
+            $str = self::case_supplement_apply($str, $lower);
+        }
+
+        return $lower ? \mb_strtolower($str, 'UTF-8') : \mb_strtoupper($str, 'UTF-8');
+    }
+
+    /**
+     * Add what "mb_strtolower()" / "mb_strtoupper()" lack here (see UTF8::strtocase_utf8()) to the string before they
+     * map it: the Final Sigma rule (lower) and the missing mappings of "data/case_supplement.php".
+     *
+     * @param string $str
+     * @param bool   $lower
+     *
+     * @return string
+     */
+    private static function case_supplement_apply(string $str, bool $lower): string
+    {
+        if (self::$CASE_SUPPLEMENT === null) {
+            self::$CASE_SUPPLEMENT = self::case_supplement();
+
+            // the first two bytes of the missing characters (e.g. "\xE2[\xB0]" for Ⱟ, not every "\xE2" like in "–"):
+            // whether "strtr()" can have anything to do
+            $first_bytes = static function (array $mappings): string {
+                $bytes = [];
+                foreach (\array_keys($mappings) as $char) {
+                    $char = (string) $char;
+                    $bytes[\sprintf('\\x%02X', \ord($char[0]))][\sprintf('\\x%02X', \ord($char[1] ?? ''))] = true;
+                }
+                $alternatives = [];
+                foreach ($bytes as $first => $second) {
+                    $alternatives[] = $first . '[' . \implode('', \array_keys($second)) . ']';
+                }
+
+                return \implode('|', $alternatives);
+            };
+            $lower_check = \implode('|', \array_filter([
+                $first_bytes(self::$CASE_SUPPLEMENT['lower']),
+                self::$CASE_SUPPLEMENT['final_sigma'] ? '' : '\xCE\xA3',
+            ]));
+            $upper_check = $first_bytes(self::$CASE_SUPPLEMENT['upper']);
+            self::$CASE_LOWER_CHECK = $lower_check === '' ? '' : '/' . $lower_check . '/';
+            self::$CASE_UPPER_CHECK = $upper_check === '' ? '' : '/' . $upper_check . '/';
+        }
+
+        if ($lower) {
+            if (self::$CASE_SUPPLEMENT['final_sigma'] === false && \strpos($str, "\xCE\xA3") !== false) {
+                $str = self::final_sigma($str);
+            }
+
+            // "strtr()" prepares all of its keys on each call, also if none of them is in the string
+            return self::$CASE_SUPPLEMENT['lower'] === [] ? $str : \strtr($str, self::$CASE_SUPPLEMENT['lower']);
+        }
+
+        return self::$CASE_SUPPLEMENT['upper'] === [] ? $str : \strtr($str, self::$CASE_SUPPLEMENT['upper']);
+    }
+
+    /**
+     * Find out once which mappings of "data/case_supplement.php" "mb_strtolower()" / "mb_strtoupper()" lack here
+     * (with one call each) and whether "mb_strtolower()" knows the Final Sigma rule.
+     *
+     * @return array{lower: array<string, string>, upper: array<string, string>, final_sigma: bool}
+     */
+    private static function case_supplement(): array
+    {
+        /** @var array{lower: array<string, string>, upper: array<string, string>} $data */
+        $data = self::getData('case_supplement');
+
+        $supplement = [
+            'lower'       => [],
+            'upper'       => [],
+            'final_sigma' => false,
+        ];
+        foreach (['lower', 'upper'] as $kind) {
+            $chars = \array_map('strval', \array_keys($data[$kind]));
+            // "\n" has no case mapping and is no letter, so each character is mapped on its own
+            $joined = \implode("\n", $chars);
+            if ($kind === 'lower') {
+                $mapped = \explode("\n", \mb_strtolower($joined . "\nA\u{3A3}", 'UTF-8'));
+                $supplement['final_sigma'] = \array_pop($mapped) === "a\u{3C2}";
+            } else {
+                $mapped = \explode("\n", \mb_strtoupper($joined, 'UTF-8'));
+            }
+            foreach ($chars as $i => $char) {
+                if (($mapped[$i] ?? null) !== $data[$kind][$char]) {
+                    $supplement[$kind][$char] = $data[$kind][$char];
+                }
+            }
+        }
+
+        return $supplement;
+    }
+
+    /**
+     * Replace each Σ that ends a word with ς, as the Final Sigma rule of Unicode's SpecialCasing.txt says: a Σ that
+     * follows a cased letter and is not followed by one (case-ignorable characters in between do not count).
+     *
+     * @param string $str
+     *
+     * @return string
+     */
+    private static function final_sigma(string $str): string
+    {
+        if (self::$SUPPORT['pcre_utf8'] !== true) {
+            return $str;
+        }
+
+        if (self::$FINAL_SIGMA_REGEX === null) {
+            /** @var array{cased: string, ignorable: string} $context */
+            $context = self::getData('case_context');
+            self::$FINAL_SIGMA_REGEX = [
+                // a Σ that is not followed by a cased letter: PCRE only tries the Σ in the string
+                'sigma'     => '/\x{3A3}(?![' . $context['ignorable'] . ']*[' . $context['cased'] . '])/u',
+                'cased'     => '/^[' . $context['cased'] . ']$/u',
+                'ignorable' => '/^[' . $context['ignorable'] . ']$/u',
+            ];
+        }
+
+        // false: invalid UTF-8
+        if (!\preg_match_all(self::$FINAL_SIGMA_REGEX['sigma'], $str, $matches, \PREG_OFFSET_CAPTURE)) {
+            return $str;
+        }
+
+        foreach ($matches[0] as $match) {
+            $offset = $match[1];
+
+            // the Σ must follow a cased letter (case-ignorable characters in between do not count)
+            $end = $offset;
+            while ($end > 0) {
+                $start = $end - 1;
+                while ($start > 0 && (\ord($str[$start]) & 0xC0) === 0x80) {
+                    --$start;
+                }
+                $char = self::substr_in_byte($str, $start, $end - $start);
+
+                if (\preg_match(self::$FINAL_SIGMA_REGEX['ignorable'], $char) === 1) {
+                    $end = $start;
+
+                    continue;
+                }
+
+                if (\preg_match(self::$FINAL_SIGMA_REGEX['cased'], $char) === 1) {
+                    // Σ (CE A3) -> ς (CF 82): the same length, so the other offsets stay valid
+                    $str[$offset] = "\xCF";
+                    $str[$offset + 1] = "\x82";
+                }
+
+                break;
+            }
+        }
+
+        return $str;
     }
 
     /**

@@ -5,6 +5,9 @@
 - Performance: `UTF8::codepoints()` reads a valid UTF-8 string in one pass (about 4× faster); `UTF8::chr()` and `UTF8::ord()` look up UTF-8 in their own cache without building a key on each call (`chr()` about 1.5–2.5×, `ord()` 1.3–2× faster). Results are unchanged, also for invalid UTF-8.
 - `UTF8::chr()` with intl: a code point above U+10FFFF with an encoding other than UTF-8 returns `null` (like with UTF-8) instead of throwing a `TypeError`.
 - `UTF8::strtoupper()`: the warning without intl about the `$lang` parameter names `UTF8::strtoupper()` instead of `UTF8::strtolower()`.
+- `UTF8::strtolower()` / `UTF8::strtoupper()` give the default case mappings of Unicode 15.1 on every PHP version, also with symfony/polyfill-mbstring: the mappings that an older mbstring or the polyfill lacks (e.g. Unicode 14 `Ⱟ`/`ⱟ` before PHP 8.1, `ß` → `SS`, `ǅ`, `Ⅰ`, `Ⓐ` on PHP 7.1/7.2) are checked once per process and added, PHP 8.3+ uses mbstring alone.
+- `UTF8::strtolower()` applies the Final Sigma rule (`ΌΣΟΣ` → `όσος`) also before PHP 8.3 and with symfony/polyfill-mbstring.
+- `UTF8::str_split()` (and `UTF8::codepoints()` etc.) with invalid UTF-8: each invalid byte is an element of its own and the valid characters around it are kept, the same on every PHP version, with and without mbstring (before: depending on the PHP version and mbstring, bytes were dropped or merged with the next character). `implode('', UTF8::str_split($str))` gives `$str` back.
 - The data files in `src/voku/helper/data/` are generated from readable sources in `build/data/` (`php build/generate_data.php`) as compact array literals: 19 KB instead of 33 KB, with the same arrays.
 
 ### 7.0.0 (2026-12-17)
