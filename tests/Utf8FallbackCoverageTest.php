@@ -234,6 +234,13 @@ final class Utf8FallbackCoverageTest extends \PHPUnit\Framework\TestCase
             static::assertStringContainsString('without intl cannot handle the "lang"', $warning);
             static::assertStringContainsString('tr', $warning);
         }
+        // each warning names the method that could not use "lang"
+        static::assertSame(
+            ['UTF8::strtolower() ', 'UTF8::strtoupper() ', 'UTF8::strtolower() ', 'UTF8::strtoupper() '],
+            \array_map(static function (string $warning): string {
+                return \substr($warning, 0, 19);
+            }, $warnings)
+        );
     }
 
     public function testSubstrReplaceFallbackHandlesAsciiAndUtf8()

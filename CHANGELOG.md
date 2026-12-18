@@ -1,5 +1,9 @@
 # Changelog
 
+### Unreleased
+
+- `UTF8::strtoupper()`: the warning without intl about the `$lang` parameter names `UTF8::strtoupper()` instead of `UTF8::strtolower()`.
+
 ### 7.0.0 (2026-12-17)
 
 ## **portable-utf8 7.0 – What's changed?**

@@ -11712,7 +11712,7 @@ final class UTF8
             /**
              * @psalm-suppress ImpureFunctionCall - this is only a warning
              */
-            \trigger_error('UTF8::strtolower() without intl cannot handle the "lang"-parameter: ' . $lang, \E_USER_WARNING);
+            \trigger_error('UTF8::strtoupper() without intl cannot handle the "lang" parameter: ' . $lang, \E_USER_WARNING);
         }
 
         // always fallback via symfony polyfill
