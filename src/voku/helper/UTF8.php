@@ -8594,11 +8594,14 @@ final class UTF8
      */
     private static function str_split_invalid_utf8(string $str): array
     {
-        \preg_match_all(
+        if (\preg_match_all(
             '/[\x00-\x7F]|[\xC2-\xDF][\x80-\xBF]|\xE0[\xA0-\xBF][\x80-\xBF]|[\xE1-\xEC\xEE\xEF][\x80-\xBF]{2}|\xED[\x80-\x9F][\x80-\xBF]|\xF0[\x90-\xBF][\x80-\xBF]{2}|[\xF1-\xF3][\x80-\xBF]{3}|\xF4[\x80-\x8F][\x80-\xBF]{2}|[\x80-\xFF]/',
             $str,
             $matches
-        );
+        ) === false) {
+            // not expected (no "u" modifier, no backtracking): bytes, so that nothing gets lost
+            return \str_split($str);
+        }
 
         return $matches[0];
     }
@@ -14017,7 +14020,7 @@ final class UTF8
             $str = self::case_supplement_apply($str, $lower);
         }
 
-        return $lower ? \mb_strtolower($str) : \mb_strtoupper($str);
+        return $lower ? \mb_strtolower($str, 'UTF-8') : \mb_strtoupper($str, 'UTF-8');
     }
 
     /**
@@ -14091,10 +14094,10 @@ final class UTF8
             // "\n" has no case mapping and is no letter, so each character is mapped on its own
             $joined = \implode("\n", $chars);
             if ($kind === 'lower') {
-                $mapped = \explode("\n", \mb_strtolower($joined . "\nA\u{3A3}"));
+                $mapped = \explode("\n", \mb_strtolower($joined . "\nA\u{3A3}", 'UTF-8'));
                 $supplement['final_sigma'] = \array_pop($mapped) === "a\u{3C2}";
             } else {
-                $mapped = \explode("\n", \mb_strtoupper($joined));
+                $mapped = \explode("\n", \mb_strtoupper($joined, 'UTF-8'));
             }
             foreach ($chars as $i => $char) {
                 if (($mapped[$i] ?? null) !== $data[$kind][$char]) {
@@ -14146,7 +14149,7 @@ final class UTF8
                 while ($start > 0 && (\ord($str[$start]) & 0xC0) === 0x80) {
                     --$start;
                 }
-                $char = \substr($str, $start, $end - $start);
+                $char = self::substr_in_byte($str, $start, $end - $start);
 
                 if (\preg_match(self::$FINAL_SIGMA_REGEX['ignorable'], $char) === 1) {
                     $end = $start;
