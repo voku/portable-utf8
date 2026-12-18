@@ -1,0 +1,93 @@
+<?php
+
+declare(strict_types=1);
+
+namespace voku\tests;
+
+use voku\helper\UTF8 as u;
+
+/**
+ * codepoints(): one pass for valid UTF-8, character by character as before for anything else;
+ * chr()/ord(): UTF-8 has its own cache, so other encodings never share its entries.
+ *
+ * @internal
+ */
+final class Utf8CodepointsChrOrdTest extends \PHPUnit\Framework\TestCase
+{
+    public function testCodepointsOfValidUtf8()
+    {
+        static::assertSame([], u::codepoints(''));
+        static::assertSame([0, 65, 127], u::codepoints("\0A\x7F"));
+        static::assertSame([97, 0xE9, 0x4E2D, 0x1F642, 0x10FFFF], u::codepoints("aé中🙂\u{10FFFF}"));
+        static::assertSame(['U+0061', 'U+00e9', 'U+1f642'], u::codepoints('aé🙂', true));
+    }
+
+    public function testCodepointsOfInvalidUtf8KeepTheirCharacterByCharacterResult()
+    {
+        // the same results as before the one-pass path for valid UTF-8
+        static::assertSame([97, 162], u::codepoints("a\xC3b"));
+        static::assertSame([0xD800, 120], u::codepoints("\xED\xA0\x80x"));
+        static::assertSame([0x110000], u::codepoints("\xF4\x90\x80\x80"));
+        static::assertSame([0xE9, 0xFF], u::codepoints("é\xFF"));
+    }
+
+    public function testCodepointsOfAnArray()
+    {
+        static::assertSame([97, 0xE9], u::codepoints(['a', 'é']));
+        static::assertSame(['U+0061', 'U+00e9'], u::codepoints(['a', 'é'], true));
+    }
+
+    public function testCodepointsMatchOrdForEveryCharacter()
+    {
+        $str = '';
+        for ($code_point = 0; $code_point <= 0x10FFFF; $code_point += 0x101) {
+            if ($code_point >= 0xD800 && $code_point <= 0xDFFF) {
+                continue;
+            }
+
+            $str .= (string) u::chr($code_point);
+        }
+
+        static::assertSame(\array_map([u::class, 'ord'], u::str_split($str)), u::codepoints($str));
+    }
+
+    public function testChrAndOrdKeepEncodingsApart()
+    {
+        // an entry for another encoding must not answer a UTF-8 call, and the other way around
+        static::assertSame("\xE9", u::chr(0xE9, 'ISO-8859-1'));
+        static::assertSame('é', u::chr(0xE9));
+        static::assertSame("\xE9", u::chr(0xE9, 'ISO-8859-1'));
+
+        static::assertSame(0xE9, u::ord('é'));
+        static::assertSame(0xC3, u::ord("\xC3"));
+        static::assertSame(0xE9, u::ord('é', 'ISO-8859-1'));
+        static::assertSame(0xE9, u::ord('é'));
+    }
+
+    public function testChrAndOrdCachedResultsStayTheSame()
+    {
+        foreach ([0x41, 0xE9, 0x20AC, 0x1F642] as $code_point) {
+            $first = u::chr($code_point);
+            static::assertNotNull($first);
+            static::assertSame($first, u::chr($code_point));
+            static::assertSame($code_point, u::ord($first));
+            static::assertSame($code_point, u::ord($first));
+        }
+
+        static::assertSame(0, u::ord(''));
+        static::assertSame(53, u::ord(5));
+        static::assertNull(u::chr(-1));
+        static::assertNull(u::chr(-1));
+    }
+
+    public function testChrAboveU10ffffInAnotherEncoding()
+    {
+        if (!\class_exists(\IntlChar::class)) {
+            static::markTestSkipped('IntlChar::chr() returns null above U+10FFFF');
+        }
+
+        // before: a TypeError, because IntlChar::chr()'s "null" was passed to UTF8::encode()
+        static::assertNull(u::chr(0x110000, 'ISO-8859-1'));
+        static::assertNull(u::chr(0x110000));
+    }
+}
