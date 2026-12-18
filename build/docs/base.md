@@ -80,13 +80,18 @@ $stringy->length();         // '6'
 composer require voku/portable-utf8
 ```
 
+Portable UTF-8 needs the "iconv" extension (as Symfony's mbstring polyfill does), which nearly every PHP build has.
+Without it, Composer stops with "requires ext-iconv"; then install the plain-PHP version as well:
+```shell
+composer require symfony/polyfill-iconv
+```
+
 If your project do not need some of the Symfony polyfills please use the `replace` section of your `composer.json`. 
 This removes any overhead from these polyfills as they are no longer part of your project. e.g.:
 ```json
 {
   "replace": {
     "symfony/polyfill-php72": "1.99",
-    "symfony/polyfill-iconv": "1.99",
     "symfony/polyfill-intl-grapheme": "1.99",
     "symfony/polyfill-intl-normalizer": "1.99",
     "symfony/polyfill-mbstring": "1.99"

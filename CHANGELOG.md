@@ -8,6 +8,8 @@
 - `UTF8::strtolower()` / `UTF8::strtoupper()` give the default case mappings of Unicode 15.1 on every PHP version, also with symfony/polyfill-mbstring: the mappings that an older mbstring or the polyfill lacks (e.g. Unicode 14 `Ⱟ`/`ⱟ` before PHP 8.1, `ß` → `SS`, `ǅ`, `Ⅰ`, `Ⓐ` on PHP 7.1/7.2) are checked once per process and added, PHP 8.3+ uses mbstring alone.
 - `UTF8::strtolower()` applies the Final Sigma rule (`ΌΣΟΣ` → `όσος`) also before PHP 8.3 and with symfony/polyfill-mbstring.
 - `UTF8::str_split()` (and `UTF8::codepoints()` etc.) with invalid UTF-8: each invalid byte is an element of its own and the valid characters around it are kept, the same on every PHP version, with and without mbstring (before: depending on the PHP version and mbstring, bytes were dropped or merged with the next character). `implode('', UTF8::str_split($str))` gives `$str` back.
+- Smaller install: `composer.json` requires `ext-iconv` instead of `symfony/polyfill-iconv` (1.56 MB, 44 % of a default install). symfony/polyfill-mbstring needs `ext-iconv` as well. Where the extension is missing, Composer says so; `composer require symfony/polyfill-iconv` provides it as before.
+- The data files in `src/voku/helper/data/` are generated from readable sources in `build/data/` (`php build/generate_data.php`) as compact array literals: 19 KB instead of 33 KB, with the same arrays.
 
 ### 7.0.0 (2026-12-17)
 
