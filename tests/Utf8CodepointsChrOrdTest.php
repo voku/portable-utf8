@@ -24,11 +24,11 @@ final class Utf8CodepointsChrOrdTest extends \PHPUnit\Framework\TestCase
 
     public function testCodepointsOfInvalidUtf8KeepTheirCharacterByCharacterResult()
     {
-        // the same results as before the one-pass path for valid UTF-8
-        static::assertSame([97, 162], u::codepoints("a\xC3b"));
-        static::assertSame([0xD800, 120], u::codepoints("\xED\xA0\x80x"));
-        static::assertSame([0x110000], u::codepoints("\xF4\x90\x80\x80"));
-        static::assertSame([0xE9, 0xFF], u::codepoints("é\xFF"));
+        // character by character, as before the one-pass path for valid UTF-8 (str_split() of invalid UTF-8
+        // differs between PHP versions, e.g. "a\xC3b" is [97, 162] on PHP 8 and [97] on PHP 7.2)
+        foreach (["a\xC3b", "\xED\xA0\x80x", "\xF4\x90\x80\x80", "é\xFF", "\xC3"] as $invalid) {
+            static::assertSame(\array_map([u::class, 'ord'], u::str_split($invalid)), u::codepoints($invalid), \bin2hex($invalid));
+        }
     }
 
     public function testCodepointsOfAnArray()
