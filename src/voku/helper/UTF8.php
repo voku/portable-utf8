@@ -233,23 +233,24 @@ final class UTF8
      * The case mappings of Unicode 15.1 that "mb_strtolower()" / "mb_strtoupper()" lack here (an older mbstring or
      * symfony/polyfill-mbstring), and whether "mb_strtolower()" knows the Final Sigma rule.
      *
-     * @var array{lower: array<string, string>, upper: array<string, string>, lower_regex: string, upper_regex: string, final_sigma: bool}|null
+     * @var array{lower: array<string, string>, upper: array<string, string>, final_sigma: bool}|null
      */
     private static $CASE_SUPPLEMENT;
 
     /**
-     * true: "mb_strtolower()" alone gives the mappings of $CASE_SUPPLEMENT (null: not checked yet)
+     * A cheap check whether UTF8::strtolower() has to add to "mb_strtolower()" here: a regex of the first bytes of
+     * the missing mappings (and of Σ, without the Final Sigma rule in mbstring); '': nothing; null: not checked yet.
      *
-     * @var bool|null
+     * @var string|null
      */
-    private static $CASE_LOWER_NATIVE;
+    private static $CASE_LOWER_CHECK;
 
     /**
-     * true: "mb_strtoupper()" alone gives the mappings of $CASE_SUPPLEMENT (null: not checked yet)
+     * The same for UTF8::strtoupper() and "mb_strtoupper()".
      *
-     * @var bool|null
+     * @var string|null
      */
-    private static $CASE_UPPER_NATIVE;
+    private static $CASE_UPPER_CHECK;
 
     /**
      * @var array{sigma: string, cased: string, ignorable: string}|null
@@ -11734,11 +11735,15 @@ final class UTF8
         }
 
         if ($lang === null && $encoding === 'UTF-8') {
-            if (self::$CASE_LOWER_NATIVE === true) {
-                return \mb_strtolower($str);
+            if (
+                self::$CASE_LOWER_CHECK !== ''
+                &&
+                (self::$CASE_LOWER_CHECK === null || \preg_match(self::$CASE_LOWER_CHECK, $str) === 1)
+            ) {
+                $str = self::case_supplement_apply($str, true);
             }
 
-            return self::strtocase_utf8($str, true);
+            return \mb_strtolower($str);
         }
 
         $encoding = self::normalize_encoding($encoding, 'UTF-8');
@@ -11821,11 +11826,15 @@ final class UTF8
         }
 
         if ($lang === null && $encoding === 'UTF-8') {
-            if (self::$CASE_UPPER_NATIVE === true) {
-                return \mb_strtoupper($str);
+            if (
+                self::$CASE_UPPER_CHECK !== ''
+                &&
+                (self::$CASE_UPPER_CHECK === null || \preg_match(self::$CASE_UPPER_CHECK, $str) === 1)
+            ) {
+                $str = self::case_supplement_apply($str, false);
             }
 
-            return self::strtocase_utf8($str, false);
+            return \mb_strtoupper($str);
         }
 
         $encoding = self::normalize_encoding($encoding, 'UTF-8');
@@ -13994,6 +14003,8 @@ final class UTF8
      * lack here come from "data/case_supplement.php", and the Final Sigma rule (Σ at the end of a word -> ς) is
      * applied if "mb_strtolower()" does not know it (before PHP 8.3).
      *
+     * UTF8::strtolower() and UTF8::strtoupper() have the same check inline for the default case (no extra call).
+     *
      * @param string $str
      * @param bool   $lower
      *
@@ -14001,41 +14012,69 @@ final class UTF8
      */
     private static function strtocase_utf8(string $str, bool $lower): string
     {
+        $check = $lower ? self::$CASE_LOWER_CHECK : self::$CASE_UPPER_CHECK;
+        if ($check !== '' && ($check === null || \preg_match($check, $str) === 1)) {
+            $str = self::case_supplement_apply($str, $lower);
+        }
+
+        return $lower ? \mb_strtolower($str) : \mb_strtoupper($str);
+    }
+
+    /**
+     * Add what "mb_strtolower()" / "mb_strtoupper()" lack here (see UTF8::strtocase_utf8()) to the string before they
+     * map it: the Final Sigma rule (lower) and the missing mappings of "data/case_supplement.php".
+     *
+     * @param string $str
+     * @param bool   $lower
+     *
+     * @return string
+     */
+    private static function case_supplement_apply(string $str, bool $lower): string
+    {
         if (self::$CASE_SUPPLEMENT === null) {
             self::$CASE_SUPPLEMENT = self::case_supplement();
-            self::$CASE_LOWER_NATIVE = self::$CASE_SUPPLEMENT['lower'] === [] && self::$CASE_SUPPLEMENT['final_sigma'];
-            self::$CASE_UPPER_NATIVE = self::$CASE_SUPPLEMENT['upper'] === [];
+
+            // the first two bytes of the missing characters (e.g. "\xE2[\xB0]" for Ⱟ, not every "\xE2" like in "–"):
+            // whether "strtr()" can have anything to do
+            $first_bytes = static function (array $mappings): string {
+                $bytes = [];
+                foreach (\array_keys($mappings) as $char) {
+                    $char = (string) $char;
+                    $bytes[\sprintf('\\x%02X', \ord($char[0]))][\sprintf('\\x%02X', \ord($char[1] ?? ''))] = true;
+                }
+                $alternatives = [];
+                foreach ($bytes as $first => $second) {
+                    $alternatives[] = $first . '[' . \implode('', \array_keys($second)) . ']';
+                }
+
+                return \implode('|', $alternatives);
+            };
+            $lower_check = \implode('|', \array_filter([
+                $first_bytes(self::$CASE_SUPPLEMENT['lower']),
+                self::$CASE_SUPPLEMENT['final_sigma'] ? '' : '\xCE\xA3',
+            ]));
+            $upper_check = $first_bytes(self::$CASE_SUPPLEMENT['upper']);
+            self::$CASE_LOWER_CHECK = $lower_check === '' ? '' : '/' . $lower_check . '/';
+            self::$CASE_UPPER_CHECK = $upper_check === '' ? '' : '/' . $upper_check . '/';
         }
 
         if ($lower) {
-            if (
-                self::$CASE_SUPPLEMENT['final_sigma'] === false
-                &&
-                \strpos($str, "\xCE\xA3") !== false
-            ) {
+            if (self::$CASE_SUPPLEMENT['final_sigma'] === false && \strpos($str, "\xCE\xA3") !== false) {
                 $str = self::final_sigma($str);
             }
 
-            // "strtr()" prepares all of its keys on each call: only if one of them is in the string
-            if (self::$CASE_SUPPLEMENT['lower'] !== [] && \preg_match(self::$CASE_SUPPLEMENT['lower_regex'], $str) === 1) {
-                $str = \strtr($str, self::$CASE_SUPPLEMENT['lower']);
-            }
-
-            return \mb_strtolower($str);
+            // "strtr()" prepares all of its keys on each call, also if none of them is in the string
+            return self::$CASE_SUPPLEMENT['lower'] === [] ? $str : \strtr($str, self::$CASE_SUPPLEMENT['lower']);
         }
 
-        if (self::$CASE_SUPPLEMENT['upper'] !== [] && \preg_match(self::$CASE_SUPPLEMENT['upper_regex'], $str) === 1) {
-            $str = \strtr($str, self::$CASE_SUPPLEMENT['upper']);
-        }
-
-        return \mb_strtoupper($str);
+        return self::$CASE_SUPPLEMENT['upper'] === [] ? $str : \strtr($str, self::$CASE_SUPPLEMENT['upper']);
     }
 
     /**
      * Find out once which mappings of "data/case_supplement.php" "mb_strtolower()" / "mb_strtoupper()" lack here
      * (with one call each) and whether "mb_strtolower()" knows the Final Sigma rule.
      *
-     * @return array{lower: array<string, string>, upper: array<string, string>, lower_regex: string, upper_regex: string, final_sigma: bool}
+     * @return array{lower: array<string, string>, upper: array<string, string>, final_sigma: bool}
      */
     private static function case_supplement(): array
     {
@@ -14045,8 +14084,6 @@ final class UTF8
         $supplement = [
             'lower'       => [],
             'upper'       => [],
-            'lower_regex' => '',
-            'upper_regex' => '',
             'final_sigma' => false,
         ];
         foreach (['lower', 'upper'] as $kind) {
@@ -14065,13 +14102,6 @@ final class UTF8
                 }
             }
         }
-
-        // a character class of the missing characters (each key is one character; only used if there are any)
-        $quote = static function ($char): string {
-            return \preg_quote((string) $char, '/');
-        };
-        $supplement['lower_regex'] = '/[' . \implode('', \array_map($quote, \array_keys($supplement['lower']))) . ']/u';
-        $supplement['upper_regex'] = '/[' . \implode('', \array_map($quote, \array_keys($supplement['upper']))) . ']/u';
 
         return $supplement;
     }
