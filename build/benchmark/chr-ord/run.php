@@ -39,6 +39,378 @@ if (\count($impls) < 1) {
     exit(2);
 }
 
+
+// Experimental variant: same arithmetic, bounded non-ASCII UTF-8 cache.
+if (isset($impls['head'])) {
+    $source = \file_get_contents($impls['head']);
+    if ($source === false) { throw new \RuntimeException('Cannot read head'); }
+    $source = \str_replace('public static function chr($code_point, string $encoding = \'UTF-8\')
+    {
+        if ($encoding === \'UTF-8\') {
+            // computed, not cached: a cache hit saved less than a miss cost (see "build/benchmark/chr-ord")
+            if (
+                !\\is_int($code_point) /* @phpstan-ignore-line | hack for bad inputs */
+                ||
+                $code_point < 0
+            ) {
+                return null;
+            }
+
+            if ($code_point < 0x80) {
+                return \\chr($code_point);
+            }
+
+            if ($code_point < 0x800) {
+                return \\chr(0xC0 | ($code_point >> 6)) . \\chr(0x80 | ($code_point & 0x3F));
+            }
+
+            if ($code_point < 0x10000) {
+                // also a surrogate (U+D800 to U+DFFF), like "IntlChar::chr()"
+                return \\chr(0xE0 | ($code_point >> 12)) .
+                       \\chr(0x80 | (($code_point >> 6) & 0x3F)) .
+                       \\chr(0x80 | ($code_point & 0x3F));
+            }
+
+            if ($code_point <= 0x10FFFF) {
+                return \\chr(0xF0 | ($code_point >> 18)) .
+                       \\chr(0x80 | (($code_point >> 12) & 0x3F)) .
+                       \\chr(0x80 | (($code_point >> 6) & 0x3F)) .
+                       \\chr(0x80 | ($code_point & 0x3F));
+            }
+
+            // above U+10FFFF there is no character: "null" like "IntlChar::chr()"
+            return null;
+        }
+
+        // other encodings: the conversion costs much more than the UTF-8 character, so its result is cached
+        /**
+         * @psalm-suppress ImpureStaticVariable
+         *
+         * @var array<string,string>
+         */
+        static $CHAR_CACHE = [];
+
+        if ($encoding !== \'CP850\') {
+            $encoding = self::normalize_encoding($encoding, \'UTF-8\');
+            if ($encoding === \'UTF-8\') {
+                return self::chr($code_point);
+            }
+        }
+
+        if (
+            $encoding !== \'ISO-8859-1\'
+            &&
+            $encoding !== \'WINDOWS-1252\'
+            &&
+            self::$SUPPORT[\'mbstring\'] === false
+        ) {
+            /**
+             * @psalm-suppress ImpureFunctionCall - this is only a warning
+             */
+            \\trigger_error(\'UTF8::chr() without mbstring cannot handle "\' . $encoding . \'" encoding\', \\E_USER_WARNING);
+        }
+
+        $chr = self::chr($code_point);
+        if ($chr === null) {
+            return null;
+        }
+
+        // no encoding has a name longer than 64 bytes (the longest has 45): not cached, so the name is not kept as key
+        $cache_key = isset($encoding[64]) ? null : $code_point . \'_\' . $encoding;
+        if ($cache_key !== null && isset($CHAR_CACHE[$cache_key])) {
+            return $CHAR_CACHE[$cache_key];
+        }
+
+        $chr = $code_point < 0x80 ? self::encode($encoding, $chr, false, \'UTF-8\') : self::encode($encoding, $chr);
+
+        if ($cache_key !== null) {
+            if (\\count($CHAR_CACHE) >= self::CODE_POINT_CACHE_LIMIT) {
+                $CHAR_CACHE = []; // full: start again, so it holds the characters of the text at hand
+            }
+            $CHAR_CACHE[$cache_key] = $chr;
+        }
+
+        return $chr;
+    }
+', 'public static function chr($code_point, string $encoding = \'UTF-8\')
+    {
+        if ($encoding === \'UTF-8\') {
+            // computed, not cached: a cache hit saved less than a miss cost (see "build/benchmark/chr-ord")
+            if (
+                !\\is_int($code_point) /* @phpstan-ignore-line | hack for bad inputs */
+                ||
+                $code_point < 0
+            ) {
+                return null;
+            }
+
+            if ($code_point < 0x80) {
+                return \\chr($code_point);
+            }
+
+            static $utf8Cache = [];
+            if (isset($utf8Cache[$code_point])) {
+                return $utf8Cache[$code_point];
+            }
+            if (\\count($utf8Cache) >= 1024) {
+                $utf8Cache = [];
+            }
+
+            if ($code_point < 0x800) {
+                return $utf8Cache[$code_point] = \\chr(0xC0 | ($code_point >> 6)) . \\chr(0x80 | ($code_point & 0x3F));
+            }
+
+            if ($code_point < 0x10000) {
+                // also a surrogate (U+D800 to U+DFFF), like "IntlChar::chr()"
+                return $utf8Cache[$code_point] = \\chr(0xE0 | ($code_point >> 12)) .
+                       \\chr(0x80 | (($code_point >> 6) & 0x3F)) .
+                       \\chr(0x80 | ($code_point & 0x3F));
+            }
+
+            if ($code_point <= 0x10FFFF) {
+                return $utf8Cache[$code_point] = \\chr(0xF0 | ($code_point >> 18)) .
+                       \\chr(0x80 | (($code_point >> 12) & 0x3F)) .
+                       \\chr(0x80 | (($code_point >> 6) & 0x3F)) .
+                       \\chr(0x80 | ($code_point & 0x3F));
+            }
+
+            // above U+10FFFF there is no character: "null" like "IntlChar::chr()"
+            return null;
+        }
+
+        // other encodings: the conversion costs much more than the UTF-8 character, so its result is cached
+        /**
+         * @psalm-suppress ImpureStaticVariable
+         *
+         * @var array<string,string>
+         */
+        static $CHAR_CACHE = [];
+
+        if ($encoding !== \'CP850\') {
+            $encoding = self::normalize_encoding($encoding, \'UTF-8\');
+            if ($encoding === \'UTF-8\') {
+                return self::chr($code_point);
+            }
+        }
+
+        if (
+            $encoding !== \'ISO-8859-1\'
+            &&
+            $encoding !== \'WINDOWS-1252\'
+            &&
+            self::$SUPPORT[\'mbstring\'] === false
+        ) {
+            /**
+             * @psalm-suppress ImpureFunctionCall - this is only a warning
+             */
+            \\trigger_error(\'UTF8::chr() without mbstring cannot handle "\' . $encoding . \'" encoding\', \\E_USER_WARNING);
+        }
+
+        $chr = self::chr($code_point);
+        if ($chr === null) {
+            return null;
+        }
+
+        // no encoding has a name longer than 64 bytes (the longest has 45): not cached, so the name is not kept as key
+        $cache_key = isset($encoding[64]) ? null : $code_point . \'_\' . $encoding;
+        if ($cache_key !== null && isset($CHAR_CACHE[$cache_key])) {
+            return $CHAR_CACHE[$cache_key];
+        }
+
+        $chr = $code_point < 0x80 ? self::encode($encoding, $chr, false, \'UTF-8\') : self::encode($encoding, $chr);
+
+        if ($cache_key !== null) {
+            if (\\count($CHAR_CACHE) >= self::CODE_POINT_CACHE_LIMIT) {
+                $CHAR_CACHE = []; // full: start again, so it holds the characters of the text at hand
+            }
+            $CHAR_CACHE[$cache_key] = $chr;
+        }
+
+        return $chr;
+    }
+', $source, $replaced);
+    if ($replaced !== 1) { throw new \RuntimeException('Unexpected head implementation'); }
+    $source = \str_replace('public static function ord($chr, string $encoding = \'UTF-8\'): int
+    {
+        // init
+        $chr = (string) $chr;
+
+        if ($encoding !== \'UTF-8\') {
+            // other encodings: the conversion (with detection of the input\'s encoding) costs much more than reading the
+            // UTF-8 character, so its result is cached
+            /**
+             * @psalm-suppress ImpureStaticVariable
+             *
+             * @var array<string,int>
+             */
+            static $CHAR_CACHE = [];
+
+            if ($encoding !== \'CP850\') {
+                $encoding = self::normalize_encoding($encoding, \'UTF-8\');
+            }
+
+            if ($encoding !== \'UTF-8\') {
+                // a key is at most 4 bytes of input (one UTF-8 character long; such an input can also be several
+                // characters or a broken sequence, the result depends only on its bytes) and an encoding name no
+                // longer than any encoding has (the longest has 45 bytes): a longer one would be kept in memory
+                $cache_key = isset($chr[4]) || isset($encoding[64]) ? null : $chr . \'_\' . $encoding;
+                if ($cache_key !== null && isset($CHAR_CACHE[$cache_key])) {
+                    return $CHAR_CACHE[$cache_key];
+                }
+
+                $code = self::ord(self::encode($encoding, $chr));
+
+                if ($cache_key !== null) {
+                    if (\\count($CHAR_CACHE) >= self::CODE_POINT_CACHE_LIMIT) {
+                        $CHAR_CACHE = []; // full: start again, so it holds the characters of the text at hand
+                    }
+                    $CHAR_CACHE[$cache_key] = $code;
+                }
+
+                return $code;
+            }
+        }
+
+        // UTF-8: computed, not cached (a cache hit saved less than a miss cost, see "build/benchmark/chr-ord"); the
+        // code point of the first character, and for a broken sequence a value from its first bytes
+
+        if (!isset($chr[1])) {
+            // "" and one byte (also with "mbstring.func_overload")
+            return $chr === \'\' ? 0 : \\ord($chr);
+        }
+
+        $code = \\ord($chr[0]);
+
+        if ($code >= 0xF0 && isset($chr[3])) {
+            return (($code - 0xF0) << 18) + ((\\ord($chr[1]) - 0x80) << 12) + ((\\ord($chr[2]) - 0x80) << 6) + \\ord($chr[3]) - 0x80;
+        }
+
+        if ($code >= 0xE0 && isset($chr[2])) {
+            return (($code - 0xE0) << 12) + ((\\ord($chr[1]) - 0x80) << 6) + \\ord($chr[2]) - 0x80;
+        }
+
+        if ($code >= 0xC0) {
+            return (($code - 0xC0) << 6) + \\ord($chr[1]) - 0x80;
+        }
+
+        // a continuation byte first
+        return $code;
+    }
+', 'public static function ord($chr, string $encoding = \'UTF-8\'): int
+    {
+        // init
+        $chr = (string) $chr;
+
+        if ($encoding !== \'UTF-8\') {
+            // other encodings: the conversion (with detection of the input\'s encoding) costs much more than reading the
+            // UTF-8 character, so its result is cached
+            /**
+             * @psalm-suppress ImpureStaticVariable
+             *
+             * @var array<string,int>
+             */
+            static $CHAR_CACHE = [];
+
+            if ($encoding !== \'CP850\') {
+                $encoding = self::normalize_encoding($encoding, \'UTF-8\');
+            }
+
+            if ($encoding !== \'UTF-8\') {
+                // a key is at most 4 bytes of input (one UTF-8 character long; such an input can also be several
+                // characters or a broken sequence, the result depends only on its bytes) and an encoding name no
+                // longer than any encoding has (the longest has 45 bytes): a longer one would be kept in memory
+                $cache_key = isset($chr[4]) || isset($encoding[64]) ? null : $chr . \'_\' . $encoding;
+                if ($cache_key !== null && isset($CHAR_CACHE[$cache_key])) {
+                    return $CHAR_CACHE[$cache_key];
+                }
+
+                $code = self::ord(self::encode($encoding, $chr));
+
+                if ($cache_key !== null) {
+                    if (\\count($CHAR_CACHE) >= self::CODE_POINT_CACHE_LIMIT) {
+                        $CHAR_CACHE = []; // full: start again, so it holds the characters of the text at hand
+                    }
+                    $CHAR_CACHE[$cache_key] = $code;
+                }
+
+                $result = $code;
+            if ($cacheable) {
+                if (\\count($utf8Cache) >= 1024) {
+                    $utf8Cache = [];
+                }
+                $utf8Cache[$chr] = $result;
+            }
+            return $result;
+            }
+        }
+
+        // UTF-8: computed, not cached (a cache hit saved less than a miss cost, see "build/benchmark/chr-ord"); the
+        // code point of the first character, and for a broken sequence a value from its first bytes
+
+        if (!isset($chr[1])) {
+            // "" and one byte (also with "mbstring.func_overload")
+            return $chr === \'\' ? 0 : \\ord($chr);
+        }
+
+        static $utf8Cache = [];
+        $cacheable = !isset($chr[4]);
+        if ($cacheable && isset($utf8Cache[$chr])) {
+            return $utf8Cache[$chr];
+        }
+
+        $code = \\ord($chr[0]);
+
+        if ($code >= 0xF0 && isset($chr[3])) {
+            $result = (($code - 0xF0) << 18) + ((\\ord($chr[1]) - 0x80) << 12) + ((\\ord($chr[2]) - 0x80) << 6) + \\ord($chr[3]) - 0x80;
+            if ($cacheable) {
+                if (\\count($utf8Cache) >= 1024) {
+                    $utf8Cache = [];
+                }
+                $utf8Cache[$chr] = $result;
+            }
+            return $result;
+        }
+
+        if ($code >= 0xE0 && isset($chr[2])) {
+            $result = (($code - 0xE0) << 12) + ((\\ord($chr[1]) - 0x80) << 6) + \\ord($chr[2]) - 0x80;
+            if ($cacheable) {
+                if (\\count($utf8Cache) >= 1024) {
+                    $utf8Cache = [];
+                }
+                $utf8Cache[$chr] = $result;
+            }
+            return $result;
+        }
+
+        if ($code >= 0xC0) {
+            $result = (($code - 0xC0) << 6) + \\ord($chr[1]) - 0x80;
+            if ($cacheable) {
+                if (\\count($utf8Cache) >= 1024) {
+                    $utf8Cache = [];
+                }
+                $utf8Cache[$chr] = $result;
+            }
+            return $result;
+        }
+
+        // a continuation byte first
+        $result = $code;
+            if ($cacheable) {
+                if (\\count($utf8Cache) >= 1024) {
+                    $utf8Cache = [];
+                }
+                $utf8Cache[$chr] = $result;
+            }
+            return $result;
+    }
+', $source, $replaced);
+    if ($replaced !== 1) { throw new \RuntimeException('Unexpected head implementation'); }
+    $variant = \dirname($impls['head']) . '/UTF8-experiment.php';
+    if (\file_put_contents($variant, $source) === false) { throw new \RuntimeException('Cannot write variant'); }
+    $impls['small-cache'] = $variant;
+    \register_shutdown_function(static function () use ($variant): void { \unlink($variant); });
+}
+
 require __DIR__ . '/../../../vendor/autoload.php';
 require __DIR__ . '/cases.php';
 $names = \array_keys(chr_ord_benchmark_cases());
