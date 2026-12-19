@@ -82,12 +82,19 @@ final class Utf8CodepointsChrOrdTest extends \PHPUnit\Framework\TestCase
 
     public function testChrAboveU10ffffInAnotherEncoding()
     {
-        if (!\class_exists(\IntlChar::class)) {
-            static::markTestSkipped('IntlChar::chr() returns null above U+10FFFF');
-        }
-
-        // before: a TypeError, because IntlChar::chr()'s "null" was passed to UTF8::encode()
+        // with IntlChar, before: a TypeError, because IntlChar::chr()'s "null" was passed to UTF8::encode(); without
+        // it, before: "????"
         static::assertNull(u::chr(0x110000, 'ISO-8859-1'));
         static::assertNull(u::chr(0x110000));
+    }
+
+    public function testChrAboveU10ffffIsNullWithAndWithoutIntlChar()
+    {
+        // without IntlChar, before: invalid UTF-8 (4 bytes with the lead byte F4 to FF) up to 0x3FFFFF
+        foreach ([0x110000, 0x1FFFFF, 0x200000, 0x3FFFFF, 0x400000, \PHP_INT_MAX] as $code_point) {
+            static::assertNull(u::chr($code_point), \sprintf('0x%X', $code_point));
+        }
+        static::assertSame("\u{10FFFF}", u::chr(0x10FFFF));
+        static::assertSame("\u{10000}", u::chr(0x10000));
     }
 }

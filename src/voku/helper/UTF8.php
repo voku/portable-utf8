@@ -745,14 +745,14 @@ final class UTF8
             $chr = \chr(($code_point >> 12) + 0xE0) .
                    \chr((($code_point >> 6) & 0x3F) + 0x80) .
                    \chr(($code_point & 0x3F) + 0x80);
-        } elseif ($code_point <= 0x3FFFFF) {
+        } elseif ($code_point <= 0x10FFFF) {
             $chr = \chr(($code_point >> 18) + 0xF0) .
                    \chr((($code_point >> 12) & 0x3F) + 0x80) .
                    \chr((($code_point >> 6) & 0x3F) + 0x80) .
                    \chr(($code_point & 0x3F) + 0x80);
         } else {
-            // no lead byte fits (before: an "Undefined array key" warning, and the bytes without a lead byte); "null"
-            // like "IntlChar::chr()"
+            // above U+10FFFF there is no character; "null" like "IntlChar::chr()" (before: invalid UTF-8 up to
+            // 0x3FFFFF, "????" in other encodings)
             return null;
         }
 
