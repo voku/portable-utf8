@@ -3069,7 +3069,8 @@ final class UTF8
                 /** @var false|string|null $return - needed for PhpStan (stubs error) */
                 $return = \mb_encode_numericentity(
                     $str,
-                    [$start_code, 0xfffff, 0, 0xfffff], 'UTF-8'
+                    [$start_code, 0xfffff, 0, 0xfffff],
+                    'UTF-8'
                 );
                 if ($return !== null && $return !== false) {
                     return $return;
@@ -4453,7 +4454,8 @@ final class UTF8
 
             if ($use_mb_functions) {
                 $str_part_one = \mb_strtolower(
-                    (string) \mb_substr($str, 0, 1, 'UTF-8'), 'UTF-8'
+                    (string) \mb_substr($str, 0, 1, 'UTF-8'),
+                    'UTF-8'
                 );
             } else {
                 $str_part_one = self::strtolower(
@@ -5542,7 +5544,9 @@ final class UTF8
             if ($encoding === 'UTF-8') {
                 return (string) \mb_substr(
                     $str,
-                    (int) \mb_strlen($substring, 'UTF-8'), null, 'UTF-8'
+                    (int) \mb_strlen($substring, 'UTF-8'),
+                    null,
+                    'UTF-8'
                 );
             }
 
@@ -5580,7 +5584,8 @@ final class UTF8
                 return (string) \mb_substr(
                     $str,
                     0,
-                    (int) \mb_strlen($str, 'UTF-8') - (int) \mb_strlen($substring, 'UTF-8'), 'UTF-8'
+                    (int) \mb_strlen($str, 'UTF-8') - (int) \mb_strlen($substring, 'UTF-8'),
+                    'UTF-8'
                 );
             }
 
@@ -5618,7 +5623,8 @@ final class UTF8
                 return (string) \mb_substr(
                     $str,
                     0,
-                    (int) \mb_strlen($str, 'UTF-8') - (int) \mb_strlen($substring, 'UTF-8'), 'UTF-8'
+                    (int) \mb_strlen($str, 'UTF-8') - (int) \mb_strlen($substring, 'UTF-8'),
+                    'UTF-8'
                 );
             }
 
@@ -5659,7 +5665,9 @@ final class UTF8
             if ($encoding === 'UTF-8') {
                 return (string) \mb_substr(
                     $str,
-                    (int) \mb_strlen($substring, 'UTF-8'), null, 'UTF-8'
+                    (int) \mb_strlen($substring, 'UTF-8'),
+                    null,
+                    'UTF-8'
                 );
             }
 
@@ -6978,7 +6986,9 @@ final class UTF8
         if ($encoding === 'UTF-8') {
             return (string) \mb_substr(
                 $str,
-                $offset + (int) \mb_strlen($separator, 'UTF-8'), null, 'UTF-8'
+                $offset + (int) \mb_strlen($separator, 'UTF-8'),
+                null,
+                'UTF-8'
             );
         }
 
@@ -7017,7 +7027,9 @@ final class UTF8
         if ($encoding === 'UTF-8') {
             return (string) \mb_substr(
                 $str,
-                $offset + (int) self::strlen($separator), null, 'UTF-8'
+                $offset + (int) self::strlen($separator),
+                null,
+                'UTF-8'
             );
         }
 
@@ -7759,7 +7771,8 @@ final class UTF8
                         $pre = (string) \mb_substr(
                             \str_repeat($pad_string, (int) \ceil($diff / $ps_length)),
                             0,
-                            $diff, 'UTF-8'
+                            $diff,
+                            'UTF-8'
                         );
                         $post = '';
 
@@ -7775,12 +7788,14 @@ final class UTF8
                         $pre = (string) \mb_substr(
                             \str_repeat($pad_string, $ps_length_left),
                             0,
-                            $ps_length_left, 'UTF-8'
+                            $ps_length_left,
+                            'UTF-8'
                         );
                         $post = (string) \mb_substr(
                             \str_repeat($pad_string, $ps_length_right),
                             0,
-                            $ps_length_right, 'UTF-8'
+                            $ps_length_right,
+                            'UTF-8'
                         );
 
                         break;
@@ -7794,7 +7809,8 @@ final class UTF8
                         $post = (string) \mb_substr(
                             \str_repeat($pad_string, (int) \ceil($diff / $ps_length)),
                             0,
-                            $diff, 'UTF-8'
+                            $diff,
+                            'UTF-8'
                         );
                         $pre = '';
                 }
@@ -8772,7 +8788,9 @@ final class UTF8
 
             return (string) \mb_substr(
                 $str,
-                $offset + (int) \mb_strlen($separator, 'UTF-8'), null, 'UTF-8'
+                $offset + (int) \mb_strlen($separator, 'UTF-8'),
+                null,
+                'UTF-8'
             );
         }
 
@@ -8816,7 +8834,9 @@ final class UTF8
 
             return (string) \mb_substr(
                 $str,
-                $offset + (int) \mb_strlen($separator, 'UTF-8'), null, 'UTF-8'
+                $offset + (int) \mb_strlen($separator, 'UTF-8'),
+                null,
+                'UTF-8'
             );
         }
 
@@ -8861,7 +8881,8 @@ final class UTF8
             return (string) \mb_substr(
                 $str,
                 0,
-                $offset, 'UTF-8'
+                $offset,
+                'UTF-8'
             );
         }
 
@@ -8903,7 +8924,8 @@ final class UTF8
             return (string) \mb_substr(
                 $str,
                 0,
-                $offset, 'UTF-8'
+                $offset,
+                'UTF-8'
             );
         }
 
@@ -8948,12 +8970,15 @@ final class UTF8
                 $part = \mb_strstr(
                     $str,
                     $needle,
-                    $before_needle, 'UTF-8'
+                    $before_needle,
+                    'UTF-8'
                 );
             } else {
                 $part = \mb_strstr(
                     $str,
-                    $needle, false, 'UTF-8'
+                    $needle,
+                    false,
+                    'UTF-8'
                 );
             }
         } else {
@@ -8994,12 +9019,15 @@ final class UTF8
                 $part = \mb_strrchr(
                     $str,
                     $needle,
-                    $before_needle, 'UTF-8'
+                    $before_needle,
+                    'UTF-8'
                 );
             } else {
                 $part = \mb_strrchr(
                     $str,
-                    $needle, false, 'UTF-8'
+                    $needle,
+                    false,
+                    'UTF-8'
                 );
             }
         } else {
@@ -12416,7 +12444,8 @@ final class UTF8
 
             return (int) \mb_substr_count(
                 \mb_strtoupper($str, 'UTF-8'),
-                \mb_strtoupper($substring, 'UTF-8'), 'UTF-8'
+                \mb_strtoupper($substring, 'UTF-8'),
+                'UTF-8'
             );
         }
 
@@ -13356,7 +13385,8 @@ final class UTF8
 
             if ($use_mb_functions) {
                 $str_part_one = \mb_strtoupper(
-                    (string) \mb_substr($str, 0, 1, 'UTF-8'), 'UTF-8'
+                    (string) \mb_substr($str, 0, 1, 'UTF-8'),
+                    'UTF-8'
                 );
             } else {
                 $str_part_one = self::strtoupper(
