@@ -6463,7 +6463,13 @@ final class UTF8
             $str = self::strtolower($str, $encoding, $clean_utf8, $lang, $try_to_keep_the_string_length);
         }
 
-        return (string) \preg_replace('/[\\-_\\s]+/u', $delimiter, $str);
+        return (string) \preg_replace_callback(
+            '/[\\-_\\s]+/u',
+            static function () use ($delimiter): string {
+                return $delimiter;
+            },
+            $str
+        );
     }
 
     /**
