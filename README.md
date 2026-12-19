@@ -807,7 +807,7 @@ Converts an int value into a UTF-8 character.
 - `int|string $int`
 
 **Return:**
-- `string`
+- `string <p>The character, or "" if the value is no Unicode scalar value (a surrogate, below 0 or above U+10FFFF) or no integer.</p>`
 
 --------
 
@@ -3555,7 +3555,7 @@ Create a UTF-8 string from code points.
 - `int|int[]|string|string[] $intOrHex <p>Integer or Hexadecimal codepoints.</p>`
 
 **Return:**
-- `string <p>A UTF-8 encoded string.</p>`
+- `string <p>A UTF-8 encoded string: a high surrogate directly followed by a low surrogate gives the code point of the pair; other surrogates and values below 0 or above U+10FFFF give "".</p>`
 
 --------
 

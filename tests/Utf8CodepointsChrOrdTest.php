@@ -97,4 +97,51 @@ final class Utf8CodepointsChrOrdTest extends \PHPUnit\Framework\TestCase
         static::assertSame("\u{10FFFF}", u::chr(0x10FFFF));
         static::assertSame("\u{10000}", u::chr(0x10000));
     }
+
+    public function testStringAndDecimalToChrWithoutACharacterAreTheSameWithAndWithoutMbstring()
+    {
+        // before ("mb_convert_encoding('&#…;', 'UTF-8', 'HTML-ENTITIES')"): invalid UTF-8 for a surrogate with
+        // mbstring, the entity as text without it, and the entity as text above U+10FFFF
+        foreach ([0xD800, 0xDBFF, 0xDC00, 0xDFFF, 0x110000, -1] as $code_point) {
+            static::assertSame('', u::decimal_to_chr($code_point), \sprintf('0x%X', $code_point));
+            static::assertSame('', u::string($code_point), \sprintf('0x%X', $code_point));
+        }
+        static::assertSame('', u::decimal_to_chr('abc'));
+        static::assertSame('', u::decimal_to_chr('65.5'));
+        static::assertSame('', u::decimal_to_chr('65.0000000000000001')); // (float) would round it to 65
+        static::assertSame('', u::decimal_to_chr('1e-9999')); // (float) would underflow to 0
+        static::assertSame('A', u::decimal_to_chr(' 65'));
+        static::assertSame('Σ', u::decimal_to_chr('0931'));
+        static::assertSame("\u{D7FF}", u::decimal_to_chr(0xD7FF));
+        static::assertSame("\u{E000}", u::decimal_to_chr(0xE000));
+        static::assertSame("\u{10FFFF}", u::decimal_to_chr(0x10FFFF));
+        static::assertSame('', u::hex_to_chr('U+D800'));
+
+        // a high surrogate directly followed by a low surrogate is the code point of the pair
+        static::assertSame('🙂', u::string([0xD83D, 0xDE42]));
+        static::assertSame('a🙂b', u::string([0x61, 0xD83D, 0xDE42, 0x62]));
+        static::assertSame('🙂', u::string([0xD83D, 0xD83D, 0xDE42]));
+        static::assertSame('ab', u::string([0x61, 0xD83D, 0x62]));
+        static::assertSame('', u::string([0xDE42, 0xD83D]));
+        static::assertSame('A', u::string([0x110000, 0x41]));
+
+        // scalar values (every 61st, and the ends of each UTF-8 length and of the surrogates): valid UTF-8, and back
+        // to the same code points; not all of them, which would fill UTF8::chr()'s cache beyond a memory_limit of 128M
+        $code_points = \array_merge(
+            \range(0, 0xD7FF, 61),
+            [0x7F, 0x80, 0x7FF, 0x800, 0xD7FF, 0xE000, 0xFFFF, 0x10000],
+            \range(0xE000, 0x10FFFF, 61),
+            [0x10FFFF]
+        );
+        $str = u::string($code_points);
+        static::assertTrue(u::is_utf8($str));
+        static::assertSame($code_points, u::codepoints($str));
+    }
+
+    public function testToUtf8KeepsALoneSurrogateEscape()
+    {
+        static::assertSame('a🙂b', u::to_utf8('a\uD83D\uDE42b'));
+        static::assertSame('a\uD83Db', u::to_utf8('a\uD83Db'));
+        static::assertSame('\uDE42', u::to_utf8('\uDE42'));
+    }
 }

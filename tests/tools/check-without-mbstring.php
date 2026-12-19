@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 /**
- * The checks of Utf8CaseMappingTest and Utf8StrSplitInvalidUtf8Test for PHP without ext-mbstring (with
+ * The checks of Utf8CaseMappingTest, Utf8StrSplitInvalidUtf8Test and Utf8CodepointsChrOrdTest for PHP without ext-mbstring (with
  * symfony/polyfill-mbstring), where PHPUnit does not run: exit code 1 on a difference.
  *
  * Usage (CI job "tests-without-mbstring"): php tests/tools/check-without-mbstring.php
@@ -53,9 +53,27 @@ foreach (["a\xC3b" => ['a', "\xC3", 'b'], "中文\xE4\xB8" => ['中', '文', "\x
     }
 }
 
+// UTF8::string() and UTF8::decimal_to_chr() as with mbstring (Utf8CodepointsChrOrdTest): no "&#…;" as text
+$cases = [
+    // [function, input, expected]
+    ['decimal_to_chr', 0xD800, ''],
+    ['decimal_to_chr', 0x110000, ''],
+    ['decimal_to_chr', 931, 'Σ'],
+    ['string', [0xD83D, 0xDE42], '🙂'],
+    ['string', [0x61, 0xD83D, 0x62], 'ab'],
+    ['string', [0x110000, 0x41], 'A'],
+    ['string', [246, 228, 252], 'öäü'],
+];
+foreach ($cases as [$function, $input, $expected]) {
+    $actual = UTF8::$function($input);
+    if ($actual !== $expected) {
+        $failures[] = $function . '(' . \json_encode($input) . ') => ' . \bin2hex($actual) . ' (expected ' . \bin2hex($expected) . ')';
+    }
+}
+
 if ($failures !== []) {
     \fwrite(\STDERR, \count($failures) . " difference(s) without ext-mbstring:\n" . \implode("\n", \array_slice($failures, 0, 30)) . "\n");
     exit(1);
 }
 
-echo "Case mappings, Final Sigma and str_split() without ext-mbstring: OK\n";
+echo "Case mappings, Final Sigma, str_split(), string() and decimal_to_chr() without ext-mbstring: OK\n";
