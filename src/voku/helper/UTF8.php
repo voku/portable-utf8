@@ -4847,8 +4847,13 @@ final class UTF8
             return $fallback;
         }
 
-        if (isset($STATIC_NORMALIZE_ENCODING_CACHE[$encoding])) {
+        // Keep repeated names cheap without retaining arbitrary caller input indefinitely.
+        $cacheable = !isset($encoding[45]);
+        if ($cacheable && isset($STATIC_NORMALIZE_ENCODING_CACHE[$encoding])) {
             return $STATIC_NORMALIZE_ENCODING_CACHE[$encoding];
+        }
+        if ($cacheable && \count($STATIC_NORMALIZE_ENCODING_CACHE) >= 1024) {
+            $STATIC_NORMALIZE_ENCODING_CACHE = [];
         }
 
         if (self::$ENCODINGS === null) {
@@ -4856,7 +4861,9 @@ final class UTF8
         }
 
         if (\in_array($encoding, self::$ENCODINGS, true)) {
-            $STATIC_NORMALIZE_ENCODING_CACHE[$encoding] = $encoding;
+            if ($cacheable) {
+                $STATIC_NORMALIZE_ENCODING_CACHE[$encoding] = $encoding;
+            }
 
             return $encoding;
         }
@@ -4935,7 +4942,9 @@ final class UTF8
             $encoding = $equivalences[$encoding_upper_helper];
         }
 
-        $STATIC_NORMALIZE_ENCODING_CACHE[$encoding_original] = $encoding;
+        if ($cacheable) {
+            $STATIC_NORMALIZE_ENCODING_CACHE[$encoding_original] = $encoding;
+        }
 
         return $encoding;
     }
