@@ -661,6 +661,11 @@ final class UTF8
          */
         static $UTF8_CACHE = [];
 
+        // the common case first: a UTF-8 character that was built before (the checks below change nothing for it)
+        if ($encoding === 'UTF-8' && \is_int($code_point) /* @phpstan-ignore-line | hack for bad inputs */ && isset($UTF8_CACHE[$code_point])) {
+            return $UTF8_CACHE[$code_point];
+        }
+
         if ($encoding !== 'UTF-8' && $encoding !== 'CP850') {
             $encoding = self::normalize_encoding($encoding, 'UTF-8');
         }
