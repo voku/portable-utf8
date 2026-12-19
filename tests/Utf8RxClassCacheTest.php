@@ -22,8 +22,9 @@ final class Utf8RxClassCacheTest extends \PHPUnit\Framework\TestCase
         static::assertLessThanOrEqual(1024, \count($cache));
         static::assertArrayHasKey('x1024_', $cache);
 
-        $edge = 'x' . \str_repeat('q', 254);
-        $long = $edge . 'q';
+        // 255 vs. 257 input bytes, although both have fewer than 256 characters.
+        $edge = 'x' . \str_repeat('é', 127);
+        $long = $edge . 'é';
         static::assertSame('x!', UTF8::strpbrk('abcx!', $edge));
         static::assertSame('x!', UTF8::strpbrk('abcx!', $long));
 
