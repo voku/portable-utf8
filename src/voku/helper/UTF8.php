@@ -5098,10 +5098,8 @@ final class UTF8
             // via "IntlChar", else (or for what it does not read) via vanilla php
             $code = self::$SUPPORT['intlChar'] === true ? \IntlChar::ord($chr) : null;
             if (!$code) {
-                $bytes = \unpack('C*', (string) \substr($chr, 0, 4));
-                /** @noinspection PhpSillyAssignmentInspection - hack for phpstan */
                 /** @var int[] $bytes - "unpack": only false if the format string contains errors */
-                $bytes = $bytes;
+                $bytes = \unpack('C*', (string) \substr($chr, 0, 4));
                 $code = $bytes ? $bytes[1] : 0;
 
                 if ($code >= 0xF0 && isset($bytes[4])) {
