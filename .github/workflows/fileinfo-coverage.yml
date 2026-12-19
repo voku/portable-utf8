@@ -1,0 +1,66 @@
+name: Fileinfo coverage comparison
+on:
+  pull_request:
+    branches: [master]
+    paths:
+      - '.github/workflows/fileinfo-coverage.yml'
+      - 'tests/Utf8WithoutFileinfoTest.php'
+      - 'src/voku/helper/UTF8.php'
+permissions:
+  contents: read
+jobs:
+  compare:
+    if: github.event.pull_request.number == 344
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          path: base
+          persist-credentials: false
+      - uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a
+        with:
+          php-version: '8.4'
+          coverage: xdebug
+          tools: composer
+      - name: Resolve identical dependencies
+        run: |
+          cmp composer.json base/composer.json
+          composer update --prefer-dist --no-interaction --no-progress
+          cp composer.lock base/composer.lock
+          (cd base && composer install --prefer-dist --no-interaction --no-progress)
+          php -v
+          php --ri xdebug
+      - name: Measure both revisions
+        env:
+          XDEBUG_MODE: coverage
+        run: |
+          vendor/bin/phpunit --coverage-clover "$RUNNER_TEMP/head.xml"
+          (cd base && vendor/bin/phpunit --coverage-clover "$RUNNER_TEMP/base.xml")
+      - name: Compare coverage
+        run: |
+          python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import os
+          import xml.etree.ElementTree as ET
+          for name in ('base', 'head'):
+              root = ET.parse(os.path.join(os.environ['RUNNER_TEMP'], name + '.xml'))
+              metrics = root.find('./project/metrics')
+              total = int(metrics.attrib['statements'])
+              covered = int(metrics.attrib['coveredstatements'])
+              print(f'{name}: {covered}/{total} statements ({100 * covered / total:.3f}%)')
+              for file in root.findall('.//file'):
+                  if file.attrib['name'].endswith('/src/voku/helper/UTF8.php'):
+                      print('UTF8.php uncovered statement lines:', ', '.join(line.attrib['num'] for line in file.findall('line') if line.attrib.get('type') == 'stmt' and line.attrib.get('count') == '0'))
+          PY
+          cat "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: fileinfo-coverage
+          path: |
+            ${{ runner.temp }}/base.xml
+            ${{ runner.temp }}/head.xml
