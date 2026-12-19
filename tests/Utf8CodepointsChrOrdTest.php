@@ -164,6 +164,41 @@ final class Utf8CodepointsChrOrdTest extends \PHPUnit\Framework\TestCase
         static::assertArrayNotHasKey($long, $ordCache);
     }
 
+    public function testChrAndOrdCachesKeepNoLongKeys()
+    {
+        $staticCache = static function (string $method, string $name): array {
+            return (new \ReflectionMethod(u::class, $method))->getStaticVariables()[$name];
+        };
+
+        // input of up to 4 bytes is a key (also several characters, or a broken sequence); a longer one is not, in any
+        // encoding (its key would hold the whole input)
+        static::assertSame(0x61, u::ord('ab'));
+        static::assertSame(0xE4, u::ord("\xC3\xA4\xC3"));
+        static::assertArrayHasKey('ab', $staticCache('ord', 'UTF8_CACHE'));
+        static::assertArrayHasKey("\xC3\xA4\xC3", $staticCache('ord', 'UTF8_CACHE'));
+
+        $long = \str_repeat('a', 1000);
+        static::assertSame(0x61, u::ord($long, 'ISO-8859-1'));
+        static::assertSame(0x61, u::ord($long, 'ISO-8859-1')); // again: also right without a cached result
+        static::assertSame(0x61, u::ord('a', 'ISO-8859-1'));
+        foreach (\array_keys($staticCache('ord', 'CHAR_CACHE')) as $key) {
+            static::assertLessThanOrEqual(4 + 1 + 45, \strlen((string) $key));
+        }
+        static::assertArrayHasKey('a_ISO-8859-1', $staticCache('ord', 'CHAR_CACHE'));
+
+        // an encoding name longer than any encoding has is no part of a key (it would be kept in memory)
+        $name = 'X-' . \str_repeat('LONG', 100);
+        static::assertSame(0x61, @u::ord('a', $name));
+        static::assertSame(0x61, @u::ord('a', $name));
+        foreach (\array_keys($staticCache('ord', 'CHAR_CACHE')) as $key) {
+            static::assertFalse(\stripos((string) $key, 'LONGLONG'), (string) $key);
+        }
+
+        // the longest name in the list of encodings (45 bytes) is still part of a key
+        static::assertSame(0x61, @u::ord('a', 'EXTENDED_UNIX_CODE_PACKED_FORMAT_FOR_JAPANESE'));
+        static::assertArrayHasKey('a_EXTENDED_UNIX_CODE_PACKED_FORMAT_FOR_JAPANESE', $staticCache('ord', 'CHAR_CACHE'));
+    }
+
     public function testToUtf8KeepsALoneSurrogateEscape()
     {
         static::assertSame('a🙂b', u::to_utf8('a\uD83D\uDE42b'));

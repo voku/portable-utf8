@@ -26,17 +26,17 @@ namespace voku\helper;
 final class UTF8
 {
     /**
-     * The chars of "\\s" in "mb_ereg_replace()" (Oniguruma, UTF-8), as a PCRE char class: the default chars of
-     * "UTF8::trim()", "UTF8::ltrim()" and "UTF8::rtrim()" (PCRE "\\s" with "/u" also matches U+180E).
-     *
-     * @var string
-     */
-    /**
      * The most entries each code point cache of "UTF8::chr()" and "UTF8::ord()" holds (one per encoding kind): a full cache
      * is emptied before the next entry, so a long-running process does not grow it without a bound.
      */
     private const CODE_POINT_CACHE_LIMIT = 16384;
 
+    /**
+     * The chars of "\\s" in "mb_ereg_replace()" (Oniguruma, UTF-8), as a PCRE char class: the default chars of
+     * "UTF8::trim()", "UTF8::ltrim()" and "UTF8::rtrim()" (PCRE "\\s" with "/u" also matches U+180E).
+     *
+     * @var string
+     */
     private const TRIM_WHITESPACE = '[\t-\r \x{85}\x{A0}\x{1680}\x{2000}-\x{200A}\x{2028}\x{2029}\x{202F}\x{205F}\x{3000}]';
 
     /**
@@ -702,59 +702,29 @@ final class UTF8
         if ($encoding === 'UTF-8') {
             $cache = &$UTF8_CACHE;
             $cache_key = $code_point;
-        } else {
+        } elseif (!isset($encoding[64])) {
             $cache = &$CHAR_CACHE;
             $cache_key = $code_point . '_' . $encoding;
+        } else {
+            // no encoding has a name this long (the longest has 45 bytes): not cached, so the name is not kept as key
+            $cache = [];
+            $cache_key = null;
         }
-        if (isset($cache[$cache_key])) {
+        if ($cache_key !== null && isset($cache[$cache_key])) {
             return $cache[$cache_key];
         }
 
         if ($code_point < 0x80) { // only for "simple"-chars
             $chr = \chr($code_point);
-
-            if ($encoding !== 'UTF-8') {
-                $chr = self::encode($encoding, $chr, false, 'UTF-8');
-            }
-
-            if (\count($cache) >= self::CODE_POINT_CACHE_LIMIT) {
-                $cache = []; // full: start again, so it holds the characters of the text at hand
-            }
-            $cache[$cache_key] = $chr;
-
-            return $chr;
-        }
-
-        //
-        // fallback via "IntlChar"
-        //
-
-        if (self::$SUPPORT['intlChar'] === true) {
+        } elseif (self::$SUPPORT['intlChar'] === true) {
             // like "IntlChar::chr()"; before, its "null" went on to UTF8::encode() for other encodings (TypeError)
             if ($code_point > 0x10FFFF) {
                 return null;
             }
 
             $chr = \IntlChar::chr($code_point);
-
-            if ($encoding !== 'UTF-8') {
-                $chr = self::encode($encoding, $chr);
-            }
-
-            if (\count($cache) >= self::CODE_POINT_CACHE_LIMIT) {
-                $cache = []; // full: start again, so it holds the characters of the text at hand
-            }
-            $cache[$cache_key] = $chr;
-
-            return $chr;
-        }
-
-        //
-        // fallback via vanilla php
-        //
-
-        $code_point = (int) $code_point;
-        if ($code_point <= 0x7FF) {
+        } elseif ($code_point <= 0x7FF) {
+            // fallback via vanilla php
             $chr = \chr(($code_point >> 6) + 0xC0) .
                    \chr(($code_point & 0x3F) + 0x80);
         } elseif ($code_point <= 0xFFFF) {
@@ -773,13 +743,15 @@ final class UTF8
         }
 
         if ($encoding !== 'UTF-8') {
-            $chr = self::encode($encoding, $chr);
+            $chr = $code_point < 0x80 ? self::encode($encoding, $chr, false, 'UTF-8') : self::encode($encoding, $chr);
         }
 
-        if (\count($cache) >= self::CODE_POINT_CACHE_LIMIT) {
-            $cache = []; // full: start again, so it holds the characters of the text at hand
+        if ($cache_key !== null) {
+            if (\count($cache) >= self::CODE_POINT_CACHE_LIMIT) {
+                $cache = []; // full: start again, so it holds the characters of the text at hand
+            }
+            $cache[$cache_key] = $chr;
         }
-        $cache[$cache_key] = $chr;
 
         return $chr;
     }
@@ -5056,7 +5028,7 @@ final class UTF8
         /**
          * @psalm-suppress ImpureStaticVariable
          *
-         * @var array<string,int> UTF-8: the character is the key (no key to build on each call)
+         * @var array<string,int> UTF-8: the input itself (up to 4 bytes) is the key (no key to build on each call)
          */
         static $UTF8_CACHE = [];
 
@@ -5071,20 +5043,22 @@ final class UTF8
             $encoding = self::normalize_encoding($encoding, 'UTF-8');
         }
 
-        if ($encoding === 'UTF-8') {
+        // a key is at most 4 bytes of input (one UTF-8 character long; such an input can also be several characters or a
+        // broken sequence, the result depends only on its bytes) and an encoding name no longer than any encoding has
+        // (the longest has 45 bytes): a longer input or name would be kept in memory as key, so it is not cached
+        if (isset($chr[4]) || isset($encoding[64])) {
+            $cache = [];
+            $cache_key = null;
+        } elseif ($encoding === 'UTF-8') {
             $cache = &$UTF8_CACHE;
             $cache_key = $chr;
         } else {
             $cache = &$CHAR_CACHE;
             $cache_key = $chr . '_' . $encoding;
         }
-        if (isset($cache[$cache_key])) {
+        if ($cache_key !== null && isset($cache[$cache_key])) {
             return $cache[$cache_key];
         }
-
-        // only a single character is a key (up to 4 bytes): the result is that of the first character, and a whole
-        // string as key would keep it in memory
-        $cacheable = !isset($chr[4]);
 
         // check again, if it's still not UTF-8
         if ($encoding !== 'UTF-8') {
@@ -5112,7 +5086,7 @@ final class UTF8
             }
         }
 
-        if ($cacheable) {
+        if ($cache_key !== null) {
             if (\count($cache) >= self::CODE_POINT_CACHE_LIMIT) {
                 $cache = []; // full: start again, so it holds the characters of the text at hand
             }
