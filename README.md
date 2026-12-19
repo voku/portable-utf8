@@ -938,7 +938,7 @@ WARNING: Do not use UTF-8 Option ($convert_to_utf8) for binary files (e.g.: imag
 - `int|null $offset [optional] <p> The offset where the reading starts. </p>`
 - `int<0, max>|null $max_length [optional] <p> Maximum length of data read. The default is to read until end of file is reached. </p>`
 - `int $timeout <p>The time in seconds for the timeout.</p>`
-- `bool $convert_to_utf8 <strong>WARNING!!!</strong> <p>Maybe you can't use this option for some files, because they used non default utf-8 chars. Binary files like images or pdf will not be converted.</p>`
+- `bool $convert_to_utf8 <strong>WARNING!!!</strong> <p>Maybe you can't use this option for some files, because they used non default utf-8 chars. Binary files like images or pdf will not be converted. Without Fileinfo and without an explicit source encoding, the bytes are returned unchanged.</p>`
 - `string $from_encoding [optional] <p>e.g. 'UTF-16', 'UTF-8', 'ISO-8859-1', etc.<br> A empty string will trigger the autodetect anyway.</p>`
 
 **Return:**
