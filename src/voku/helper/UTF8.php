@@ -14545,7 +14545,7 @@ final class UTF8
         static $RX_CLASS_CACHE = [];
 
         // Bound the complete key (including the separator) before concatenating it.
-        $cache_key = \strlen($s) + \strlen($class) < 256 ? $s . '_' . $class : null;
+        $cache_key = self::strlen_in_byte($s) + self::strlen_in_byte($class) < 256 ? $s . '_' . $class : null;
 
         if ($cache_key !== null && isset($RX_CLASS_CACHE[$cache_key])) {
             return $RX_CLASS_CACHE[$cache_key];
