@@ -76,8 +76,9 @@ final class Utf8RegexEncodingTest extends \PHPUnit\Framework\TestCase
      */
     public function testSameResultUnderAnotherRegexEncoding(callable $call)
     {
-        if (!\function_exists('mb_regex_encoding')) {
-            static::markTestSkipped('mbregex is not available');
+        if (!\function_exists('mb_regex_encoding') || \PHP_VERSION_ID >= 80600) {
+            // PHP 8.6 deprecates mbregex, portable-utf8 does not use it there (the PCRE code instead, see #329)
+            static::markTestSkipped('mbregex is not available or not used');
         }
 
         $before = \mb_regex_encoding();
