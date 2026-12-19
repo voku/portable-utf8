@@ -16,6 +16,8 @@ final class BootupTest extends \PHPUnit\Framework\TestCase
 {
     public function testInitAll()
     {
+        $this->skipWithoutAutomaticEncodingSetup();
+
         static::assertFalse(Bootup::isAutoEncodingChangeDisabled());
 
         $defaultCharset = \ini_get('default_charset');
@@ -32,6 +34,8 @@ final class BootupTest extends \PHPUnit\Framework\TestCase
 
     public function testCheckForSupportSetsMbInternalEncodingByDefault()
     {
+        $this->skipWithoutAutomaticEncodingSetup();
+
         if (!\function_exists('mb_internal_encoding')) {
             static::markTestSkipped('mb_internal_encoding() is not available.');
         }
@@ -70,6 +74,8 @@ final class BootupTest extends \PHPUnit\Framework\TestCase
      */
     public function testInitAllCanSkipDefaultCharsetChangeViaConstant()
     {
+        $this->skipWithoutAutomaticEncodingSetup();
+
         \define('PORTABLE_UTF8__DISABLE_AUTO_ENCODING', 1);
 
         $defaultCharset = \ini_get('default_charset');
@@ -90,6 +96,8 @@ final class BootupTest extends \PHPUnit\Framework\TestCase
      */
     public function testCheckForSupportCanPreserveMbInternalEncodingViaConstant()
     {
+        $this->skipWithoutAutomaticEncodingSetup();
+
         \define('PORTABLE_UTF8__DISABLE_AUTO_ENCODING', 1);
 
         if (!\function_exists('mb_internal_encoding')) {
@@ -140,6 +148,17 @@ final class BootupTest extends \PHPUnit\Framework\TestCase
         \mb_internal_encoding((string) $mbInternalEncoding);
 
         return null;
+    }
+
+    /**
+     * The suite also runs with another mb_internal_encoding() and PORTABLE_UTF8__DISABLE_AUTO_ENCODING already defined
+     * (tests/bootstrap.php): the automatic encoding setup these tests check is then off.
+     */
+    private function skipWithoutAutomaticEncodingSetup(): void
+    {
+        if (\getenv('PORTABLE_UTF8_TEST_INTERNAL_ENCODING')) {
+            static::markTestSkipped('PORTABLE_UTF8_TEST_INTERNAL_ENCODING turns the automatic encoding setup off');
+        }
     }
 
     public function testGetRandomBytes()

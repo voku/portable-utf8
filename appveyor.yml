@@ -10,7 +10,8 @@ branches:
 
 install:
   - ps: Set-Service wuauserv -StartupType Manual
-  - choco install -y php --version "8.5.5"
+  # --ignore-package-exit-codes: a dependency such as vcredist140 asking for a reboot (3010) is no failure
+  - choco install -y php --version "8.5.5" --ignore-package-exit-codes
   - cd C:\tools\php85
   - copy php.ini-production php.ini
   - echo date.timezone="UTC" >> php.ini
