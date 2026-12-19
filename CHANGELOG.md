@@ -1,10 +1,13 @@
 # Changelog
 
-### Unreleased
+### 7.1.1 (2026-12-19)
 
-- The results no longer depend on `mb_internal_encoding()` and `mb_regex_encoding()`: with `PORTABLE_UTF8__DISABLE_AUTO_ENCODING`, or when the application sets another encoding later, `UTF8::strlen()`, `substr()`, `strpos()`, `str_split()`, `strtolower()`, `strtoupper()`, `ucfirst()`, `str_pad()` etc. gave wrong results for non-ASCII text (#327). Every `mb_*()` call now passes `'UTF-8'`; `mb_ereg_*()` / `mb_split()` switch `mb_regex_encoding()` to UTF-8 for the call and restore the application's encoding afterwards; `mb_parse_str()` only while `mb_internal_encoding()` is UTF-8 (else `parse_str()`).
+Results independent of `mb_internal_encoding()` / `mb_regex_encoding()`.
+
+- The results no longer depend on `mb_internal_encoding()` and `mb_regex_encoding()`: with `PORTABLE_UTF8__DISABLE_AUTO_ENCODING`, or when the application sets another encoding later, `UTF8::strlen()`, `substr()`, `strpos()`, `str_split()`, `strtolower()`, `strtoupper()`, `ucfirst()`, `str_pad()` etc. gave wrong results for non-ASCII text (#327). Every `mb_*()` call now passes `'UTF-8'`; `mb_ereg_*()` / `mb_split()` switch `mb_regex_encoding()` to UTF-8 for the call and restore the application's encoding afterwards; `mb_parse_str()` only while `mb_internal_encoding()` is UTF-8 (else `parse_str()`; with a non-UTF-8 `mbstring.http_input`, `mb_parse_str()` still converts from it, as before).
 - `UTF8::substr()` with an encoding other than UTF-8 and without mbstring passes the encoding to `iconv_substr()`.
-- tests: the suite runs in CI also with `ISO-8859-1` and `SJIS` as internal and regex encoding (`PORTABLE_UTF8_TEST_INTERNAL_ENCODING`, see `tests/bootstrap.php`).
+- tests: the suite runs in CI also with `ISO-8859-1` and `SJIS` as internal and regex encoding (`PORTABLE_UTF8_TEST_INTERNAL_ENCODING`, see `tests/bootstrap.php`); `tests/Utf8RegexEncodingTest.php` checks the mbregex functions under another regex encoding.
+- CI: AppVeyor no longer fails when Chocolatey asks for a reboot; `build/generate_case_data.php` writes the code style StyleCI expects.
 
 ### 7.1.0 (2026-12-18)
 
