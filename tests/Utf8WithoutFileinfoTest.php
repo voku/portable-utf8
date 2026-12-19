@@ -28,6 +28,7 @@ final class Utf8WithoutFileinfoTest extends \PHPUnit\Framework\TestCase
             static::assertFalse(UTF8::is_binary('hi', true));
             static::assertFalse(UTF8::is_binary("Jørn\n", true));
             static::assertTrue(UTF8::is_binary("abc\x00def", true));
+            static::assertTrue(UTF8::is_binary("abc\x01def", true));
             static::assertSame('UTF-8', UTF8::str_detect_encoding('Jørn'));
             static::assertSame("J\xF8rn", UTF8::encode('ISO-8859-1', 'Jørn'));
 
