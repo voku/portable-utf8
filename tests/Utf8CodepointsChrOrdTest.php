@@ -222,7 +222,14 @@ final class Utf8CodepointsChrOrdTest extends \PHPUnit\Framework\TestCase
             if (!isset($chr[1])) {
                 return $chr === '' ? 0 : \ord($chr);
             }
-            $code = $useIntl ? \IntlChar::ord($chr) : null;
+            $code = null;
+            if ($useIntl) {
+                try {
+                    $code = \IntlChar::ord($chr);
+                } catch (\IntlException $exception) {
+                    // Invalid input uses the same fallback regardless of intl.use_exceptions.
+                }
+            }
             if (!$code) {
                 $bytes = (array) \unpack('C*', (string) \substr($chr, 0, 4));
                 $code = $bytes ? $bytes[1] : 0;
