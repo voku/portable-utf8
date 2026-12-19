@@ -1,6 +1,8 @@
 # Changelog
 
-### Unreleased
+### 7.1.3 (2026-12-19)
+
+`UTF8::chr()` without IntlChar: `null` above U+10FFFF.
 
 - Fix: `UTF8::chr()` without IntlChar returns `null` above U+10FFFF, as with IntlChar. Before, it returned invalid UTF-8 for 0x110000 to 0x3FFFFF (4 bytes with the lead byte F4 to FF), `"????"` in other encodings; the test for this skipped the path without intl.
 
