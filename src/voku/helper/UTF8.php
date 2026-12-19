@@ -1374,7 +1374,7 @@ final class UTF8
     {
         if (\is_int($int)) {
             $code_point = $int;
-        } elseif (\is_numeric($int) && (float) $int === (float) (int) $int) { // e.g. '0931'
+        } elseif (\is_numeric($int) /* @phpstan-ignore-line | hack for bad inputs */ && (float) $int === (float) (int) $int) { // e.g. '0931'
             $code_point = (int) $int;
         } else {
             return '';
