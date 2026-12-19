@@ -1367,12 +1367,26 @@ final class UTF8
      *
      *
      * @return string
+     *                <p>The character, or "" if the value is no Unicode scalar value (a surrogate, below 0 or above
+     *                U+10FFFF) or no integer.</p>
      */
     public static function decimal_to_chr($int): string
     {
-        // We cannot use html_entity_decode() here, as it will not return
-        // characters for many values < 160.
-        return (string) \mb_convert_encoding('&#' . $int . ';', 'UTF-8', 'HTML-ENTITIES');
+        if (\is_int($int)) {
+            $code_point = $int;
+        } elseif (\is_numeric($int) && (float) $int === (float) (int) $int) { // e.g. '0931'
+            $code_point = (int) $int;
+        } else {
+            return '';
+        }
+
+        // the same with and without mbstring (before: "mb_convert_encoding('&#…;', 'UTF-8', 'HTML-ENTITIES')", which
+        // gave invalid UTF-8 for a surrogate with mbstring and the entity as text without it, or above U+10FFFF)
+        if ($code_point >= 0xD800 && $code_point <= 0xDFFF) {
+            return '';
+        }
+
+        return (string) self::chr($code_point);
     }
 
     /**
@@ -10021,7 +10035,8 @@ final class UTF8
      *
      *
      * @return string
-     *                <p>A UTF-8 encoded string.</p>
+     *                <p>A UTF-8 encoded string: a high surrogate directly followed by a low surrogate gives the code
+     *                point of the pair; other surrogates and values below 0 or above U+10FFFF give "".</p>
      */
     public static function string($intOrHex): string
     {
@@ -10033,14 +10048,29 @@ final class UTF8
             $intOrHex = [$intOrHex];
         }
 
+        // the same with and without mbstring (before: "mb_convert_encoding('&#…;', 'UTF-8', 'HTML-ENTITIES')", which
+        // gave invalid UTF-8 for surrogates with mbstring and the entities as text without it, or above U+10FFFF)
         $str = '';
+        $high = null;
         foreach ($intOrHex as $strPart) {
-            $str .= '&#' . (int) $strPart . ';';
+            $code_point = (int) $strPart;
+
+            if ($code_point >= 0xD800 && $code_point <= 0xDFFF) {
+                if ($code_point <= 0xDBFF) {
+                    $high = $code_point;
+                } elseif ($high !== null) {
+                    $str .= (string) self::chr((($high - 0xD800) << 10) + ($code_point - 0xDC00) + 0x10000);
+                    $high = null;
+                }
+
+                continue;
+            }
+
+            $high = null;
+            $str .= (string) self::chr($code_point);
         }
 
-        // We cannot use html_entity_decode() here, as it will not return
-        // characters for many values < 160.
-        return (string) \mb_convert_encoding($str, 'UTF-8', 'HTML-ENTITIES');
+        return $str;
     }
 
     /**
@@ -13277,7 +13307,11 @@ final class UTF8
                         return (string) self::chr($cp);
                     }
 
-                    return self::decimal_to_chr($cp);
+                    // a lone surrogate ("\uD83D" without its pair) has no character: the escape stays as it was
+                    // (before: invalid UTF-8 with mbstring, "&#55357;" without it)
+                    $chr = self::decimal_to_chr($cp);
+
+                    return $chr === '' ? $matches[0] : $chr;
                 },
                 $buf
             );

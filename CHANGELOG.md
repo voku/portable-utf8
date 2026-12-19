@@ -1,5 +1,10 @@
 # Changelog
 
+### Unreleased
+
+- Fix: `UTF8::string()` and `UTF8::decimal_to_chr()` give the same result with and without mbstring, and no invalid UTF-8 (#334). Before, they went through `mb_convert_encoding('&#…;', 'UTF-8', 'HTML-ENTITIES')`: a surrogate gave invalid UTF-8 with mbstring and `"&#55296;"` as text without it, and a value above U+10FFFF `"&#1114112;"` as text. Now a surrogate, a value below 0 or above U+10FFFF (and for `decimal_to_chr()` a value that is no integer) gives `""`; `UTF8::string()` joins a high surrogate directly followed by a low surrogate into the code point of the pair (`[0xD83D, 0xDE42]` → `"🙂"`). `UTF8::string()` is also a bit faster (about 0.7 → 0.6 µs for six code points).
+- `UTF8::to_utf8()` keeps a lone surrogate escape (`"\uD83D"` without its pair) as it was, instead of invalid UTF-8 (with mbstring) or `"&#55357;"` (without it).
+
 ### 7.1.3 (2026-12-19)
 
 `UTF8::chr()` without IntlChar: `null` above U+10FFFF.
