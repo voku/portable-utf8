@@ -1,5 +1,14 @@
 # Changelog
 
+### Unreleased
+
+`UTF8::chr()` and `UTF8::ord()`: no cache for UTF-8.
+
+- `UTF8::chr()` and `UTF8::ord()` compute UTF-8 instead of caching it. The bounded cache stays only for other encodings, where a conversion costs 2 to 125 times a cache hit.
+  - **Memory.** Nothing stays in memory for UTF-8, however many distinct characters a process sees. Before 7.1.5 this was up to 244 MB; in 7.1.5 up to about 1.1 MB per cache.
+  - **Behaviour.** The results are the same, with and without `IntlChar`. `IntlChar` and `unpack()` are no longer used for UTF-8: one computation for every environment.
+  - **Speed.** See `build/benchmark/chr-ord/results.md` for the measurements on each PHP version.
+
 ### 7.1.5 (2026-12-19)
 
 Bounded caches in `UTF8::chr()` and `UTF8::ord()`.

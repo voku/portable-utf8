@@ -8,7 +8,7 @@ use voku\helper\UTF8 as u;
 
 /**
  * codepoints(): one pass for valid UTF-8, character by character as before for anything else;
- * chr()/ord(): UTF-8 has its own cache, so other encodings never share its entries.
+ * chr()/ord(): UTF-8 is computed, not cached; other encodings have a bounded cache.
  *
  * @internal
  */
@@ -138,65 +138,160 @@ final class Utf8CodepointsChrOrdTest extends \PHPUnit\Framework\TestCase
         static::assertSame($code_points, u::codepoints($str));
     }
 
-    public function testChrAndOrdCachesStayBounded()
+    public function testChrAndOrdKeepNothingForUtf8()
     {
-        // a full cache (16384 entries) is emptied before the next entry; the results stay the same
+        // UTF-8 is computed, not cached: no memory stays behind, however many distinct characters
+        $otherEncodings = static function (): int {
+            return \count((new \ReflectionMethod(u::class, 'chr'))->getStaticVariables()['CHAR_CACHE'])
+                   + \count((new \ReflectionMethod(u::class, 'ord'))->getStaticVariables()['CHAR_CACHE']);
+        };
+        u::chr(0x4E00);
+        u::ord('中');
+        $entries = $otherEncodings();
+        $memory = \memory_get_usage();
         for ($code_point = 0x4E00; $code_point < 0x4E00 + 20000; ++$code_point) {
-            $chr = u::chr($code_point);
-            static::assertSame($code_point, u::ord((string) $chr));
+            static::assertSame($code_point, u::ord((string) u::chr($code_point)));
         }
-        static::assertSame('中', u::chr(0x4E2D));
-        static::assertSame(0x4E2D, u::ord('中'));
-        static::assertSame("\u{9EAF}", u::chr(0x9EAF));
-        static::assertSame(0x9EAF, u::ord("\u{9EAF}"));
-
-        $chrCache = (new \ReflectionMethod(u::class, 'chr'))->getStaticVariables()['UTF8_CACHE'];
-        $ordCache = (new \ReflectionMethod(u::class, 'ord'))->getStaticVariables()['UTF8_CACHE'];
-        static::assertLessThanOrEqual(16384, \count($chrCache));
-        static::assertLessThanOrEqual(16384, \count($ordCache));
-        static::assertArrayHasKey(0x4E00 + 19999, $chrCache); // the latest entries are kept
-        static::assertArrayHasKey((string) u::chr(0x4E00 + 19999), $ordCache);
-
-        // a whole string is no key of ord()'s cache (its result is that of the first character)
-        $long = \str_repeat('ä', 1000);
-        static::assertSame(0xE4, u::ord($long));
-        $ordCache = (new \ReflectionMethod(u::class, 'ord'))->getStaticVariables()['UTF8_CACHE'];
-        static::assertArrayNotHasKey($long, $ordCache);
+        static::assertSame(0xE4, u::ord(\str_repeat('ä', 1000)));
+        static::assertLessThan(64 * 1024, \memory_get_usage() - $memory);
+        static::assertSame($entries, $otherEncodings());
     }
 
-    public function testChrAndOrdCachesKeepNoLongKeys()
+    public function testChrAndOrdCachesOfOtherEncodingsAreBoundedAndKeepNoLongKeys()
     {
-        $staticCache = static function (string $method, string $name): array {
-            return (new \ReflectionMethod(u::class, $method))->getStaticVariables()[$name];
+        $staticCache = static function (string $method): array {
+            return (new \ReflectionMethod(u::class, $method))->getStaticVariables()['CHAR_CACHE'];
         };
 
-        // input of up to 4 bytes is a key (also several characters, or a broken sequence); a longer one is not, in any
-        // encoding (its key would hold the whole input)
-        static::assertSame(0x61, u::ord('ab'));
-        static::assertSame(0xE4, u::ord("\xC3\xA4\xC3"));
-        static::assertArrayHasKey('ab', $staticCache('ord', 'UTF8_CACHE'));
-        static::assertArrayHasKey("\xC3\xA4\xC3", $staticCache('ord', 'UTF8_CACHE'));
+        // a full cache (16384 entries) is emptied before the next entry; the results stay the same
+        for ($code_point = 0; $code_point < 20000; ++$code_point) {
+            u::chr($code_point, 'CP850');
+        }
+        static::assertSame('a', u::chr(0x61, 'CP850'));
+        static::assertLessThanOrEqual(16384, \count($staticCache('chr')));
+        static::assertArrayHasKey('19999_CP850', $staticCache('chr')); // the latest entries are kept
 
+        // input of up to 4 bytes is a key (also several characters, or a broken sequence); a longer one is not (its key
+        // would hold the whole input)
+        static::assertSame(0x61, u::ord('ab', 'ISO-8859-1'));
+        static::assertArrayHasKey('ab_ISO-8859-1', $staticCache('ord'));
         $long = \str_repeat('a', 1000);
         static::assertSame(0x61, u::ord($long, 'ISO-8859-1'));
         static::assertSame(0x61, u::ord($long, 'ISO-8859-1')); // again: also right without a cached result
-        static::assertSame(0x61, u::ord('a', 'ISO-8859-1'));
-        foreach (\array_keys($staticCache('ord', 'CHAR_CACHE')) as $key) {
+        foreach (\array_keys($staticCache('ord')) as $key) {
             static::assertLessThanOrEqual(4 + 1 + 45, \strlen((string) $key));
         }
-        static::assertArrayHasKey('a_ISO-8859-1', $staticCache('ord', 'CHAR_CACHE'));
 
         // an encoding name longer than any encoding has is no part of a key (it would be kept in memory)
         $name = 'X-' . \str_repeat('LONG', 100);
         static::assertSame(0x61, @u::ord('a', $name));
         static::assertSame(0x61, @u::ord('a', $name));
-        foreach (\array_keys($staticCache('ord', 'CHAR_CACHE')) as $key) {
+        foreach (\array_keys($staticCache('ord')) as $key) {
             static::assertFalse(\stripos((string) $key, 'LONGLONG'), (string) $key);
         }
 
         // the longest name in the list of encodings (45 bytes) is still part of a key
         static::assertSame(0x61, @u::ord('a', 'EXTENDED_UNIX_CODE_PACKED_FORMAT_FOR_JAPANESE'));
-        static::assertArrayHasKey('a_EXTENDED_UNIX_CODE_PACKED_FORMAT_FOR_JAPANESE', $staticCache('ord', 'CHAR_CACHE'));
+        static::assertArrayHasKey('a_EXTENDED_UNIX_CODE_PACKED_FORMAT_FOR_JAPANESE', $staticCache('ord'));
+    }
+
+    public function testChrAndOrdGiveWhatTheFormerImplementationGaveForEveryCodePointAndBrokenInput()
+    {
+        // the former implementation (7.1.5), with "IntlChar" and without it ("vanilla"): both gave the same
+        $intl = \class_exists('IntlChar');
+        $formerChr = static function (int $code_point, bool $useIntl) {
+            if ($code_point < 0x80) {
+                return \chr($code_point);
+            }
+            if ($useIntl) {
+                return $code_point > 0x10FFFF ? null : \IntlChar::chr($code_point);
+            }
+            if ($code_point <= 0x7FF) {
+                return \chr(($code_point >> 6) + 0xC0) . \chr(($code_point & 0x3F) + 0x80);
+            }
+            if ($code_point <= 0xFFFF) {
+                return \chr(($code_point >> 12) + 0xE0) . \chr((($code_point >> 6) & 0x3F) + 0x80) . \chr(($code_point & 0x3F) + 0x80);
+            }
+            if ($code_point <= 0x10FFFF) {
+                return \chr(($code_point >> 18) + 0xF0) . \chr((($code_point >> 12) & 0x3F) + 0x80) . \chr((($code_point >> 6) & 0x3F) + 0x80) . \chr(($code_point & 0x3F) + 0x80);
+            }
+
+            return null;
+        };
+        $formerOrd = static function (string $chr, bool $useIntl): int {
+            if (!isset($chr[1])) {
+                return $chr === '' ? 0 : \ord($chr);
+            }
+            $code = $useIntl ? \IntlChar::ord($chr) : null;
+            if (!$code) {
+                $bytes = (array) \unpack('C*', (string) \substr($chr, 0, 4));
+                $code = $bytes ? $bytes[1] : 0;
+                if ($code >= 0xF0 && isset($bytes[4])) {
+                    $code = ((($code - 0xF0) << 18) + (($bytes[2] - 0x80) << 12) + (($bytes[3] - 0x80) << 6) + $bytes[4] - 0x80);
+                } elseif ($code >= 0xE0 && isset($bytes[3])) {
+                    $code = ((($code - 0xE0) << 12) + (($bytes[2] - 0x80) << 6) + $bytes[3] - 0x80);
+                } elseif ($code >= 0xC0 && isset($bytes[2])) {
+                    $code = ((($code - 0xC0) << 6) + $bytes[2] - 0x80);
+                }
+            }
+
+            return $code;
+        };
+        $modes = $intl ? [false, true] : [false];
+        $wrong = [];
+        $check = static function (string $input) use ($formerOrd, $modes, &$wrong) {
+            $got = u::ord($input);
+            foreach ($modes as $useIntl) {
+                if ($got !== $formerOrd($input, $useIntl) && \count($wrong) < 20) {
+                    $wrong[] = 'ord(' . \bin2hex($input) . ($useIntl ? ', intl' : '') . "): $got";
+                }
+            }
+        };
+
+        // every code point, also surrogates (3 bytes, like "IntlChar::chr()") and the first values above U+10FFFF
+        for ($code_point = 0; $code_point <= 0x110010; ++$code_point) {
+            $chr = u::chr($code_point);
+            foreach ($modes as $useIntl) {
+                if ($chr !== $formerChr($code_point, $useIntl) && \count($wrong) < 20) {
+                    $wrong[] = 'chr(' . $code_point . ($useIntl ? ', intl' : '') . '): ' . \bin2hex((string) $chr);
+                }
+            }
+            if ($chr !== null) {
+                $check($chr);
+            }
+        }
+        static::assertNull(u::chr(-1));
+        static::assertNull(u::chr(\PHP_INT_MAX));
+
+        // broken input: every string of 1 and 2 bytes, every lead byte from 0x80 with every second byte and some third
+        // bytes, every 4-byte lead with some following bytes, and longer strings
+        $some = [0x00, 0x41, 0x7F, 0x80, 0x9F, 0xA0, 0xBF, 0xC0, 0xFF];
+        for ($first = 0; $first <= 0xFF; ++$first) {
+            $check(\chr($first));
+            for ($second = 0; $second <= 0xFF; ++$second) {
+                $check(\chr($first) . \chr($second));
+                if ($first >= 0x80) {
+                    foreach ($some as $third) {
+                        $check(\chr($first) . \chr($second) . \chr($third));
+                    }
+                }
+            }
+        }
+        for ($first = 0xF0; $first <= 0xFF; ++$first) {
+            foreach ($some as $second) {
+                foreach ($some as $third) {
+                    foreach ($some as $fourth) {
+                        $check(\chr($first) . \chr($second) . \chr($third) . \chr($fourth));
+                        $check(\chr($first) . \chr($second) . \chr($third) . \chr($fourth) . 'x');
+                    }
+                }
+            }
+        }
+        foreach (['', 'ab', "\xC3\xA4bc", "\xE2\x82", "\xF0\x9F\x99", "\xF4\x90\x80\x80", "\xC0\x80", "\xE0\x80\x80", "\xED\xA0\x80"] as $input) {
+            $check($input);
+        }
+
+        static::assertSame([], $wrong);
     }
 
     public function testToUtf8KeepsALoneSurrogateEscape()
