@@ -1957,7 +1957,8 @@ final class UTF8
      * @param int           $timeout          <p>The time in seconds for the timeout.</p>
      * @param bool          $convert_to_utf8  <strong>WARNING!!!</strong> <p>Maybe you can't use this option for
      *                                        some files, because they used non default utf-8 chars. Binary files
-     *                                        like images or pdf will not be converted.</p>
+     *                                        like images or pdf will not be converted. Without Fileinfo and
+     *                                        without an explicit source encoding, the bytes are returned unchanged.</p>
      * @param string        $from_encoding    [optional] <p>e.g. 'UTF-16', 'UTF-8', 'ISO-8859-1', etc.<br>
      *                                        A empty string will trigger the autodetect anyway.</p>
      *
@@ -2010,6 +2011,11 @@ final class UTF8
         // return false on error
         if ($data === false) {
             return false;
+        }
+
+        // The fallback binary heuristic cannot establish that file bytes are safe to transform.
+        if ($convert_to_utf8 && self::$SUPPORT['finfo'] === false && $from_encoding === '') {
+            return $data;
         }
 
         if (
