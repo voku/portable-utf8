@@ -121,8 +121,14 @@ final class Utf8CodepointsChrOrdTest extends \PHPUnit\Framework\TestCase
         static::assertSame('', u::string([0xDE42, 0xD83D]));
         static::assertSame('A', u::string([0x110000, 0x41]));
 
-        // all scalar values: valid UTF-8, and back to the same code points
-        $code_points = \array_merge(\range(0, 0xD7FF), \range(0xE000, 0x10FFFF));
+        // scalar values (every 61st, and the ends of each UTF-8 length and of the surrogates): valid UTF-8, and back
+        // to the same code points; not all of them, which would fill UTF8::chr()'s cache beyond a memory_limit of 128M
+        $code_points = \array_merge(
+            \range(0, 0xD7FF, 61),
+            [0x7F, 0x80, 0x7FF, 0x800, 0xD7FF, 0xE000, 0xFFFF, 0x10000],
+            \range(0xE000, 0x10FFFF, 61),
+            [0x10FFFF]
+        );
         $str = u::string($code_points);
         static::assertTrue(u::is_utf8($str));
         static::assertSame($code_points, u::codepoints($str));
