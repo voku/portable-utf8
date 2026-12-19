@@ -27,13 +27,19 @@ function chr_ord_measure(string $source, string $function): array
     for ($i = 0; $i < $count; ++$i) {
         if (
             \is_array($tokens[$i]) && $tokens[$i][0] === \T_FUNCTION
-            && \is_array($tokens[$i + 2]) && $tokens[$i + 2][1] === $function
+            && isset($tokens[$i + 2]) && \is_array($tokens[$i + 2]) && $tokens[$i + 2][1] === $function
         ) {
             break;
         }
     }
-    while ($tokens[$i] !== '{') {
+    if ($i >= $count) {
+        throw new \RuntimeException("Function $function() not found");
+    }
+    while ($i < $count && $tokens[$i] !== '{' && $tokens[$i] !== ';') {
         ++$i;
+    }
+    if ($i >= $count || $tokens[$i] !== '{') {
+        throw new \RuntimeException("Function $function() has no body");
     }
 
     $depth = 0;
@@ -72,7 +78,10 @@ function chr_ord_measure(string $source, string $function): array
 echo "| implementation | function | lines of code | decision points | static variables |\n";
 echo "| --- | --- | ---: | ---: | ---: |\n";
 foreach ($files as $label => $file) {
-    $source = (string) \file_get_contents($file);
+    $source = \file_get_contents($file);
+    if ($source === false) {
+        throw new \RuntimeException("Cannot read source file: $file");
+    }
     foreach (['chr', 'ord'] as $function) {
         $m = chr_ord_measure($source, $function);
         echo "| $label | $function() | {$m['lines']} | {$m['decisions']} | {$m['statics']} |\n";
