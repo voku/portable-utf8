@@ -48,12 +48,15 @@ jobs:
     steps:
       - name: Checkout head
         uses: actions/checkout@v7
+        with:
+          persist-credentials: false
 
       - name: Checkout base
         uses: actions/checkout@v7
         with:
           ref: ${{ github.event.pull_request.base.sha || inputs.base || 'master' }}
           path: base
+          persist-credentials: false
 
       - name: Setup PHP
         uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
