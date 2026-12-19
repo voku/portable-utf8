@@ -1374,7 +1374,7 @@ final class UTF8
     {
         if (\is_int($int)) {
             $code_point = $int;
-        } elseif (\is_numeric($int) /* @phpstan-ignore-line | hack for bad inputs */ && (float) $int === (float) (int) $int) { // e.g. '0931'
+        } elseif (\preg_match('/^\s*\d+\s*$/D', (string) $int) === 1) { // digits only, e.g. '0931' (not '65.0000000000000001')
             $code_point = (int) $int;
         } else {
             return '';

@@ -107,6 +107,10 @@ final class Utf8CodepointsChrOrdTest extends \PHPUnit\Framework\TestCase
             static::assertSame('', u::string($code_point), \sprintf('0x%X', $code_point));
         }
         static::assertSame('', u::decimal_to_chr('abc'));
+        static::assertSame('', u::decimal_to_chr('65.5'));
+        static::assertSame('', u::decimal_to_chr('65.0000000000000001')); // (float) would round it to 65
+        static::assertSame('', u::decimal_to_chr('1e-9999')); // (float) would underflow to 0
+        static::assertSame('A', u::decimal_to_chr(' 65'));
         static::assertSame('Σ', u::decimal_to_chr('0931'));
         static::assertSame("\u{D7FF}", u::decimal_to_chr(0xD7FF));
         static::assertSame("\u{E000}", u::decimal_to_chr(0xE000));
