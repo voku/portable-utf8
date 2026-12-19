@@ -1,5 +1,9 @@
 # Changelog
 
+### Unreleased
+
+- Performance: `UTF8::chr()` returns a UTF-8 character that it built before right away, before the encoding checks (about 1.3–1.4× faster on repeated code points, with or without intl). A code point that is no int still returns `null`.
+
 ### 7.1.1 (2026-12-19)
 
 Results independent of `mb_internal_encoding()` / `mb_regex_encoding()`.

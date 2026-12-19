@@ -31,6 +31,11 @@ final class Utf8NulCodePointTest extends \PHPUnit\Framework\TestCase
 
         static::assertNull(UTF8::chr(-1));
         static::assertNull(UTF8::chr('a'));
+
+        // the cache of built characters does not answer for a code point that is no int
+        static::assertSame('A', UTF8::chr(65));
+        static::assertNull(UTF8::chr('65'));
+        static::assertNull(UTF8::chr(65.0));
     }
 
     /**
