@@ -79,8 +79,8 @@ final class ShimMbstringTest extends \PHPUnit\Framework\TestCase
 
     public function testmbStrlen()
     {
-        static::assertSame(3, \mb_strlen('한국어'));
-        static::assertSame(8, \mb_strlen(n::normalize('한국어', n::NFD)));
+        static::assertSame(3, \mb_strlen('한국어', 'UTF-8'));
+        static::assertSame(8, \mb_strlen(n::normalize('한국어', n::NFD), 'UTF-8'));
 
         static::assertSame(3, p::mb_strlen('한국어'));
         static::assertSame(8, p::mb_strlen(n::normalize('한국어', n::NFD)));
@@ -91,21 +91,21 @@ final class ShimMbstringTest extends \PHPUnit\Framework\TestCase
         $c = 'déjà';
 
         if (\PHP_VERSION_ID >= 50408) {
-            static::assertSame('jà', \mb_substr($c, 2, null));
+            static::assertSame('jà', \mb_substr($c, 2, null, 'UTF-8'));
         }
 
-        static::assertSame('jà', \mb_substr($c, 2));
-        static::assertSame('jà', \mb_substr($c, -2));
-        static::assertSame('jà', \mb_substr($c, -2, 3));
-        static::assertSame('', \mb_substr($c, -1, 0));
-        static::assertSame('', \mb_substr($c, 1, -4));
-        static::assertSame('j', \mb_substr($c, -2, -1));
-        static::assertSame('', \mb_substr($c, -2, -2));
+        static::assertSame('jà', \mb_substr($c, 2, null, 'UTF-8'));
+        static::assertSame('jà', \mb_substr($c, -2, null, 'UTF-8'));
+        static::assertSame('jà', \mb_substr($c, -2, 3, 'UTF-8'));
+        static::assertSame('', \mb_substr($c, -1, 0, 'UTF-8'));
+        static::assertSame('', \mb_substr($c, 1, -4, 'UTF-8'));
+        static::assertSame('j', \mb_substr($c, -2, -1, 'UTF-8'));
+        static::assertSame('', \mb_substr($c, -2, -2, 'UTF-8'));
 
         if (UTF8::getSupportInfo('mbstring_func_overload') !== true) {
-            static::assertSame('', \mb_substr($c, 5, 0));
+            static::assertSame('', \mb_substr($c, 5, 0, 'UTF-8'));
         }
-        static::assertSame('', \mb_substr($c, -5, 0));
+        static::assertSame('', \mb_substr($c, -5, 0, 'UTF-8'));
 
         static::assertSame('jà', p::mb_substr($c, 2, null));
         static::assertSame('jà', p::mb_substr($c, 2));
@@ -123,27 +123,27 @@ final class ShimMbstringTest extends \PHPUnit\Framework\TestCase
     {
         if (\voku\helper\Bootup::is_php('8.0')) {
             /** @noinspection PhpUsageOfSilenceOperatorInspection */
-            static::assertSame(0, @\mb_strpos('abc', ''));
+            static::assertSame(0, @\mb_strpos('abc', '', 0, 'UTF-8'));
         } else {
             /** @noinspection PhpUsageOfSilenceOperatorInspection */
-            static::assertFalse(@\mb_strpos('abc', ''));
+            static::assertFalse(@\mb_strpos('abc', '', 0, 'UTF-8'));
         }
         /** @noinspection PhpUsageOfSilenceOperatorInspection */
-        static::assertFalse(@\mb_strpos('abc', 'a', -1));
-        static::assertFalse(\mb_strpos('abc', 'd'));
-        static::assertFalse(\mb_strpos('abc', 'a', 3));
-        static::assertSame(1, \mb_strpos('한국어', '국'));
-        static::assertSame(3, \mb_stripos('DÉJÀ', 'à'));
+        static::assertFalse(@\mb_strpos('abc', 'a', -1, 'UTF-8'));
+        static::assertFalse(\mb_strpos('abc', 'd', 0, 'UTF-8'));
+        static::assertFalse(\mb_strpos('abc', 'a', 3, 'UTF-8'));
+        static::assertSame(1, \mb_strpos('한국어', '국', 0, 'UTF-8'));
+        static::assertSame(3, \mb_stripos('DÉJÀ', 'à', 0, 'UTF-8'));
         if (\voku\helper\Bootup::is_php('8.0')) {
-            static::assertSame(3, \mb_strrpos('한국어', '')); // ?
+            static::assertSame(3, \mb_strrpos('한국어', '', 0, 'UTF-8')); // ?
         } else {
-            static::assertFalse(\mb_strrpos('한국어', ''));
+            static::assertFalse(\mb_strrpos('한국어', '', 0, 'UTF-8'));
         }
-        static::assertSame(1, \mb_strrpos('한국어', '국'));
-        static::assertSame(3, \mb_strripos('DÉJÀ', 'à'));
-        static::assertSame(1, \mb_stripos('aςσb', 'ΣΣ'));
-        static::assertSame(1, \mb_strripos('aςσb', 'ΣΣ'));
-        static::assertSame(3, \mb_strrpos('ababab', 'b', -2));
+        static::assertSame(1, \mb_strrpos('한국어', '국', 0, 'UTF-8'));
+        static::assertSame(3, \mb_strripos('DÉJÀ', 'à', 0, 'UTF-8'));
+        static::assertSame(1, \mb_stripos('aςσb', 'ΣΣ', 0, 'UTF-8'));
+        static::assertSame(1, \mb_strripos('aςσb', 'ΣΣ', 0, 'UTF-8'));
+        static::assertSame(3, \mb_strrpos('ababab', 'b', -2, 'UTF-8'));
 
         if (!\voku\helper\Bootup::is_php('8.0')) {
             /** @noinspection PhpUsageOfSilenceOperatorInspection */
@@ -178,7 +178,7 @@ final class ShimMbstringTest extends \PHPUnit\Framework\TestCase
     {
         try {
             /** @noinspection PhpUsageOfSilenceOperatorInspection */
-            @\mb_strpos('abc', '');
+            @\mb_strpos('abc', '', 0, 'UTF-8');
             static::assertTrue(true, 'The previous line should trigger a warning (Empty delimiter)');
         } catch (\PHPUnit\Framework\Error\Warning $e) {
             p::mb_strpos('abc', '');
@@ -188,10 +188,10 @@ final class ShimMbstringTest extends \PHPUnit\Framework\TestCase
 
     public function testTestmbStrstr()
     {
-        static::assertSame('국어', \mb_strstr('한국어', '국'));
+        static::assertSame('국어', \mb_strstr('한국어', '국', false, 'UTF-8'));
 
         if (UTF8::getSupportInfo('mbstring_func_overload') !== true) {
-            static::assertSame('ÉJÀ', \mb_stristr('DÉJÀ', 'é'));
+            static::assertSame('ÉJÀ', \mb_stristr('DÉJÀ', 'é', false, 'UTF-8'));
             static::assertSame('ÉJÀ', p::mb_stristr('DÉJÀ', 'é'));
             static::assertSame('ÉJÀDÉJÀ', p::mb_stristr('DÉJÀDÉJÀ', 'é'));
             static::assertSame('D', p::mb_stristr('DÉJÀDÉJÀ', 'é', true));

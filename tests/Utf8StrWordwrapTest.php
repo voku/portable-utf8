@@ -99,7 +99,7 @@ final class Utf8StrWordwrapTest extends \PHPUnit\Framework\TestCase
         // (single-character breaks only: with a longer break, native wordwrap() also cuts the break text)
         foreach ([['ä-', '-'], ['äb-', '-'], ["ä\n", "\n"], ['ñ-', '-']] as [$str, $break]) {
             $ascii = \str_replace(['ä', 'ñ'], 'a', $str);
-            $expected = \str_replace('a', \mb_substr($str, 0, 1), \wordwrap($ascii, 1, $break, true));
+            $expected = \str_replace('a', \mb_substr($str, 0, 1, 'UTF-8'), \wordwrap($ascii, 1, $break, true));
 
             static::assertSame($expected, u::wordwrap($str, 1, $break, true), \json_encode($str));
         }

@@ -155,6 +155,37 @@ jobs:
           php -r 'exit(extension_loaded("intl") === ($argv[1] === "intl") ? 0 : 1);' '${{ matrix.intl }}'
           php vendor/bin/phpunit -c phpunit.xml --filter EmojiDataOptOutTest
 
+  tests-other-internal-encoding:
+    # With PORTABLE_UTF8__DISABLE_AUTO_ENCODING, or after the application calls
+    # mb_internal_encoding() / mb_regex_encoding(), the results must not change:
+    # the whole suite with another internal and regex encoding (tests/bootstrap.php).
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        php: [7.1, 8.4]
+        encoding: [ISO-8859-1, SJIS]
+    timeout-minutes: 15
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v7
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@c91f2a269170e088f7ac26baf75b2ed61772ce8a # 2.41.0
+        with:
+          php-version: ${{ matrix.php }}
+          coverage: none
+          extensions: zip, intl, mbstring
+          tools: composer
+
+      - name: Install dependencies
+        run: composer update --prefer-dist --no-interaction # NOSONAR: libraries keep no composer.lock; each PHP version must resolve its own dependencies
+
+      - name: Run tests
+        env:
+          PORTABLE_UTF8_TEST_INTERNAL_ENCODING: ${{ matrix.encoding }}
+        run: php vendor/bin/phpunit -c phpunit.xml
+
   tests-without-mbstring:
     # PHPUnit needs mbstring, so tests/tools/check-without-mbstring.php runs the
     # case-mapping, Final Sigma and str_split() checks with symfony/polyfill-mbstring.
