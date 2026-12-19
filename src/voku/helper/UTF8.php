@@ -31,6 +31,12 @@ final class UTF8
      *
      * @var string
      */
+    /**
+     * The most entries each code point cache of "UTF8::chr()" and "UTF8::ord()" holds (one per encoding kind): a full cache
+     * is emptied before the next entry, so a long-running process does not grow it without a bound.
+     */
+    private const CODE_POINT_CACHE_LIMIT = 16384;
+
     private const TRIM_WHITESPACE = '[\t-\r \x{85}\x{A0}\x{1680}\x{2000}-\x{200A}\x{2028}\x{2029}\x{202F}\x{205F}\x{3000}]';
 
     /**
@@ -711,7 +717,12 @@ final class UTF8
                 $chr = self::encode($encoding, $chr, false, 'UTF-8');
             }
 
-            return $cache[$cache_key] = $chr;
+            if (\count($cache) >= self::CODE_POINT_CACHE_LIMIT) {
+                $cache = []; // full: start again, so it holds the characters of the text at hand
+            }
+            $cache[$cache_key] = $chr;
+
+            return $chr;
         }
 
         //
@@ -730,7 +741,12 @@ final class UTF8
                 $chr = self::encode($encoding, $chr);
             }
 
-            return $cache[$cache_key] = $chr;
+            if (\count($cache) >= self::CODE_POINT_CACHE_LIMIT) {
+                $cache = []; // full: start again, so it holds the characters of the text at hand
+            }
+            $cache[$cache_key] = $chr;
+
+            return $chr;
         }
 
         //
@@ -760,7 +776,12 @@ final class UTF8
             $chr = self::encode($encoding, $chr);
         }
 
-        return $cache[$cache_key] = $chr;
+        if (\count($cache) >= self::CODE_POINT_CACHE_LIMIT) {
+            $cache = []; // full: start again, so it holds the characters of the text at hand
+        }
+        $cache[$cache_key] = $chr;
+
+        return $chr;
     }
 
     /**
@@ -5061,50 +5082,46 @@ final class UTF8
             return $cache[$cache_key];
         }
 
+        // only a single character is a key (up to 4 bytes): the result is that of the first character, and a whole
+        // string as key would keep it in memory
+        $cacheable = !isset($chr[4]);
+
         // check again, if it's still not UTF-8
         if ($encoding !== 'UTF-8') {
             $chr = self::encode($encoding, $chr);
         }
 
-        // "" and one byte (also with "mbstring.func_overload")
         if (!isset($chr[1])) {
-            return $cache[$cache_key] = $chr === '' ? 0 : \ord($chr);
-        }
+            // "" and one byte (also with "mbstring.func_overload")
+            $code = $chr === '' ? 0 : \ord($chr);
+        } else {
+            // via "IntlChar", else (or for what it does not read) via vanilla php
+            $code = self::$SUPPORT['intlChar'] === true ? \IntlChar::ord($chr) : null;
+            if (!$code) {
+                $bytes = \unpack('C*', (string) \substr($chr, 0, 4));
+                /** @noinspection PhpSillyAssignmentInspection - hack for phpstan */
+                /** @var int[] $bytes - "unpack": only false if the format string contains errors */
+                $bytes = $bytes;
+                $code = $bytes ? $bytes[1] : 0;
 
-        //
-        // fallback via "IntlChar"
-        //
-
-        if (self::$SUPPORT['intlChar'] === true) {
-            $code = \IntlChar::ord($chr);
-            if ($code) {
-                return $cache[$cache_key] = $code;
+                if ($code >= 0xF0 && isset($bytes[4])) {
+                    $code = ((($code - 0xF0) << 18) + (($bytes[2] - 0x80) << 12) + (($bytes[3] - 0x80) << 6) + $bytes[4] - 0x80);
+                } elseif ($code >= 0xE0 && isset($bytes[3])) {
+                    $code = ((($code - 0xE0) << 12) + (($bytes[2] - 0x80) << 6) + $bytes[3] - 0x80);
+                } elseif ($code >= 0xC0 && isset($bytes[2])) {
+                    $code = ((($code - 0xC0) << 6) + $bytes[2] - 0x80);
+                }
             }
         }
 
-        //
-        // fallback via vanilla php
-        //
-
-        $chr = \unpack('C*', (string) \substr($chr, 0, 4));
-        /** @noinspection PhpSillyAssignmentInspection - hack for phpstan */
-        /** @var int[] $chr - "unpack": only false if the format string contains errors */
-        $chr = $chr;
-        $code = $chr ? $chr[1] : 0;
-
-        if ($code >= 0xF0 && isset($chr[4])) {
-            return $cache[$cache_key] = ((($code - 0xF0) << 18) + (($chr[2] - 0x80) << 12) + (($chr[3] - 0x80) << 6) + $chr[4] - 0x80);
+        if ($cacheable) {
+            if (\count($cache) >= self::CODE_POINT_CACHE_LIMIT) {
+                $cache = []; // full: start again, so it holds the characters of the text at hand
+            }
+            $cache[$cache_key] = $code;
         }
 
-        if ($code >= 0xE0 && isset($chr[3])) {
-            return $cache[$cache_key] = ((($code - 0xE0) << 12) + (($chr[2] - 0x80) << 6) + $chr[3] - 0x80);
-        }
-
-        if ($code >= 0xC0 && isset($chr[2])) {
-            return $cache[$cache_key] = ((($code - 0xC0) << 6) + $chr[2] - 0x80);
-        }
-
-        return $cache[$cache_key] = $code;
+        return $code;
     }
 
     /**

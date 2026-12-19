@@ -138,6 +138,32 @@ final class Utf8CodepointsChrOrdTest extends \PHPUnit\Framework\TestCase
         static::assertSame($code_points, u::codepoints($str));
     }
 
+    public function testChrAndOrdCachesStayBounded()
+    {
+        // a full cache (16384 entries) is emptied before the next entry; the results stay the same
+        for ($code_point = 0x4E00; $code_point < 0x4E00 + 20000; ++$code_point) {
+            $chr = u::chr($code_point);
+            static::assertSame($code_point, u::ord((string) $chr));
+        }
+        static::assertSame('中', u::chr(0x4E2D));
+        static::assertSame(0x4E2D, u::ord('中'));
+        static::assertSame("\u{9EAF}", u::chr(0x9EAF));
+        static::assertSame(0x9EAF, u::ord("\u{9EAF}"));
+
+        $chrCache = (new \ReflectionMethod(u::class, 'chr'))->getStaticVariables()['UTF8_CACHE'];
+        $ordCache = (new \ReflectionMethod(u::class, 'ord'))->getStaticVariables()['UTF8_CACHE'];
+        static::assertLessThanOrEqual(16384, \count($chrCache));
+        static::assertLessThanOrEqual(16384, \count($ordCache));
+        static::assertArrayHasKey(0x4E00 + 19999, $chrCache); // the latest entries are kept
+        static::assertArrayHasKey((string) u::chr(0x4E00 + 19999), $ordCache);
+
+        // a whole string is no key of ord()'s cache (its result is that of the first character)
+        $long = \str_repeat('ä', 1000);
+        static::assertSame(0xE4, u::ord($long));
+        $ordCache = (new \ReflectionMethod(u::class, 'ord'))->getStaticVariables()['UTF8_CACHE'];
+        static::assertArrayNotHasKey($long, $ordCache);
+    }
+
     public function testToUtf8KeepsALoneSurrogateEscape()
     {
         static::assertSame('a🙂b', u::to_utf8('a\uD83D\uDE42b'));

@@ -1,5 +1,9 @@
 # Changelog
 
+### Unreleased
+
+- Fix: the caches of `UTF8::chr()` and `UTF8::ord()` no longer grow without a bound (#337). Each holds at most 16,384 entries; a full cache is emptied before the next entry, so a long-running process keeps the characters of the text at hand. `UTF8::ord()` caches only a single character (up to 4 bytes): before, the whole input string was the key, so `ord()` of long strings kept them in memory (1,000 calls with 100 kB strings: 98 MB). All code points through `chr()` and `ord()` plus those 1,000 calls now retain 1.7 MB instead of 244 MB. A cache hit is as fast as before; a miss costs about 60 (`chr()`) or 200 (`ord()`) more CPU instructions.
+
 ### 7.1.4 (2026-12-19)
 
 `UTF8::string()` and `UTF8::decimal_to_chr()`: the same with and without mbstring, no invalid UTF-8.
