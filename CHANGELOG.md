@@ -1,5 +1,17 @@
 # Changelog
 
+### 7.1.5 (2026-12-19)
+
+Bounded caches in `UTF8::chr()` and `UTF8::ord()`.
+
+- Fix: the caches of `UTF8::chr()` and `UTF8::ord()` no longer grow without a bound (#337).
+  - **Entries.** Each cache holds at most 16,384 entries. A full cache is emptied before the next entry, so a long-running process keeps the characters of the text at hand. A full cache takes about 1.1 MB for UTF-8 (72 bytes per entry) and about 1.6 MB for other encodings.
+  - **Key size.** A key is at most 4 bytes of input and an encoding name no longer than any encoding has (45 bytes). Input of up to 4 bytes is one UTF-8 character long; it can also be several characters or a broken sequence.
+  - **What used to be kept.** Before, the whole input string was a key of `ord()`'s cache: 1,000 calls with 100 kB strings kept 98 MB. An unknown encoding name was part of a key too: 200 calls with distinct 50 kB names kept 30.5 MB.
+  - **No needless keys.** A longer input or name is not cached, and its key is not built.
+  - **Cost.** A cache hit is as fast as before. A miss costs about 150 (`chr()`) to 300 (`ord()`) more CPU instructions.
+  - **Still open.** `UTF8::normalize_encoding()` still keeps every name it is given (#340).
+
 ### 7.1.4 (2026-12-19)
 
 `UTF8::string()` and `UTF8::decimal_to_chr()`: the same with and without mbstring, no invalid UTF-8.

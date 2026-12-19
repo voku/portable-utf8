@@ -138,6 +138,67 @@ final class Utf8CodepointsChrOrdTest extends \PHPUnit\Framework\TestCase
         static::assertSame($code_points, u::codepoints($str));
     }
 
+    public function testChrAndOrdCachesStayBounded()
+    {
+        // a full cache (16384 entries) is emptied before the next entry; the results stay the same
+        for ($code_point = 0x4E00; $code_point < 0x4E00 + 20000; ++$code_point) {
+            $chr = u::chr($code_point);
+            static::assertSame($code_point, u::ord((string) $chr));
+        }
+        static::assertSame('中', u::chr(0x4E2D));
+        static::assertSame(0x4E2D, u::ord('中'));
+        static::assertSame("\u{9EAF}", u::chr(0x9EAF));
+        static::assertSame(0x9EAF, u::ord("\u{9EAF}"));
+
+        $chrCache = (new \ReflectionMethod(u::class, 'chr'))->getStaticVariables()['UTF8_CACHE'];
+        $ordCache = (new \ReflectionMethod(u::class, 'ord'))->getStaticVariables()['UTF8_CACHE'];
+        static::assertLessThanOrEqual(16384, \count($chrCache));
+        static::assertLessThanOrEqual(16384, \count($ordCache));
+        static::assertArrayHasKey(0x4E00 + 19999, $chrCache); // the latest entries are kept
+        static::assertArrayHasKey((string) u::chr(0x4E00 + 19999), $ordCache);
+
+        // a whole string is no key of ord()'s cache (its result is that of the first character)
+        $long = \str_repeat('ä', 1000);
+        static::assertSame(0xE4, u::ord($long));
+        $ordCache = (new \ReflectionMethod(u::class, 'ord'))->getStaticVariables()['UTF8_CACHE'];
+        static::assertArrayNotHasKey($long, $ordCache);
+    }
+
+    public function testChrAndOrdCachesKeepNoLongKeys()
+    {
+        $staticCache = static function (string $method, string $name): array {
+            return (new \ReflectionMethod(u::class, $method))->getStaticVariables()[$name];
+        };
+
+        // input of up to 4 bytes is a key (also several characters, or a broken sequence); a longer one is not, in any
+        // encoding (its key would hold the whole input)
+        static::assertSame(0x61, u::ord('ab'));
+        static::assertSame(0xE4, u::ord("\xC3\xA4\xC3"));
+        static::assertArrayHasKey('ab', $staticCache('ord', 'UTF8_CACHE'));
+        static::assertArrayHasKey("\xC3\xA4\xC3", $staticCache('ord', 'UTF8_CACHE'));
+
+        $long = \str_repeat('a', 1000);
+        static::assertSame(0x61, u::ord($long, 'ISO-8859-1'));
+        static::assertSame(0x61, u::ord($long, 'ISO-8859-1')); // again: also right without a cached result
+        static::assertSame(0x61, u::ord('a', 'ISO-8859-1'));
+        foreach (\array_keys($staticCache('ord', 'CHAR_CACHE')) as $key) {
+            static::assertLessThanOrEqual(4 + 1 + 45, \strlen((string) $key));
+        }
+        static::assertArrayHasKey('a_ISO-8859-1', $staticCache('ord', 'CHAR_CACHE'));
+
+        // an encoding name longer than any encoding has is no part of a key (it would be kept in memory)
+        $name = 'X-' . \str_repeat('LONG', 100);
+        static::assertSame(0x61, @u::ord('a', $name));
+        static::assertSame(0x61, @u::ord('a', $name));
+        foreach (\array_keys($staticCache('ord', 'CHAR_CACHE')) as $key) {
+            static::assertFalse(\stripos((string) $key, 'LONGLONG'), (string) $key);
+        }
+
+        // the longest name in the list of encodings (45 bytes) is still part of a key
+        static::assertSame(0x61, @u::ord('a', 'EXTENDED_UNIX_CODE_PACKED_FORMAT_FOR_JAPANESE'));
+        static::assertArrayHasKey('a_EXTENDED_UNIX_CODE_PACKED_FORMAT_FOR_JAPANESE', $staticCache('ord', 'CHAR_CACHE'));
+    }
+
     public function testToUtf8KeepsALoneSurrogateEscape()
     {
         static::assertSame('a🙂b', u::to_utf8('a\uD83D\uDE42b'));
