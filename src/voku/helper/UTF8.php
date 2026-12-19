@@ -1200,8 +1200,8 @@ final class UTF8
      */
     public static function collapse_whitespace(string $str): string
     {
-        if (self::mbstring_regex_is_utf8()) {
-            return \trim((string) \mb_ereg_replace('[[:space:]]+', ' ', $str));
+        if (self::$SUPPORT['mbstring_regex'] === true) {
+            return \trim(self::mb_ereg_replace_utf8('[[:space:]]+', ' ', $str));
         }
 
         return \trim(self::regex_replace($str, '[[:space:]]+', ' '));
@@ -2934,8 +2934,8 @@ final class UTF8
      */
     public static function has_lowercase(string $str): bool
     {
-        if (self::mbstring_regex_is_utf8()) {
-            return \mb_ereg_match('.*[[:lower:]]', $str);
+        if (self::$SUPPORT['mbstring_regex'] === true) {
+            return self::mb_ereg_match_utf8('.*[[:lower:]]', $str);
         }
 
         return self::str_matches_pattern($str, '.*[[:lower:]]');
@@ -2952,8 +2952,8 @@ final class UTF8
      */
     public static function has_whitespace(string $str): bool
     {
-        if (self::mbstring_regex_is_utf8()) {
-            return \mb_ereg_match('.*[[:space:]]', $str);
+        if (self::$SUPPORT['mbstring_regex'] === true) {
+            return self::mb_ereg_match_utf8('.*[[:space:]]', $str);
         }
 
         return self::str_matches_pattern($str, '.*[[:space:]]');
@@ -2970,8 +2970,8 @@ final class UTF8
      */
     public static function has_uppercase(string $str): bool
     {
-        if (self::mbstring_regex_is_utf8()) {
-            return \mb_ereg_match('.*[[:upper:]]', $str);
+        if (self::$SUPPORT['mbstring_regex'] === true) {
+            return self::mb_ereg_match_utf8('.*[[:upper:]]', $str);
         }
 
         return self::str_matches_pattern($str, '.*[[:upper:]]');
@@ -3631,8 +3631,8 @@ final class UTF8
      */
     public static function is_alpha(string $str): bool
     {
-        if (self::mbstring_regex_is_utf8()) {
-            return \mb_ereg_match('^[[:alpha:]]*$', $str);
+        if (self::$SUPPORT['mbstring_regex'] === true) {
+            return self::mb_ereg_match_utf8('^[[:alpha:]]*$', $str);
         }
 
         return self::str_matches_pattern($str, '^[[:alpha:]]*$');
@@ -3649,8 +3649,8 @@ final class UTF8
      */
     public static function is_alphanumeric(string $str): bool
     {
-        if (self::mbstring_regex_is_utf8()) {
-            return \mb_ereg_match('^[[:alnum:]]*$', $str);
+        if (self::$SUPPORT['mbstring_regex'] === true) {
+            return self::mb_ereg_match_utf8('^[[:alnum:]]*$', $str);
         }
 
         return self::str_matches_pattern($str, '^[[:alnum:]]*$');
@@ -3833,8 +3833,8 @@ final class UTF8
      */
     public static function is_blank(string $str): bool
     {
-        if (self::mbstring_regex_is_utf8()) {
-            return \mb_ereg_match('^[[:space:]]*$', $str);
+        if (self::$SUPPORT['mbstring_regex'] === true) {
+            return self::mb_ereg_match_utf8('^[[:space:]]*$', $str);
         }
 
         return self::str_matches_pattern($str, '^[[:space:]]*$');
@@ -3893,8 +3893,8 @@ final class UTF8
      */
     public static function is_hexadecimal(string $str): bool
     {
-        if (self::mbstring_regex_is_utf8()) {
-            return \mb_ereg_match('^[[:xdigit:]]*$', $str);
+        if (self::$SUPPORT['mbstring_regex'] === true) {
+            return self::mb_ereg_match_utf8('^[[:xdigit:]]*$', $str);
         }
 
         return self::str_matches_pattern($str, '^[[:xdigit:]]*$');
@@ -4036,8 +4036,8 @@ final class UTF8
      */
     public static function is_lowercase(string $str): bool
     {
-        if (self::mbstring_regex_is_utf8()) {
-            return \mb_ereg_match('^[[:lower:]]*$', $str);
+        if (self::$SUPPORT['mbstring_regex'] === true) {
+            return self::mb_ereg_match_utf8('^[[:lower:]]*$', $str);
         }
 
         return self::str_matches_pattern($str, '^[[:lower:]]*$');
@@ -4077,8 +4077,8 @@ final class UTF8
      */
     public static function is_uppercase(string $str): bool
     {
-        if (self::mbstring_regex_is_utf8()) {
-            return \mb_ereg_match('^[[:upper:]]*$', $str);
+        if (self::$SUPPORT['mbstring_regex'] === true) {
+            return self::mb_ereg_match_utf8('^[[:upper:]]*$', $str);
         }
 
         return self::str_matches_pattern($str, '^[[:upper:]]*$');
@@ -4600,12 +4600,12 @@ final class UTF8
             return $str;
         }
 
-        if (self::mbstring_regex_is_utf8()) {
+        if (self::$SUPPORT['mbstring_regex'] === true) {
             /** @noinspection PregQuoteUsageInspection */
             $chars = \preg_quote($chars);
             $pattern = "^[{$chars}]+";
 
-            return (string) \mb_ereg_replace($pattern, '', $str);
+            return self::mb_ereg_replace_utf8($pattern, '', $str);
         }
 
         $chars = \preg_quote($chars, '/');
@@ -4665,13 +4665,64 @@ final class UTF8
     }
 
     /**
-     * Whether "mb_ereg_*()" / "mb_split()" can be used for UTF-8: they read the pattern and the string in
+     * "mb_ereg_match()" for UTF-8: "mb_ereg_*()" / "mb_split()" read the pattern and the string in
      * "mb_regex_encoding()", which the application may have changed (or not let us set, see
-     * "PORTABLE_UTF8__DISABLE_AUTO_ENCODING"); otherwise the PCRE fallbacks are used.
+     * "PORTABLE_UTF8__DISABLE_AUTO_ENCODING"), so it is UTF-8 for the call and restored afterwards.
      */
-    private static function mbstring_regex_is_utf8(): bool
+    private static function mb_ereg_match_utf8(string $pattern, string $str): bool
     {
-        return self::$SUPPORT['mbstring_regex'] === true && \mb_regex_encoding() === 'UTF-8';
+        $regex_encoding = \mb_regex_encoding();
+        if ($regex_encoding === 'UTF-8') {
+            return \mb_ereg_match($pattern, $str);
+        }
+
+        \mb_regex_encoding('UTF-8');
+
+        try {
+            return \mb_ereg_match($pattern, $str);
+        } finally {
+            \mb_regex_encoding((string) $regex_encoding);
+        }
+    }
+
+    /**
+     * "mb_ereg_replace()" for UTF-8, see "mb_ereg_match_utf8()".
+     */
+    private static function mb_ereg_replace_utf8(string $pattern, string $replacement, string $str): string
+    {
+        $regex_encoding = \mb_regex_encoding();
+        if ($regex_encoding === 'UTF-8') {
+            return (string) \mb_ereg_replace($pattern, $replacement, $str);
+        }
+
+        \mb_regex_encoding('UTF-8');
+
+        try {
+            return (string) \mb_ereg_replace($pattern, $replacement, $str);
+        } finally {
+            \mb_regex_encoding((string) $regex_encoding);
+        }
+    }
+
+    /**
+     * "mb_split()" for UTF-8, see "mb_ereg_match_utf8()".
+     *
+     * @return false|string[]
+     */
+    private static function mb_split_utf8(string $pattern, string $str)
+    {
+        $regex_encoding = \mb_regex_encoding();
+        if ($regex_encoding === 'UTF-8') {
+            return \mb_split($pattern, $str);
+        }
+
+        \mb_regex_encoding('UTF-8');
+
+        try {
+            return \mb_split($pattern, $str);
+        } finally {
+            \mb_regex_encoding((string) $regex_encoding);
+        }
     }
 
     /**
@@ -5998,12 +6049,12 @@ final class UTF8
             return $str;
         }
 
-        if (self::mbstring_regex_is_utf8()) {
+        if (self::$SUPPORT['mbstring_regex'] === true) {
             /** @noinspection PregQuoteUsageInspection */
             $chars = \preg_quote($chars);
             $pattern = "[{$chars}]+$";
 
-            return (string) \mb_ereg_replace($pattern, '', $str);
+            return self::mb_ereg_replace_utf8($pattern, '', $str);
         }
 
         $chars = \preg_quote($chars, '/');
@@ -6382,8 +6433,8 @@ final class UTF8
         ?string $lang = null,
         bool $try_to_keep_the_string_length = false
     ): string {
-        if (self::mbstring_regex_is_utf8()) {
-            $str = (string) \mb_ereg_replace('\\B(\\p{Lu})', '-\1', \trim($str));
+        if (self::$SUPPORT['mbstring_regex'] === true) {
+            $str = self::mb_ereg_replace_utf8('\\B(\\p{Lu})', '-\1', \trim($str));
 
             $use_mb_functions = $lang === null && !$try_to_keep_the_string_length;
             if ($use_mb_functions && $encoding === 'UTF-8') {
@@ -6392,7 +6443,7 @@ final class UTF8
                 $str = self::strtolower($str, $encoding, $clean_utf8, $lang, $try_to_keep_the_string_length);
             }
 
-            return (string) \mb_ereg_replace('[\\-_\\s]+', $delimiter, $str);
+            return self::mb_ereg_replace_utf8('[\\-_\\s]+', $delimiter, $str);
         }
 
         $str = (string) \preg_replace('/\\B(\\p{Lu})/u', '-\1', \trim($str));
@@ -8656,9 +8707,9 @@ final class UTF8
             return [$str];
         }
 
-        if (self::mbstring_regex_is_utf8()) {
+        if (self::$SUPPORT['mbstring_regex'] === true) {
             if ($limit >= 0) {
-                $result_tmp = \mb_split($pattern, $str);
+                $result_tmp = self::mb_split_utf8($pattern, $str);
                 if ($result_tmp === false) {
                     return [];
                 }
@@ -8676,7 +8727,7 @@ final class UTF8
                 return $result;
             }
 
-            $result = \mb_split($pattern, $str);
+            $result = self::mb_split_utf8($pattern, $str);
             if ($result === false) {
                 return [];
             }
@@ -9452,8 +9503,8 @@ final class UTF8
             return $remove_empty_values ? [] : [''];
         }
 
-        if (self::mbstring_regex_is_utf8()) {
-            $return = \mb_split("[\r\n]{1,2}", $str);
+        if (self::$SUPPORT['mbstring_regex'] === true) {
+            $return = self::mb_split_utf8("[\r\n]{1,2}", $str);
         } else {
             $return = \preg_split("/[\r\n]{1,2}/u", $str);
         }
@@ -13330,12 +13381,12 @@ final class UTF8
             return self::rtrim(self::ltrim($str));
         }
 
-        if (self::mbstring_regex_is_utf8()) {
+        if (self::$SUPPORT['mbstring_regex'] === true) {
             /** @noinspection PregQuoteUsageInspection */
             $chars = \preg_quote($chars);
             $pattern = "^[{$chars}]+|[{$chars}]+\$";
 
-            return (string) \mb_ereg_replace($pattern, '', $str);
+            return self::mb_ereg_replace_utf8($pattern, '', $str);
         }
 
         $chars = \preg_quote($chars, '/');

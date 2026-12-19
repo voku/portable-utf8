@@ -2,7 +2,7 @@
 
 ### Unreleased
 
-- The results no longer depend on `mb_internal_encoding()` and `mb_regex_encoding()`: with `PORTABLE_UTF8__DISABLE_AUTO_ENCODING`, or when the application sets another encoding later, `UTF8::strlen()`, `substr()`, `strpos()`, `str_split()`, `strtolower()`, `strtoupper()`, `ucfirst()`, `str_pad()` etc. gave wrong results for non-ASCII text (#327). Every `mb_*()` call now passes `'UTF-8'`; `mb_ereg_*()` / `mb_split()` are used only while `mb_regex_encoding()` is UTF-8 (else the PCRE code), `mb_parse_str()` only while `mb_internal_encoding()` is UTF-8 (else `parse_str()`).
+- The results no longer depend on `mb_internal_encoding()` and `mb_regex_encoding()`: with `PORTABLE_UTF8__DISABLE_AUTO_ENCODING`, or when the application sets another encoding later, `UTF8::strlen()`, `substr()`, `strpos()`, `str_split()`, `strtolower()`, `strtoupper()`, `ucfirst()`, `str_pad()` etc. gave wrong results for non-ASCII text (#327). Every `mb_*()` call now passes `'UTF-8'`; `mb_ereg_*()` / `mb_split()` switch `mb_regex_encoding()` to UTF-8 for the call and restore the application's encoding afterwards; `mb_parse_str()` only while `mb_internal_encoding()` is UTF-8 (else `parse_str()`).
 - `UTF8::substr()` with an encoding other than UTF-8 and without mbstring passes the encoding to `iconv_substr()`.
 - tests: the suite runs in CI also with `ISO-8859-1` and `SJIS` as internal and regex encoding (`PORTABLE_UTF8_TEST_INTERNAL_ENCODING`, see `tests/bootstrap.php`).
 
