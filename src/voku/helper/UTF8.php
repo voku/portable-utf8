@@ -8764,7 +8764,15 @@ final class UTF8
             $limit = -1;
         }
 
-        $array = \preg_split('/' . \str_replace('/', '\/', $pattern) . '/u', $str, $limit);
+        if (\strpos($pattern, '/') !== false) {
+            // Skip backslash-escaped pairs before escaping an unescaped delimiter.
+            $pattern = \preg_replace('~\\\\.(*SKIP)(*F)|/~s', '\/', $pattern);
+            if ($pattern === null) {
+                return [];
+            }
+        }
+
+        $array = \preg_split('/' . $pattern . '/u', $str, $limit);
         if ($array === false) {
             return [];
         }

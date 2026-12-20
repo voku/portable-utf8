@@ -1,5 +1,9 @@
 # Changelog
 
+### Unreleased
+
+- Fix: the PCRE fallback of `UTF8::str_split_pattern()` keeps an already escaped slash instead of escaping it twice (#329).
+
 ### 7.1.5 (2026-12-19)
 
 Bounded caches in `UTF8::chr()` and `UTF8::ord()`.
