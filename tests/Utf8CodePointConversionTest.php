@@ -58,6 +58,20 @@ final class Utf8CodePointConversionTest extends \PHPUnit\Framework\TestCase
     }
 
     /**
+     * mbstring does not know this encoding, but iconv does.
+     */
+    public function testEncodingOfIconvOnly()
+    {
+        if (!\extension_loaded('mbstring') || @\iconv('CP437', 'UTF-8', "\x82") !== 'é') {
+            static::markTestSkipped('needs mbstring, and an iconv that knows CP437');
+        }
+
+        static::assertSame("\x82", UTF8::chr(0xE9, 'CP437'));
+        static::assertSame(0xE9, UTF8::ord("\x82", 'CP437'));
+        static::assertSame(0xE9, UTF8::ord('é', 'CP437'));
+    }
+
+    /**
      * A surrogate is no character, so no other encoding has it.
      */
     public function testSurrogateInAnotherEncoding()
