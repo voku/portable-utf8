@@ -4119,8 +4119,11 @@ final class UTF8
             return false;
         }
 
+        // "$str" can be any input, so no class from it is loaded and no object is created: "allowed_classes" does not
+        // work for enums, but 'E:7:"Foo:Bar";' is a valid string with "s:"
+        $str = (string) \preg_replace('/(?<![^;{}])E:(?=\d)/', 's:', $str);
+
         /** @noinspection PhpUsageOfSilenceOperatorInspection */
-        // "allowed_classes" => false: "$str" can be any input, so no object from it is created
         return $str === 'b:0;'
                ||
                @\unserialize($str, ['allowed_classes' => false]) !== false;
@@ -5290,8 +5293,10 @@ final class UTF8
 
         // "0050" is hexadecimal next to "004A" or "U+0041", otherwise decimal
         $is_hex = $use_ctype && (self::is_hex_code_point($var1) || self::is_hex_code_point($var2));
-        $start = self::range_code_point($var1, $use_ctype, $is_hex);
-        $end = self::range_code_point($var2, $use_ctype, $is_hex);
+        // "1" is the digit next to a character ("z"), otherwise the code point
+        $is_digit = $use_ctype && !$is_hex && !(\ctype_digit((string) $var1) && \ctype_digit((string) $var2));
+        $start = self::range_code_point($var1, $use_ctype, $is_hex, $is_digit);
+        $end = self::range_code_point($var2, $use_ctype, $is_hex, $is_digit);
         if ($start === null || $end === null) {
             return [];
         }
@@ -5313,10 +5318,11 @@ final class UTF8
      * @param int|string $var
      * @param bool       $use_ctype
      * @param bool       $is_hex
+     * @param bool       $is_digit  <p>a string with one digit is this character</p>
      *
      * @return int|null null for empty input
      */
-    private static function range_code_point($var, bool $use_ctype, bool $is_hex)
+    private static function range_code_point($var, bool $use_ctype, bool $is_hex, bool $is_digit)
     {
         if (\is_int($var)) {
             return $var;
@@ -5332,7 +5338,11 @@ final class UTF8
             return $code_point;
         }
 
-        if ($use_ctype ? \ctype_digit($var) : \is_numeric($var)) {
+        if (
+            !($is_digit && !isset($var[1]))
+            &&
+            ($use_ctype ? \ctype_digit($var) : \is_numeric($var))
+        ) {
             return (int) $var;
         }
 
@@ -5606,7 +5616,8 @@ final class UTF8
          */
         if (\is_array($what)) {
             foreach ($what as $item) {
-                $str = (string) \preg_replace('/(' . \preg_quote($item, '/') . ')+/u', $item, $str);
+                // possessive, so that PCRE does not run out of its stack for thousands of repetitions
+                $str = (string) \preg_replace('/(' . \preg_quote($item, '/') . ')++/u', '$1', $str);
             }
         }
 
@@ -6561,9 +6572,10 @@ final class UTF8
             $str = self::strtolower($str, $encoding, $clean_utf8, $lang, $try_to_keep_the_string_length);
         }
 
-        // a callback, because "$0" or "\0" in the delimiter is no back reference
+        // One character class: a repeated group runs out of the JIT stack of PCRE for thousands of characters.
+        // A callback, because "$0" or "\0" in the delimiter is no back reference.
         return (string) \preg_replace_callback(
-            '/(?:[\\-_]|' . self::TRIM_WHITESPACE . ')+/u',
+            '/[\\-_' . \substr(self::TRIM_WHITESPACE, 1) . '+/u',
             static function () use ($delimiter): string {
                 return $delimiter;
             },

@@ -44,6 +44,13 @@ final class Utf8RangeTest extends \PHPUnit\Framework\TestCase
             'U+0000 as a string'                  => ['0', '2', ["\0", "\1", "\2"]],
             'an integer and a character'          => [955, 'μ', ['λ', 'μ']],
             'a character and an integer'          => ['λ', 956, ['λ', 'μ']],
+            'a digit and a character'             => ['7', '<', ['7', '8', '9', ':', ';', '<']],
+            'a character and a digit'             => ['/', '2', ['/', '0', '1', '2']],
+            'a digit and a hexadecimal letter'    => ['8', 'A', ['8', '9', ':', ';', '<', '=', '>', '?', '@', 'A']],
+            'the digit 0 and a character'         => ['0', '-', ['0', '/', '.', '-']],
+            'an integer below 10 and a character' => [9, "\x0B", ["\t", "\n", "\x0B"]],
+            'two digits and a character'          => ['66', 'C', ['B', 'C']],
+            'a digit and a hexadecimal number'    => ['9', 'U+000B', ["\t", "\n", "\x0B"]],
             'not above U+10FFFF'                  => [0x10FFFE, 0x110002, ["\u{10FFFE}", "\u{10FFFF}"]],
             'empty start'                         => ['', 'a', []],
             'empty end'                           => ['a', '', []],
@@ -59,6 +66,7 @@ final class Utf8RangeTest extends \PHPUnit\Framework\TestCase
         static::assertSame(\array_map('chr', \range(0, 0x7F)), UTF8::range(0, 0x7F));
         static::assertSame(['a', 'b', 'c'], UTF8::range('a', 'c', false));
         static::assertSame(["\0", "\1"], UTF8::range('0', 1, false));
+        static::assertSame(["\t", "\n"], UTF8::range('9', "\n", false));
         static::assertSame(['U'], UTF8::range('U+0041', 'U+0043', false)); // hexadecimal needs ctype
     }
 }

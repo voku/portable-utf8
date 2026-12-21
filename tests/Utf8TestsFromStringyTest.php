@@ -2641,6 +2641,14 @@ final class Utf8TestsFromStringyTest extends \PHPUnit\Framework\TestCase
             // unserialize() throws an exception, if it is allowed to create these objects
             static::assertTrue(UTF8::is_serialized('O:7:"Closure":0:{}'));
             static::assertTrue(UTF8::is_serialized('O:8:"DateTime":0:{}'));
+
+            // enums (PHP 8.1+)
+            static::assertTrue(UTF8::is_serialized('E:15:"FooNotFound:Bar";'));
+            static::assertTrue(UTF8::is_serialized('a:2:{i:0;a:0:{}i:1;E:15:"FooNotFound:Bar";}'));
+            static::assertTrue(UTF8::is_serialized('a:1:{s:3:"a;E";s:18:";E:3:"Foo:Bar";E:1";}'));
+            static::assertFalse(UTF8::is_serialized('E:15:"FooNotFound:Bar"'));
+            static::assertFalse(UTF8::is_serialized('E:14:"FooNotFound:Bar";'));
+            static::assertFalse(UTF8::is_serialized('a:2:{i:0;a:0:{}E:15:"FooNotFound:Bar";'));
         } finally {
             \spl_autoload_unregister($autoload);
         }
