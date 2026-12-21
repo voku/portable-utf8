@@ -12,9 +12,9 @@
   - **Speed of the functions themselves.** Text with mostly ASCII letters is faster. A loop of `chr()` or `ord()` over the same Russian or Chinese text again is slower, by up to 0.04 µs per character, and `emoji_from_country_code()` by up to 0.13 µs per flag. Many different characters and broken input are much faster.
   - The benchmark and all results are in [voku/portable-utf8-benchmark](https://github.com/voku/portable-utf8-benchmark) (`regression/` and `results/`). Pull requests that change `src/` now run it on PHP 7.1 and 8.5.
 - Fix: `UTF8::ord()` with an encoding other than UTF-8 no longer returns the result of another call: `ord('', 'JIS_X0201')` and then `ord('_JIS', 'X0201')` shared one cache entry.
-- Fix: the cache of `UTF8::normalize_encoding()` no longer grows without a bound (#340): at most 1,024 names of up to 45 bytes.
-- Fix: the cache of character classes (`UTF8::strpbrk()`, `UTF8::strspn()`, `UTF8::str_to_words()`, …) no longer grows without a bound (#339): at most 1,024 entries with keys of up to 256 bytes.
-- Fix: `UTF8::str_delimit()` without mbregex keeps a delimiter such as `$0` as it is (#329): `str_delimit('foo bar', '$0')` gave `'foo bar'`, now `'foo$0bar'`.
+- Fix: the cache of `UTF8::normalize_encoding()` no longer grows without a bound (#340). It holds at most 1,024 names and is emptied when it is full; a name longer than any encoding has (45 bytes) is not cached. Before, 20,000 calls with distinct names of about 115 bytes kept 7.7 MB. The results are the same.
+- Fix: the cache of the character classes for `UTF8::strpbrk()`, `UTF8::strspn()`, `UTF8::strcspn()` and `UTF8::str_to_words()` no longer grows without a bound (#339). It holds at most 1,024 entries with keys of at most 256 bytes and is emptied when it is full; a longer list of characters is not cached. The results are the same.
+- Fix: `UTF8::str_delimit()` without mbregex keeps a delimiter such as `$0` or `${0}` as it is, as with mbregex (#329): `str_delimit('foo bar', '$0')` gave `'foo bar'`, now `'foo$0bar'`.
 
 ### 7.1.4 (2026-12-19)
 
