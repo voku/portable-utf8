@@ -1957,7 +1957,8 @@ final class UTF8
      * @param int           $timeout          <p>The time in seconds for the timeout.</p>
      * @param bool          $convert_to_utf8  <strong>WARNING!!!</strong> <p>Maybe you can't use this option for
      *                                        some files, because they used non default utf-8 chars. Binary files
-     *                                        like images or pdf will not be converted.</p>
+     *                                        like images or pdf will not be converted. Without Fileinfo and
+     *                                        without an explicit source encoding, the bytes are returned unchanged.</p>
      * @param string        $from_encoding    [optional] <p>e.g. 'UTF-16', 'UTF-8', 'ISO-8859-1', etc.<br>
      *                                        A empty string will trigger the autodetect anyway.</p>
      *
@@ -2010,6 +2011,11 @@ final class UTF8
         // return false on error
         if ($data === false) {
             return false;
+        }
+
+        // The fallback binary heuristic cannot establish that file bytes are safe to transform.
+        if ($convert_to_utf8 && self::$SUPPORT['finfo'] === false && $from_encoding === '') {
+            return $data;
         }
 
         if (
@@ -3783,15 +3789,17 @@ final class UTF8
         }
 
         if ($strict) {
+            $binary_control_pattern = '/[\x00-\x06\x0E-\x1A\x1C-\x1F\x7F]/';
             if (self::$SUPPORT['finfo'] === false) {
-                throw new \RuntimeException('ext-fileinfo: is not installed');
+                // With no libmagic, retain the signature checks above and use the control-byte heuristic.
+                return \preg_match($binary_control_pattern, $input) === 1;
             }
 
             // INFO: libmagic (finfo) only says "binary" for three or more bytes if one of them is a control char that
             //       is never in text (NUL, \x01-\x06, \x0E-\x1A, \x1C-\x1F, \x7F): skip the slow call (about 0.5 ms,
             //       also for a short string) for all other strings, e.g. every UTF-8 text from "UTF8::encode()"; some
             //       libmagic versions (e.g. of PHP 8.1 and 8.2) say "binary" for every string of one or two bytes
-            if (\strlen($input) > 2 && \preg_match('/[\x00-\x06\x0E-\x1A\x1C-\x1F\x7F]/', $input) === 0) {
+            if (\strlen($input) > 2 && \preg_match($binary_control_pattern, $input) === 0) {
                 return false;
             }
 
