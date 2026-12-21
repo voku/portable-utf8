@@ -62,7 +62,7 @@ final class Utf8CodePointConversionTest extends \PHPUnit\Framework\TestCase
      */
     public function testEncodingOfIconvOnly()
     {
-        if (!\extension_loaded('mbstring') || @\iconv('CP437', 'UTF-8', "\x82") !== 'é') {
+        if (!\extension_loaded('mbstring') || !\in_array(\ICONV_IMPL, ['glibc', 'libiconv'], true)) {
             static::markTestSkipped('needs mbstring, and an iconv that knows CP437');
         }
 
