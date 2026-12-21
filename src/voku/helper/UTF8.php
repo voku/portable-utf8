@@ -653,7 +653,7 @@ final class UTF8
     public static function chr($code_point, string $encoding = 'UTF-8')
     {
         if ($encoding === 'UTF-8') {
-            // computed, not cached: a cache hit saved less than a miss cost (see "build/benchmark/chr-ord")
+            // computed, not cached: no difference in a typical request (see "voku/portable-utf8-benchmark")
             if (
                 !\is_int($code_point) /* @phpstan-ignore-line | hack for bad inputs */
                 ||
@@ -5050,8 +5050,9 @@ final class UTF8
             }
         }
 
-        // UTF-8: computed, not cached (a cache hit saved less than a miss cost, see "build/benchmark/chr-ord"); the
-        // code point of the first character, and for a broken sequence a value from its first bytes
+        // UTF-8: computed, not cached (no difference in a typical request, see
+        // "voku/portable-utf8-benchmark"); the code point of the first character, and for a broken sequence a value
+        // from its first bytes
 
         if (!isset($chr[1])) {
             // "" and one byte (also with "mbstring.func_overload")
