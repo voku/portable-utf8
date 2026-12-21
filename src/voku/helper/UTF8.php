@@ -788,9 +788,16 @@ final class UTF8
         });
 
         try {
-            $return = self::$SUPPORT['mbstring'] === true ? \mb_convert_encoding($chr, $to, $from) : false;
-            if (\is_string($return)) {
-                return $return;
+            // for an unknown "$from", PHP 7 would convert from the internal encoding (PHP 8 throws an exception)
+            if (
+                self::$SUPPORT['mbstring'] === true
+                &&
+                (\PHP_VERSION_ID >= 80000 || \mb_check_encoding('', $from))
+            ) {
+                $return = \mb_convert_encoding($chr, $to, $from);
+                if (\is_string($return)) {
+                    return $return;
+                }
             }
         } catch (\ValueError $exception) {
             // an unknown encoding on PHP 8: maybe iconv knows it
