@@ -26,12 +26,6 @@ namespace voku\helper;
 final class UTF8
 {
     /**
-     * The most entries each code point cache of "UTF8::chr()" and "UTF8::ord()" holds (one per encoding kind): a full cache
-     * is emptied before the next entry, so a long-running process does not grow it without a bound.
-     */
-    private const CODE_POINT_CACHE_LIMIT = 16384;
-
-    /**
      * The chars of "\\s" in "mb_ereg_replace()" (Oniguruma, UTF-8), as a PCRE char class: the default chars of
      * "UTF8::trim()", "UTF8::ltrim()" and "UTF8::rtrim()" (PCRE "\\s" with "/u" also matches U+180E).
      *
@@ -652,50 +646,54 @@ final class UTF8
      */
     public static function chr($code_point, string $encoding = 'UTF-8')
     {
-        if ($encoding === 'UTF-8') {
-            // computed, not cached: no difference in a typical request (see "voku/portable-utf8-benchmark")
-            if (
-                !\is_int($code_point) /* @phpstan-ignore-line | hack for bad inputs */
-                ||
-                $code_point < 0
-            ) {
-                return null;
-            }
+        if ($encoding !== 'UTF-8') {
+            return self::chr_in_encoding($code_point, $encoding);
+        }
 
-            if ($code_point < 0x80) {
-                return \chr($code_point);
-            }
+        // computed, not cached: no difference in a typical request (see "voku/portable-utf8-benchmark")
 
-            if ($code_point < 0x800) {
-                return \chr(0xC0 | ($code_point >> 6)) . \chr(0x80 | ($code_point & 0x3F));
-            }
-
-            if ($code_point < 0x10000) {
-                // also a surrogate (U+D800 to U+DFFF), like "IntlChar::chr()"
-                return \chr(0xE0 | ($code_point >> 12)) .
-                       \chr(0x80 | (($code_point >> 6) & 0x3F)) .
-                       \chr(0x80 | ($code_point & 0x3F));
-            }
-
-            if ($code_point <= 0x10FFFF) {
-                return \chr(0xF0 | ($code_point >> 18)) .
-                       \chr(0x80 | (($code_point >> 12) & 0x3F)) .
-                       \chr(0x80 | (($code_point >> 6) & 0x3F)) .
-                       \chr(0x80 | ($code_point & 0x3F));
-            }
-
-            // above U+10FFFF there is no character: "null" like "IntlChar::chr()"
+        // no character below 0 and above U+10FFFF: "null" like "IntlChar::chr()"
+        if (
+            !\is_int($code_point) /* @phpstan-ignore-line | hack for bad inputs */
+            ||
+            $code_point < 0
+            ||
+            $code_point > 0x10FFFF
+        ) {
             return null;
         }
 
-        // other encodings: the conversion costs much more than the UTF-8 character, so its result is cached
-        /**
-         * @psalm-suppress ImpureStaticVariable
-         *
-         * @var array<string,string>
-         */
-        static $CHAR_CACHE = [];
+        if ($code_point < 0x80) {
+            return \chr($code_point);
+        }
 
+        if ($code_point < 0x800) {
+            return \chr(0xC0 | ($code_point >> 6)) . \chr(0x80 | ($code_point & 0x3F));
+        }
+
+        if ($code_point < 0x10000) {
+            // also a surrogate (U+D800 to U+DFFF), like "IntlChar::chr()"
+            return \chr(0xE0 | ($code_point >> 12)) .
+                   \chr(0x80 | (($code_point >> 6) & 0x3F)) .
+                   \chr(0x80 | ($code_point & 0x3F));
+        }
+
+        return \chr(0xF0 | ($code_point >> 18)) .
+               \chr(0x80 | (($code_point >> 12) & 0x3F)) .
+               \chr(0x80 | (($code_point >> 6) & 0x3F)) .
+               \chr(0x80 | ($code_point & 0x3F));
+    }
+
+    /**
+     * "UTF8::chr()" for an encoding other than UTF-8.
+     *
+     * @param int    $code_point
+     * @param string $encoding
+     *
+     * @return string|null
+     */
+    private static function chr_in_encoding($code_point, string $encoding)
+    {
         if ($encoding !== 'CP850') {
             $encoding = self::normalize_encoding($encoding, 'UTF-8');
             if ($encoding === 'UTF-8') {
@@ -717,26 +715,9 @@ final class UTF8
         }
 
         $chr = self::chr($code_point);
-        if ($chr === null) {
-            return null;
-        }
 
-        // no encoding has a name longer than 64 bytes (the longest has 45): not cached, so the name is not kept as key
-        $cache_key = isset($encoding[64]) ? null : $code_point . '_' . $encoding;
-        if ($cache_key !== null && isset($CHAR_CACHE[$cache_key])) {
-            return $CHAR_CACHE[$cache_key];
-        }
-
-        $chr = $code_point < 0x80 ? self::encode($encoding, $chr, false, 'UTF-8') : self::encode($encoding, $chr);
-
-        if ($cache_key !== null) {
-            if (\count($CHAR_CACHE) >= self::CODE_POINT_CACHE_LIMIT) {
-                $CHAR_CACHE = []; // full: start again, so it holds the characters of the text at hand
-            }
-            $CHAR_CACHE[$cache_key] = $chr;
-        }
-
-        return $chr;
+        // the character is UTF-8: to detect that again would cost about 100 times as much as the conversion
+        return $chr === null ? null : self::encode($encoding, $chr, false, 'UTF-8');
     }
 
     /**
@@ -5014,40 +4995,7 @@ final class UTF8
         $chr = (string) $chr;
 
         if ($encoding !== 'UTF-8') {
-            // other encodings: the conversion (with detection of the input's encoding) costs much more than reading the
-            // UTF-8 character, so its result is cached
-            /**
-             * @psalm-suppress ImpureStaticVariable
-             *
-             * @var array<string,int>
-             */
-            static $CHAR_CACHE = [];
-
-            if ($encoding !== 'CP850') {
-                $encoding = self::normalize_encoding($encoding, 'UTF-8');
-            }
-
-            if ($encoding !== 'UTF-8') {
-                // a key is at most 4 bytes of input (one UTF-8 character long; such an input can also be several
-                // characters or a broken sequence, the result depends only on its bytes) and an encoding name no
-                // longer than any encoding has (the longest has 45 bytes): a longer one would be kept in memory; the
-                // length comes first, or '' in "JIS_X0201" and '_JIS' in "X0201" would have the same key
-                $cache_key = isset($chr[4]) || isset($encoding[64]) ? null : \strlen($chr) . $chr . '_' . $encoding;
-                if ($cache_key !== null && isset($CHAR_CACHE[$cache_key])) {
-                    return $CHAR_CACHE[$cache_key];
-                }
-
-                $code = self::ord(self::encode($encoding, $chr));
-
-                if ($cache_key !== null) {
-                    if (\count($CHAR_CACHE) >= self::CODE_POINT_CACHE_LIMIT) {
-                        $CHAR_CACHE = []; // full: start again, so it holds the characters of the text at hand
-                    }
-                    $CHAR_CACHE[$cache_key] = $code;
-                }
-
-                return $code;
-            }
+            return self::ord_in_encoding($chr, $encoding);
         }
 
         // UTF-8: computed, not cached (no difference in a typical request, see
@@ -5075,6 +5023,29 @@ final class UTF8
 
         // a continuation byte first
         return $code;
+    }
+
+    /**
+     * "UTF8::ord()" for an encoding other than UTF-8.
+     *
+     * @param string $chr
+     * @param string $encoding
+     *
+     * @return int
+     */
+    private static function ord_in_encoding(string $chr, string $encoding): int
+    {
+        if ($encoding !== 'CP850') {
+            $encoding = self::normalize_encoding($encoding, 'UTF-8');
+            if ($encoding === 'UTF-8') {
+                return self::ord($chr);
+            }
+        }
+
+        // valid UTF-8 with a multi-byte character: to detect that again would cost about 100 times as much as the conversion
+        $detect_encoding = \preg_match('/[\x80-\xFF]/', $chr) !== 1 || !self::is_utf8_string($chr);
+
+        return self::ord(self::encode($encoding, $chr, $detect_encoding, 'UTF-8'));
     }
 
     /**

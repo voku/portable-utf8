@@ -8,7 +8,7 @@ use voku\helper\UTF8 as u;
 
 /**
  * codepoints(): one pass for valid UTF-8, character by character as before for anything else;
- * chr()/ord(): UTF-8 is computed, not cached; other encodings have a bounded cache.
+ * chr()/ord(): computed, not cached.
  *
  * @internal
  */
@@ -126,7 +126,7 @@ final class Utf8CodepointsChrOrdTest extends \PHPUnit\Framework\TestCase
         static::assertSame('A', u::string([0x110000, 0x41]));
 
         // scalar values (every 61st, and the ends of each UTF-8 length and of the surrogates): valid UTF-8, and back
-        // to the same code points; not all of them, which would fill UTF8::chr()'s cache beyond a memory_limit of 128M
+        // to the same code points
         $code_points = \array_merge(
             \range(0, 0xD7FF, 61),
             [0x7F, 0x80, 0x7FF, 0x800, 0xD7FF, 0xE000, 0xFFFF, 0x10000],
@@ -138,71 +138,63 @@ final class Utf8CodepointsChrOrdTest extends \PHPUnit\Framework\TestCase
         static::assertSame($code_points, u::codepoints($str));
     }
 
-    public function testChrAndOrdKeepNothingForUtf8()
+    /**
+     * chr() and ord() are computed, not cached: no memory stays behind, however many distinct characters, long inputs
+     * or encoding names a process sees.
+     */
+    public function testChrAndOrdKeepNothing()
     {
-        // UTF-8 is computed, not cached: no memory stays behind, however many distinct characters
-        $otherEncodings = static function (): int {
-            return \count((new \ReflectionMethod(u::class, 'chr'))->getStaticVariables()['CHAR_CACHE'])
-                   + \count((new \ReflectionMethod(u::class, 'ord'))->getStaticVariables()['CHAR_CACHE']);
+        $use = static function (int $from, string $encoding) {
+            for ($code_point = $from; $code_point < $from + 10000; ++$code_point) {
+                u::ord((string) u::chr($code_point, $encoding), $encoding);
+            }
+            u::ord(\str_repeat((string) u::chr($from), 10000), $encoding);
         };
-        u::chr(0x4E00);
-        u::ord('中');
-        $entries = $otherEncodings();
-        $memory = \memory_get_usage();
-        for ($code_point = 0x4E00; $code_point < 0x4E00 + 20000; ++$code_point) {
-            static::assertSame($code_point, u::ord((string) u::chr($code_point)));
+        foreach (['UTF-8', 'ISO-8859-1', 'CP850'] as $encoding) {
+            $use(0x4E00, $encoding); // also loads data files and the like
+            $memory = \memory_get_usage();
+            $use(0x4E00 + 10000, $encoding);
+            static::assertLessThan(16 * 1024, \memory_get_usage() - $memory, $encoding);
         }
-        static::assertSame(0xE4, u::ord(\str_repeat('ä', 1000)));
-        static::assertLessThan(64 * 1024, \memory_get_usage() - $memory);
-        static::assertSame($entries, $otherEncodings());
+
+        foreach (['chr', 'ord'] as $method) {
+            static::assertSame([], (new \ReflectionMethod(u::class, $method))->getStaticVariables(), $method);
+        }
     }
 
-    public function testChrAndOrdCachesOfOtherEncodingsAreBoundedAndKeepNoLongKeys()
+    /**
+     * A character of another encoding is converted from UTF-8, not from an encoding that is detected for it.
+     */
+    public function testChrAndOrdInAnotherEncoding()
     {
-        $staticCache = static function (string $method): array {
-            return (new \ReflectionMethod(u::class, $method))->getStaticVariables()['CHAR_CACHE'];
-        };
+        static::assertSame("\xE4", u::chr(0xE4, 'ISO-8859-1'));
+        static::assertSame("\x80", u::chr(0x20AC, 'WINDOWS-1252'));
+        static::assertSame('é', u::chr(0xE9, 'utf8'));
+        static::assertSame(0xE9, u::ord('é', 'utf8'));
+        static::assertSame(0x61, u::ord('a', 'KOI8-R'));
 
-        // a full cache (16384 entries) is emptied before the next entry; the results stay the same
-        for ($code_point = 0; $code_point < 20000; ++$code_point) {
-            u::chr($code_point, 'CP850');
+        if (u::mbstring_loaded()) {
+            static::assertSame("\xC4", u::chr(0x434, 'KOI8-R'));
+            static::assertSame("\x93\xFA", u::chr(0x65E5, 'SJIS'));
+
+            // a surrogate is no character: before, the encoding that was detected for its three bytes gave three others
+            static::assertSame('???', u::chr(0xD800, 'KOI8-R'));
         }
-        static::assertSame('a', u::chr(0x61, 'CP850'));
-        static::assertLessThanOrEqual(16384, \count($staticCache('chr')));
-        static::assertArrayHasKey('19999_CP850', $staticCache('chr')); // the latest entries are kept
-
-        // input of up to 4 bytes is a key (also several characters, or a broken sequence); a longer one is not (its key
-        // would hold the whole input)
-        static::assertSame(0x61, u::ord('ab', 'ISO-8859-1'));
-        static::assertArrayHasKey('2ab_ISO-8859-1', $staticCache('ord'));
-        $long = \str_repeat('a', 1000);
-        static::assertSame(0x61, u::ord($long, 'ISO-8859-1'));
-        static::assertSame(0x61, u::ord($long, 'ISO-8859-1')); // again: also right without a cached result
-        foreach (\array_keys($staticCache('ord')) as $key) {
-            static::assertLessThanOrEqual(1 + 4 + 1 + 45, \strlen((string) $key));
-        }
-
-        // an encoding name longer than any encoding has is no part of a key (it would be kept in memory)
-        $name = 'X-' . \str_repeat('LONG', 100);
-        static::assertSame(0x61, @u::ord('a', $name));
-        static::assertSame(0x61, @u::ord('a', $name));
-        foreach (\array_keys($staticCache('ord')) as $key) {
-            static::assertFalse(\stripos((string) $key, 'LONGLONG'), (string) $key);
-        }
-
-        // the longest name in the list of encodings (45 bytes) is still part of a key
-        static::assertSame(0x61, @u::ord('a', 'EXTENDED_UNIX_CODE_PACKED_FORMAT_FOR_JAPANESE'));
-        static::assertArrayHasKey('1a_EXTENDED_UNIX_CODE_PACKED_FORMAT_FOR_JAPANESE', $staticCache('ord'));
     }
 
-    public function testOrdCacheKeepsInputAndEncodingApart()
+    /**
+     * Before, a cache key could belong to two calls: '' in "_JIS_X0201" and '_JIS' in "X0201".
+     */
+    public function testOrdKeepsInputAndEncodingApart()
     {
-        // an encoding name can contain the separator of the key: '' in "_NOPE" and '_' in "NOPE" are two entries
-        static::assertSame(0, @u::ord('', '_NOPE'));
-        static::assertSame(0x5F, @u::ord('_', 'NOPE'));
-        static::assertSame(0, @u::ord('', '_NOPE'));
+        static::assertSame(0, u::ord('', '_ISO-8859-1'));
+        static::assertSame(0x5F, u::ord('_', 'ISO-8859-1'));
+        static::assertSame(0, u::ord('', '_ISO-8859-1'));
     }
 
+    /**
+     * Every code point and many broken sequences: the same results as before, with and without "IntlChar".
+     */
     public function testChrAndOrdGiveWhatTheFormerImplementationGaveForEveryCodePointAndBrokenInput()
     {
         // the former implementation (7.1.5), with "IntlChar" and without it ("vanilla"): both gave the same
