@@ -740,27 +740,51 @@ final class UTF8
             return self::encode($to, $chr, false, $from);
         }
 
-        if (self::$SUPPORT['mbstring'] === true) {
-            try {
-                /** @noinspection PhpUsageOfSilenceOperatorInspection - an unknown encoding: PHP 7 warns, PHP 8 throws */
-                $return = @\mb_convert_encoding($chr, $to, $from);
-                if (\is_string($return)) {
-                    return $return;
-                }
-            } catch (\ValueError $exception) {
-                // maybe iconv knows it
-            }
-        }
+        // an unknown encoding or character gives a warning (mbstring on PHP 7, iconv): with "@", the error handler of the
+        // application would still get it
+        \set_error_handler(static function (): bool {
+            return true;
+        });
 
-        foreach ([$chr, '?'] as $input) {
-            /** @noinspection PhpUsageOfSilenceOperatorInspection - an unknown character or encoding */
-            $return = @\iconv($from, $to, $input);
-            if ($return !== false) {
+        try {
+            $return = self::$SUPPORT['mbstring'] === true ? \mb_convert_encoding($chr, $to, $from) : false;
+            if (\is_string($return)) {
                 return $return;
             }
+        } catch (\ValueError $exception) {
+            // an unknown encoding on PHP 8: maybe iconv knows it
+        } finally {
+            \restore_error_handler();
         }
 
-        return null;
+        return self::convert_chr_iconv($chr, $from, $to);
+    }
+
+    /**
+     * "convert_chr()" with iconv.
+     *
+     * @param string $chr
+     * @param string $from
+     * @param string $to
+     *
+     * @return string|null
+     */
+    private static function convert_chr_iconv(string $chr, string $from, string $to)
+    {
+        \set_error_handler(static function (): bool {
+            return true;
+        });
+
+        try {
+            $return = \iconv($from, $to, $chr);
+            if ($return === false) {
+                $return = \iconv($from, $to, '?');
+            }
+        } finally {
+            \restore_error_handler();
+        }
+
+        return $return === false ? null : $return;
     }
 
     /**
