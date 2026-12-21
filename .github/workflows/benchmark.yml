@@ -23,6 +23,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: benchmark-${{ github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: true
+
 jobs:
   compare:
     name: Benchmark, PHP ${{ matrix.php }}
@@ -54,7 +58,7 @@ jobs:
           tools: composer
 
       - name: Compare
-        uses: voku/portable-utf8-benchmark/regression@9fae55b8942be390786bdd7ca96a31052b3026dc
+        uses: voku/portable-utf8-benchmark/regression@ae05ff3e857e01cd348a132cae83b3ccd596d423
         with:
           base: base
           head: head

@@ -8,7 +8,7 @@
   - **Memory.** Nothing stays in memory for UTF-8, however many distinct characters a process sees. Before 7.1.5 this was up to 244 MB; in 7.1.5 up to about 1.1 MB per cache.
   - **Behaviour.** The results are the same, with and without `IntlChar`. `IntlChar` and `unpack()` are no longer used for UTF-8: one computation for every environment.
   - **Speed in real use.** On real texts in 12 languages, a typical request and 18 everyday functions (`clean()`, `strtolower()`, `htmlspecialchars()`, …) take the same number of CPU instructions as before.
-  - **Speed of the functions themselves.** Text with mostly ASCII letters is faster. A loop of `chr()` or `ord()` over the characters of one Cyrillic or Chinese text is slower, by up to 0.1 µs per character. Many different characters and broken input are much faster.
+  - **Speed of the functions themselves.** Text with mostly ASCII letters is faster. A loop of `chr()` or `ord()` over the same Russian or Chinese text again is slower, by up to 0.04 µs per character, and `emoji_from_country_code()` by up to 0.13 µs per flag. Many different characters and broken input are much faster.
   - The benchmark and all results are in [voku/portable-utf8-benchmark](https://github.com/voku/portable-utf8-benchmark) (`regression/` and `results/`). Pull requests that change `src/` now run it on PHP 7.1 and 8.5.
 - Fix: `UTF8::ord()` with an encoding other than UTF-8 no longer returns the cached result of another call: `ord('', 'JIS_X0201')` and then `ord('_JIS', 'X0201')` shared one cache entry.
 - Fix: the cache of `UTF8::normalize_encoding()` no longer grows without a bound (#340): at most 1,024 names of up to 45 bytes.
