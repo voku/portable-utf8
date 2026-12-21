@@ -57,7 +57,7 @@ jobs:
                       print('UTF8.php uncovered statement lines:', ', '.join(line.attrib['num'] for line in file.findall('line') if line.attrib.get('type') == 'stmt' and line.attrib.get('count') == '0'))
           PY
           cat "$GITHUB_STEP_SUMMARY"
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: fileinfo-coverage
