@@ -1,31 +1,20 @@
 # Changelog
 
-### Unreleased
+### 7.1.5 (2026-12-21)
 
-`UTF8::chr()` and `UTF8::ord()`: no cache for UTF-8. Bounded caches for encoding names and character classes.
+No cache for UTF-8 in `UTF8::chr()` and `UTF8::ord()`, bounded caches everywhere else.
 
-- `UTF8::chr()` and `UTF8::ord()` compute UTF-8 instead of caching it. The bounded cache stays only for other encodings, where a conversion costs 2 to 125 times a cache hit.
-  - **Memory.** Nothing stays in memory for UTF-8, however many distinct characters a process sees. Before 7.1.5 this was up to 244 MB; in 7.1.5 up to about 1.1 MB per cache.
+- Fix: `UTF8::chr()` and `UTF8::ord()` no longer fill the memory of a long-running process (#337). They compute UTF-8 instead of caching it.
+  - **Memory.** Nothing stays in memory for UTF-8, however many distinct characters a process sees. Before, this was up to 244 MB, and `ord()` kept its whole input: 1,000 calls with 100 kB strings kept 98 MB.
+  - **Other encodings** still have a cache, because a conversion costs 2 to 125 times a cache hit. It holds at most 16,384 entries (about 1.6 MB) with short keys: up to 4 bytes of input and an encoding name of up to 45 bytes. A full cache is emptied before the next entry.
   - **Behaviour.** The results are the same, with and without `IntlChar`. `IntlChar` and `unpack()` are no longer used for UTF-8: one computation for every environment.
-  - **Speed in real use.** On real texts in 12 languages, a typical request and 18 everyday functions (`clean()`, `strtolower()`, `htmlspecialchars()`, …) take the same number of CPU instructions as before.
+  - **Speed in real use.** On real texts in 12 languages, a typical request and 18 everyday functions (`clean()`, `strtolower()`, `html_encode()`, …) take the same number of CPU instructions as with a cache.
   - **Speed of the functions themselves.** Text with mostly ASCII letters is faster. A loop of `chr()` or `ord()` over the same Russian or Chinese text again is slower, by up to 0.04 µs per character, and `emoji_from_country_code()` by up to 0.13 µs per flag. Many different characters and broken input are much faster.
   - The benchmark and all results are in [voku/portable-utf8-benchmark](https://github.com/voku/portable-utf8-benchmark) (`regression/` and `results/`). Pull requests that change `src/` now run it on PHP 7.1 and 8.5.
 - Fix: `UTF8::ord()` with an encoding other than UTF-8 no longer returns the cached result of another call: `ord('', 'JIS_X0201')` and then `ord('_JIS', 'X0201')` shared one cache entry.
 - Fix: the cache of `UTF8::normalize_encoding()` no longer grows without a bound (#340): at most 1,024 names of up to 45 bytes.
 - Fix: the cache of character classes (`UTF8::strpbrk()`, `UTF8::strspn()`, `UTF8::str_to_words()`, …) no longer grows without a bound (#339): at most 1,024 entries with keys of up to 256 bytes.
-- Fix: `UTF8::str_delimit()` without mbregex keeps a delimiter such as `$0` as it is (#329). Before, it was replaced by the matched separator.
-
-### 7.1.5 (2026-12-19)
-
-Bounded caches in `UTF8::chr()` and `UTF8::ord()`.
-
-- Fix: the caches of `UTF8::chr()` and `UTF8::ord()` no longer grow without a bound (#337).
-  - **Entries.** Each cache holds at most 16,384 entries. A full cache is emptied before the next entry, so a long-running process keeps the characters of the text at hand. A full cache takes about 1.1 MB for UTF-8 (72 bytes per entry) and about 1.6 MB for other encodings.
-  - **Key size.** A key is at most 4 bytes of input and an encoding name no longer than any encoding has (45 bytes). Input of up to 4 bytes is one UTF-8 character long; it can also be several characters or a broken sequence.
-  - **What used to be kept.** Before, the whole input string was a key of `ord()`'s cache: 1,000 calls with 100 kB strings kept 98 MB. An unknown encoding name was part of a key too: 200 calls with distinct 50 kB names kept 30.5 MB.
-  - **No needless keys.** A longer input or name is not cached, and its key is not built.
-  - **Cost.** A cache hit is as fast as before. A miss costs about 150 (`chr()`) to 300 (`ord()`) more CPU instructions.
-  - **Still open.** `UTF8::normalize_encoding()` still keeps every name it is given (#340).
+- Fix: `UTF8::str_delimit()` without mbregex keeps a delimiter such as `$0` as it is (#329): `str_delimit('foo bar', '$0')` gave `'foo bar'`, now `'foo$0bar'`.
 
 ### 7.1.4 (2026-12-19)
 
