@@ -97,4 +97,86 @@ final class Utf8RegexEncodingTest extends \PHPUnit\Framework\TestCase
             \mb_regex_encoding((string) $before);
         }
     }
+
+    /**
+     * Without mbregex (PHP 8.6+, or an mbstring without it), the PCRE code gives the same results (#329).
+     *
+     * @dataProvider withoutMbregexProvider
+     *
+     * @param mixed $expected
+     */
+    public function testWithoutMbregex(string $method, string $str, $expected)
+    {
+        // before PHP 7.4 (no such constant) Oniguruma may be so old that its Unicode classes differ
+        if (\defined('MB_ONIGURUMA_VERSION') && \PHP_VERSION_ID < 80600) {
+            static::assertSame($expected, UTF8::$method($str), 'with mbregex');
+        }
+
+        $this->withoutMbregex(static function () use ($method, $str, $expected) {
+            static::assertSame($expected, UTF8::$method($str), 'without mbregex');
+        });
+    }
+
+    /**
+     * @return array<string, array{0: string, 1: string, 2: mixed}>
+     */
+    public function withoutMbregexProvider(): array
+    {
+        return [
+            'U+180E is no whitespace: has'           => ['has_whitespace', "a\u{180E}b", false],
+            'U+180E is no whitespace: is'            => ['is_blank', "\u{180E}", false],
+            'U+180E is no whitespace: collapse'      => ['collapse_whitespace', "a\u{180E}b \u{3000} c", "a\u{180E}b c"],
+            'all other whitespace'                   => ['is_blank', "\t\n\v\f\r \u{85}\u{A0}\u{1680}\u{2000}\u{200A}\u{2028}\u{2029}\u{202F}\u{205F}\u{3000}", true],
+            'Roman numeral is upper case'            => ['is_uppercase', 'AÄΩⅧⒶ', true],
+            'Roman numeral is an upper case char'    => ['has_uppercase', 'aⅧ', true],
+            'small Roman numeral is no upper case'   => ['has_uppercase', 'aⅷ', false],
+            'ordinal and Roman numeral: lower case'  => ['is_lowercase', "aäªⅷ\u{345}ʰ", true],
+            'ordinal is a lower case char'           => ['has_lowercase', 'Aª', true],
+            'no lower case char'                     => ['has_lowercase', 'AⅧ1', false],
+            'Hebrew points and Indic vowels: alpha'  => ['is_alpha', "שָ\u{93E}काⅧ", true],
+            'digits are not alphabetic'              => ['is_alpha', 'a1', false],
+            'vowel sign and digits: alphanumeric'    => ['is_alphanumeric', 'का1٣Ⅷ', true],
+            'a fraction is not alphanumeric'         => ['is_alphanumeric', 'a½', false],
+            'a superscript is not alphanumeric'      => ['is_alphanumeric', 'a²', false],
+            'empty'                                  => ['is_alpha', '', true],
+            'with a line break at the end'           => ['is_alpha', "abc\n", true],
+            'invalid UTF-8'                          => ['is_alpha', "ab\xFF", false],
+        ];
+    }
+
+    /**
+     * The delimiter is no replacement pattern: "\0" is not the match, "$0" neither.
+     */
+    public function testDelimiterIsLiteral()
+    {
+        $check = static function () {
+            foreach (['\0', '$0', '\1', '\\\\', '${0}', '-'] as $delimiter) {
+                static::assertSame('foo' . $delimiter . 'bar', UTF8::str_delimit('foo bar', $delimiter));
+                static::assertSame('foo' . $delimiter . 'bar', UTF8::str_delimit('fooBar', $delimiter));
+            }
+        };
+        $check();
+        $this->withoutMbregex($check);
+    }
+
+    /**
+     * Calls it with mbregex switched off in "UTF8::$SUPPORT".
+     */
+    private function withoutMbregex(callable $call)
+    {
+        UTF8::checkForSupport();
+        $property = new \ReflectionProperty(UTF8::class, 'SUPPORT');
+        if (\PHP_VERSION_ID < 80100) {
+            $property->setAccessible(true);
+        }
+
+        $support = $property->getValue(null);
+        $property->setValue(null, \array_merge($support, ['mbstring_regex' => false]));
+
+        try {
+            $call();
+        } finally {
+            $property->setValue(null, $support);
+        }
+    }
 }

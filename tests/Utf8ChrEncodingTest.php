@@ -18,13 +18,7 @@ final class Utf8ChrEncodingTest extends \PHPUnit\Framework\TestCase
     use NativeSupportSwitchTrait;
 
     /**
-     * In a separate process: "UTF8::chr()" caches its results per process.
-     *
      * @dataProvider supportProvider
-     *
-     * @runInSeparateProcess
-     *
-     * @preserveGlobalState disabled
      */
     public function testUtf8(bool $native)
     {
@@ -37,13 +31,7 @@ final class Utf8ChrEncodingTest extends \PHPUnit\Framework\TestCase
     }
 
     /**
-     * In a separate process: "UTF8::chr()" caches its results per process.
-     *
      * @dataProvider supportProvider
-     *
-     * @runInSeparateProcess
-     *
-     * @preserveGlobalState disabled
      */
     public function testSingleByteEncodings(bool $native)
     {
@@ -91,13 +79,7 @@ final class Utf8ChrEncodingTest extends \PHPUnit\Framework\TestCase
     /**
      * The decoder of "\uXXXX" escapes builds the C0 and C1 control characters with "UTF8::chr()".
      *
-     * In a separate process: "UTF8::chr()" caches its results per process.
-     *
      * @dataProvider supportProvider
-     *
-     * @runInSeparateProcess
-     *
-     * @preserveGlobalState disabled
      */
     public function testUnicodeEscapesBelowU00A0(bool $native)
     {
