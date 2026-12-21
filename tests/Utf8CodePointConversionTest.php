@@ -28,7 +28,7 @@ final class Utf8CodePointConversionTest extends \PHPUnit\Framework\TestCase
         // the warnings of iconv and PHP 7's mbstring do not reach the error handler of the application
         $errors = [];
         \set_error_handler(static function (int $number, string $message) use (&$errors): bool {
-            $errors[] = $message;
+            $errors[] = $number . ': ' . $message;
 
             return true;
         });
