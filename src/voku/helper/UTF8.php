@@ -13092,7 +13092,10 @@ final class UTF8
 
                     // the whole word in lowercase, as the Final Sigma rule needs the first letter
                     return (self::$CASE_TITLE[$match[1]] ?? self::strtocase_utf8($match[1], false))
-                           . \substr(self::strtocase_utf8($match[0], true), \strlen(self::strtocase_utf8($match[1], true)));
+                           . self::substr_in_byte(
+                               self::strtocase_utf8($match[0], true),
+                               self::strlen_in_byte(self::strtocase_utf8($match[1], true))
+                           );
                 },
                 $str
             ) ?? \mb_convert_case($str, \MB_CASE_TITLE, 'UTF-8');

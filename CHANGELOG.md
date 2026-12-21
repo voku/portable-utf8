@@ -7,7 +7,7 @@
   - **Final Sigma, without mbstring and before PHP 8.3:** `"ΟΔΟΣ"` gave `"Οδοσ"`, now `"Οδος"`.
   - **PHP 7.1 and 7.2:** `ß` and `ﬃ` stayed as they were, now `Ss` and `Ffi`; `,`, `"` and other punctuation starts a new word (`"a,b"` → `"A,B"`), as in PHP 7.3+.
   - **Letters of newer Unicode versions** (e.g. `ꟁ`, `𐖗`) no longer stay in lowercase.
-  - **Cost.** Nothing changes with PHP 8.3+. PHP 7.3 to 8.2 only use the slower path for strings with `Σ` or such newer letters; PHP 7.1, 7.2 and PHP without mbstring use it for all strings (about 1.5 µs instead of 0.3 µs for three words, measured on PHP 8.3).
+  - **Cost.** Nothing changes with PHP 8.3+. PHP 7.3 to 8.2 only use the slower path for strings with `Σ` or such newer letters; PHP 7.1, 7.2 and PHP without mbstring use it for all strings (about 1.8 µs instead of 0.3 µs for three words, measured on PHP 8.3).
 
 ### 7.1.5 (2026-12-19)
 
