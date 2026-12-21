@@ -2,7 +2,7 @@
 
 ### 7.1.5 (2026-12-21)
 
-`UTF8::chr()` and `UTF8::ord()` without a cache, bounded caches everywhere else, and the same results with every encoding, PHP version and extension.
+`UTF8::chr()` and `UTF8::ord()` without a cache, bounded caches everywhere else, and fewer differences between PHP versions, extensions and encodings.
 
 - Fix: `UTF8::chr()` and `UTF8::ord()` no longer fill the memory of a long-running process (#337). They compute their results instead of caching them.
   - **Memory.** Nothing stays in memory, however many distinct characters a process sees. Before, this was up to 244 MB, and `ord()` kept its whole input: 1,000 calls with 100 kB strings kept 98 MB.
