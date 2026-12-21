@@ -193,114 +193,135 @@ final class Utf8CodepointsChrOrdTest extends \PHPUnit\Framework\TestCase
     }
 
     /**
-     * Every code point and many broken sequences: the same results as before, with and without "IntlChar".
+     * Every code point (also surrogates, 3 bytes, like "IntlChar::chr()") and the first values above U+10FFFF: the same
+     * results as before, with and without "IntlChar".
      */
-    public function testChrAndOrdGiveWhatTheFormerImplementationGaveForEveryCodePointAndBrokenInput()
+    public function testChrAndOrdOfEveryCodePointAsBefore()
     {
-        // the former implementation (7.1.5), with "IntlChar" and without it ("vanilla"): both gave the same
-        $intl = \class_exists('IntlChar');
-        $formerChr = static function (int $code_point, bool $useIntl) {
-            if ($code_point < 0x80) {
-                return \chr($code_point);
-            }
-            if ($useIntl) {
-                return $code_point > 0x10FFFF ? null : \IntlChar::chr($code_point);
-            }
-            if ($code_point <= 0x7FF) {
-                return \chr(($code_point >> 6) + 0xC0) . \chr(($code_point & 0x3F) + 0x80);
-            }
-            if ($code_point <= 0xFFFF) {
-                return \chr(($code_point >> 12) + 0xE0) . \chr((($code_point >> 6) & 0x3F) + 0x80) . \chr(($code_point & 0x3F) + 0x80);
-            }
-            if ($code_point <= 0x10FFFF) {
-                return \chr(($code_point >> 18) + 0xF0) . \chr((($code_point >> 12) & 0x3F) + 0x80) . \chr((($code_point >> 6) & 0x3F) + 0x80) . \chr(($code_point & 0x3F) + 0x80);
-            }
-
-            return null;
-        };
-        $formerOrd = static function (string $chr, bool $useIntl): int {
-            if (!isset($chr[1])) {
-                return $chr === '' ? 0 : \ord($chr);
-            }
-            $code = null;
-            if ($useIntl) {
-                try {
-                    $code = \IntlChar::ord($chr);
-                } catch (\IntlException $exception) {
-                    // Invalid input uses the same fallback regardless of intl.use_exceptions.
-                }
-            }
-            if (!$code) {
-                $bytes = (array) \unpack('C*', (string) \substr($chr, 0, 4));
-                $code = $bytes ? $bytes[1] : 0;
-                if ($code >= 0xF0 && isset($bytes[4])) {
-                    $code = ((($code - 0xF0) << 18) + (($bytes[2] - 0x80) << 12) + (($bytes[3] - 0x80) << 6) + $bytes[4] - 0x80);
-                } elseif ($code >= 0xE0 && isset($bytes[3])) {
-                    $code = ((($code - 0xE0) << 12) + (($bytes[2] - 0x80) << 6) + $bytes[3] - 0x80);
-                } elseif ($code >= 0xC0 && isset($bytes[2])) {
-                    $code = ((($code - 0xC0) << 6) + $bytes[2] - 0x80);
-                }
-            }
-
-            return $code;
-        };
-        $modes = $intl ? [false, true] : [false];
         $wrong = [];
-        $check = static function (string $input) use ($formerOrd, $modes, &$wrong) {
-            $got = u::ord($input);
-            foreach ($modes as $useIntl) {
-                if ($got !== $formerOrd($input, $useIntl) && \count($wrong) < 20) {
-                    $wrong[] = 'ord(' . \bin2hex($input) . ($useIntl ? ', intl' : '') . "): $got";
-                }
-            }
-        };
-
-        // every code point, also surrogates (3 bytes, like "IntlChar::chr()") and the first values above U+10FFFF
         for ($code_point = 0; $code_point <= 0x110010; ++$code_point) {
             $chr = u::chr($code_point);
-            foreach ($modes as $useIntl) {
-                if ($chr !== $formerChr($code_point, $useIntl) && \count($wrong) < 20) {
-                    $wrong[] = 'chr(' . $code_point . ($useIntl ? ', intl' : '') . '): ' . \bin2hex((string) $chr);
-                }
-            }
-            if ($chr !== null) {
-                $check($chr);
+            if ($chr !== self::formerChr($code_point) || ($chr !== null && u::ord($chr) !== self::formerOrd($chr))) {
+                $wrong[] = \sprintf('0x%X', $code_point);
             }
         }
+        static::assertSame([], \array_slice($wrong, 0, 20));
+
+        if (\class_exists('IntlChar')) {
+            for ($code_point = 0; $code_point <= 0x110010; ++$code_point) {
+                if (u::chr($code_point) !== \IntlChar::chr($code_point)) {
+                    $wrong[] = \sprintf('0x%X', $code_point);
+                }
+            }
+            static::assertSame([], \array_slice($wrong, 0, 20), 'IntlChar');
+        }
+
         static::assertNull(u::chr(-1));
         static::assertNull(u::chr(\PHP_INT_MAX));
-
-        // broken input: every string of 1 and 2 bytes, every lead byte from 0x80 with every second byte and some third
-        // bytes, every 4-byte lead with some following bytes, and longer strings
-        $some = [0x00, 0x41, 0x7F, 0x80, 0x9F, 0xA0, 0xBF, 0xC0, 0xFF];
-        for ($first = 0; $first <= 0xFF; ++$first) {
-            $check(\chr($first));
-            for ($second = 0; $second <= 0xFF; ++$second) {
-                $check(\chr($first) . \chr($second));
-                if ($first >= 0x80) {
-                    foreach ($some as $third) {
-                        $check(\chr($first) . \chr($second) . \chr($third));
-                    }
-                }
-            }
-        }
-        for ($first = 0xF0; $first <= 0xFF; ++$first) {
-            foreach ($some as $second) {
-                foreach ($some as $third) {
-                    foreach ($some as $fourth) {
-                        $check(\chr($first) . \chr($second) . \chr($third) . \chr($fourth));
-                        $check(\chr($first) . \chr($second) . \chr($third) . \chr($fourth) . 'x');
-                    }
-                }
-            }
-        }
-        foreach (['', 'ab', "\xC3\xA4bc", "\xE2\x82", "\xF0\x9F\x99", "\xF4\x90\x80\x80", "\xC0\x80", "\xE0\x80\x80", "\xED\xA0\x80"] as $input) {
-            $check($input);
-        }
-
-        static::assertSame([], $wrong);
     }
 
+    /**
+     * Many broken sequences: the same results as before.
+     */
+    public function testOrdOfBrokenInputAsBefore()
+    {
+        $wrong = [];
+        foreach (self::brokenInput() as $input) {
+            if (u::ord($input) !== self::formerOrd($input)) {
+                $wrong[] = \bin2hex($input) . ': ' . u::ord($input);
+            }
+        }
+        static::assertSame([], \array_slice($wrong, 0, 20));
+    }
+
+    /**
+     * "UTF8::chr()" of 7.1.4 without "IntlChar".
+     *
+     * @return string|null
+     */
+    private static function formerChr(int $code_point)
+    {
+        if ($code_point < 0x80) {
+            return \chr($code_point);
+        }
+        if ($code_point <= 0x7FF) {
+            return \chr(($code_point >> 6) + 0xC0) . \chr(($code_point & 0x3F) + 0x80);
+        }
+        if ($code_point <= 0xFFFF) {
+            return \chr(($code_point >> 12) + 0xE0) . \chr((($code_point >> 6) & 0x3F) + 0x80) . \chr(($code_point & 0x3F) + 0x80);
+        }
+        if ($code_point <= 0x10FFFF) {
+            return \chr(($code_point >> 18) + 0xF0) . \chr((($code_point >> 12) & 0x3F) + 0x80) . \chr((($code_point >> 6) & 0x3F) + 0x80) . \chr(($code_point & 0x3F) + 0x80);
+        }
+
+        return null;
+    }
+
+    /**
+     * "UTF8::ord()" of 7.1.4 without "IntlChar" (which gave the same results).
+     */
+    private static function formerOrd(string $chr): int
+    {
+        $bytes = \array_values((array) \unpack('C*', (string) \substr($chr, 0, 4)));
+        $code = $bytes[0] ?? 0;
+        if ($code >= 0xF0 && isset($bytes[3])) {
+            return (($code - 0xF0) << 18) + (($bytes[1] - 0x80) << 12) + (($bytes[2] - 0x80) << 6) + $bytes[3] - 0x80;
+        }
+        if ($code >= 0xE0 && isset($bytes[2])) {
+            return (($code - 0xE0) << 12) + (($bytes[1] - 0x80) << 6) + $bytes[2] - 0x80;
+        }
+        if ($code >= 0xC0 && isset($bytes[1])) {
+            return (($code - 0xC0) << 6) + $bytes[1] - 0x80;
+        }
+
+        return $code;
+    }
+
+    /**
+     * Every string of 1 and 2 bytes, every lead byte from 0x80 with every second byte and some third bytes, every 4-byte
+     * lead with some following bytes, and longer strings.
+     *
+     * @return \Generator<int, string>
+     */
+    private static function brokenInput(): \Generator
+    {
+        yield from ['', 'ab', "\xC3\xA4bc", "\xE2\x82", "\xF0\x9F\x99", "\xF4\x90\x80\x80", "\xC0\x80", "\xE0\x80\x80", "\xED\xA0\x80"];
+
+        $some = \array_map('chr', [0x00, 0x41, 0x7F, 0x80, 0x9F, 0xA0, 0xBF, 0xC0, 0xFF]);
+        $every = \array_map('chr', \range(0x00, 0xFF));
+        yield from $every;
+        yield from self::combine($every, $every);
+        yield from self::combine(\array_slice($every, 0x80), $every, $some);
+        yield from self::combine(\array_slice($every, 0xF0), $some, $some, $some);
+        yield from self::combine(\array_slice($every, 0xF0), $some, $some, $some, ['x']);
+    }
+
+    /**
+     * Every combination of one string from each list.
+     *
+     * @param string[] ...$lists
+     *
+     * @return string[]
+     */
+    private static function combine(array ...$lists): array
+    {
+        $result = [''];
+        foreach ($lists as $list) {
+            $next = [];
+            foreach ($result as $start) {
+                foreach ($list as $end) {
+                    $next[] = $start . $end;
+                }
+            }
+            $result = $next;
+        }
+
+        return $result;
+    }
+
+    /**
+     * A lone surrogate escape is no character, so it stays as it is.
+     */
     public function testToUtf8KeepsALoneSurrogateEscape()
     {
         static::assertSame('a🙂b', u::to_utf8('a\uD83D\uDE42b'));
