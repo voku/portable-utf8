@@ -596,10 +596,10 @@ Generates a UTF-8 encoded character from the given code point.
 
 **Parameters:**
 - `int $code_point <p>The code point for which to generate a character.</p>`
-- `string $encoding [optional] <p>Default is UTF-8</p>`
+- `string $encoding [optional] <p>The encoding of the result. Default is UTF-8</p>`
 
 **Return:**
-- `string|null <p>Multi-byte character, returns null on failure or empty input.</p>`
+- `string|null <p>The character, or null on failure: a code point below 0 or above U+10FFFF, or an unknown encoding. A surrogate (U+D800 to U+DFFF) gives three bytes in UTF-8, like "IntlChar::chr()", and null in another encoding.</p>`
 
 --------
 
@@ -645,7 +645,7 @@ Get a decimal code representation of a specific character.
 - `string $char <p>The input character.</p>`
 
 **Return:**
-- `int`
+- `int <p>The same as "UTF8::ord()".</p>`
 
 --------
 
@@ -1975,11 +1975,11 @@ EXAMPLE: <code>UTF8::normalize_whitespace("abc-\xc2\xa0-öäü-\xe2\x80\xaf-\xE2
 Calculates Unicode code point of the given UTF-8 encoded character.
 
 **Parameters:**
-- `string $chr <p>The character of which to calculate code point.<p/>`
-- `string $encoding [optional] <p>Set the charset for e.g. "mb_" function</p>`
+- `string $chr <p>The character of which to calculate code point (of a longer string: the first one).</p>`
+- `string $encoding [optional] <p>The encoding of the character. A valid UTF-8 character is also accepted with another encoding: 63 ("?") if that encoding does not have it. Default is UTF-8</p>`
 
 **Return:**
-- `int <p>Unicode code point of the given character,<br> 0 on invalid UTF-8 byte sequence</p>`
+- `int <p>Unicode code point of the given character, 0 for an empty string or an unknown encoding.<br> An invalid UTF-8 byte sequence gives the value of its first byte (0x80 to 0xFF).</p>`
 
 --------
 
@@ -2024,8 +2024,8 @@ Create an array containing a range of UTF-8 characters.
 EXAMPLE: <code>UTF8::range('κ', 'ζ'); // array('κ', 'ι', 'θ', 'η', 'ζ',)</code>
 
 **Parameters:**
-- `int|string $var1 <p>Numeric or hexadecimal code points, or a UTF-8 character to start from.</p>`
-- `int|string $var2 <p>Numeric or hexadecimal code points, or a UTF-8 character to end at.</p>`
+- `int|string $var1 <p>A numeric ("0" is U+0000, not the digit) or hexadecimal ("U+0041" or 4 to 6 digits) code point, or a UTF-8 character to start from.</p>`
+- `int|string $var2 <p>The same, to end at.</p>`
 - `bool $use_ctype <p>use ctype to detect numeric and hexadecimal, otherwise we will use a simple "is_numeric"</p>`
 - `string $encoding [optional] <p>Set the charset for e.g. "mb_" function</p>`
 - `float|int $step [optional] <p> If a step value is given, it will be used as the increment between elements in the sequence. step should be given as a positive number. If not specified, step will default to 1. </p>`
@@ -2313,10 +2313,10 @@ EXAMPLE: <code>UTF8::single_chr_html_encode('κ'); // '&#954;'</code>
 **Parameters:**
 - `string $char <p>The Unicode character to be encoded as numbered entity.</p>`
 - `bool $keep_ascii_chars <p>Set to <strong>true</strong> to keep ASCII chars.</>`
-- `string $encoding [optional] <p>Set the charset for e.g. "mb_" function</p>`
+- `string $encoding [optional] <p>The encoding of the character, if it is not UTF-8.</p>`
 
 **Return:**
-- `string <p>The HTML numbered entity for the given character.</p>`
+- `string <p>The HTML numbered entity for the given character (always its Unicode code point).</p>`
 
 --------
 
