@@ -176,9 +176,6 @@ final class Utf8CodepointsChrOrdTest extends \PHPUnit\Framework\TestCase
         if (u::mbstring_loaded()) {
             static::assertSame("\xC4", u::chr(0x434, 'KOI8-R'));
             static::assertSame("\x93\xFA", u::chr(0x65E5, 'SJIS'));
-
-            // a surrogate is no character: before, the encoding that was detected for its three bytes gave three others
-            static::assertSame('???', u::chr(0xD800, 'KOI8-R'));
         }
     }
 
@@ -193,11 +190,12 @@ final class Utf8CodepointsChrOrdTest extends \PHPUnit\Framework\TestCase
     }
 
     /**
-     * Every code point and many broken sequences: the same results as before, with and without "IntlChar".
+     * Every code point: the same results as in 7.1.4, with and without "IntlChar". A broken sequence gives its first
+     * byte (before, also a negative value, a value above U+10FFFF or one computed from bytes that do not belong to it).
      */
-    public function testChrAndOrdGiveWhatTheFormerImplementationGaveForEveryCodePointAndBrokenInput()
+    public function testChrAndOrdForEveryCodePointAndBrokenInput()
     {
-        // the former implementation (7.1.5), with "IntlChar" and without it ("vanilla"): both gave the same
+        // the former implementation (7.1.4), with "IntlChar" and without it ("vanilla"): both gave the same
         $intl = \class_exists('IntlChar');
         $formerChr = static function (int $code_point, bool $useIntl) {
             if ($code_point < 0x80) {
@@ -246,11 +244,16 @@ final class Utf8CodepointsChrOrdTest extends \PHPUnit\Framework\TestCase
         };
         $modes = $intl ? [false, true] : [false];
         $wrong = [];
-        $check = static function (string $input) use ($formerOrd, $modes, &$wrong) {
+        // one well-formed sequence at the start (also a surrogate)
+        $wellFormed = '/^(?:[\x00-\x7F]|[\xC2-\xDF][\x80-\xBF]|\xE0[\xA0-\xBF][\x80-\xBF]|[\xE1-\xEF][\x80-\xBF]{2}'
+                      . '|\xF0[\x90-\xBF][\x80-\xBF]{2}|[\xF1-\xF3][\x80-\xBF]{3}|\xF4[\x80-\x8F][\x80-\xBF]{2})/';
+        $check = static function (string $input) use ($formerOrd, $modes, $wellFormed, &$wrong) {
             $got = u::ord($input);
+            $isBroken = $input !== '' && \preg_match($wellFormed, $input) !== 1;
             foreach ($modes as $useIntl) {
-                if ($got !== $formerOrd($input, $useIntl) && \count($wrong) < 20) {
-                    $wrong[] = 'ord(' . \bin2hex($input) . ($useIntl ? ', intl' : '') . "): $got";
+                $expected = $isBroken ? \ord($input[0]) : $formerOrd($input, $useIntl);
+                if ($got !== $expected && \count($wrong) < 20) {
+                    $wrong[] = 'ord(' . \bin2hex($input) . ($useIntl ? ', intl' : '') . "): $got, expected $expected";
                 }
             }
         };

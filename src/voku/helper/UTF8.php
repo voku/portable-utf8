@@ -638,11 +638,13 @@ final class UTF8
      * EXAMPLE: <code>UTF8::chr(0x2603); // '☃'</code>
      *
      * @param int    $code_point <p>The code point for which to generate a character.</p>
-     * @param string $encoding   [optional] <p>Default is UTF-8</p>
+     * @param string $encoding   [optional] <p>The encoding of the result. Default is UTF-8</p>
      *
      *
      * @return string|null
-     *                     <p>Multi-byte character, returns null on failure or empty input.</p>
+     *                     <p>The character, or null on failure: a code point below 0 or above U+10FFFF, or an unknown
+     *                     encoding. A surrogate (U+D800 to U+DFFF) gives three bytes in UTF-8, like
+     *                     "IntlChar::chr()", and null in another encoding.</p>
      */
     public static function chr($code_point, string $encoding = 'UTF-8')
     {
@@ -672,7 +674,6 @@ final class UTF8
         }
 
         if ($code_point < 0x10000) {
-            // also a surrogate (U+D800 to U+DFFF), like "IntlChar::chr()"
             return \chr(0xE0 | ($code_point >> 12)) .
                    \chr(0x80 | (($code_point >> 6) & 0x3F)) .
                    \chr(0x80 | ($code_point & 0x3F));
@@ -716,8 +717,50 @@ final class UTF8
 
         $chr = self::chr($code_point);
 
-        // the character is UTF-8: to detect that again would cost about 100 times as much as the conversion
-        return $chr === null ? null : self::encode($encoding, $chr, false, 'UTF-8');
+        if ($chr === null || ($code_point >= 0xD800 && $code_point <= 0xDFFF)) {
+            return null; // no character, also a surrogate
+        }
+
+        return self::convert_chr($chr, 'UTF-8', $encoding);
+    }
+
+    /**
+     * Converts a character from one known encoding to another: without the detection of "UTF8::encode()", which costs
+     * about 100 times as much as the conversion, and the same on PHP 7 and 8 for an unknown encoding.
+     *
+     * @param string $chr
+     * @param string $from
+     * @param string $to
+     *
+     * @return string|null "?" for a character that the encoding does not have, null for an unknown encoding
+     */
+    private static function convert_chr(string $chr, string $from, string $to)
+    {
+        if (\in_array($from === 'UTF-8' ? $to : $from, ['ISO-8859-1', 'HTML-ENTITIES', 'JSON', 'BASE64'], true)) {
+            return self::encode($to, $chr, false, $from);
+        }
+
+        if (self::$SUPPORT['mbstring'] === true) {
+            try {
+                /** @noinspection PhpUsageOfSilenceOperatorInspection - an unknown encoding: PHP 7 warns, PHP 8 throws */
+                $return = @\mb_convert_encoding($chr, $to, $from);
+                if (\is_string($return)) {
+                    return $return;
+                }
+            } catch (\ValueError $exception) {
+                // maybe iconv knows it
+            }
+        }
+
+        foreach ([$chr, '?'] as $input) {
+            /** @noinspection PhpUsageOfSilenceOperatorInspection - an unknown character or encoding */
+            $return = @\iconv($from, $to, $input);
+            if ($return !== false) {
+                return $return;
+            }
+        }
+
+        return null;
     }
 
     /**
@@ -824,45 +867,11 @@ final class UTF8
      *
      *
      * @return int
+     *             <p>The same as "UTF8::ord()".</p>
      */
     public static function chr_to_decimal(string $char): int
     {
-        if (self::$SUPPORT['iconv'] === true) {
-            $chr_tmp = \iconv('UTF-8', 'UCS-4LE', $char);
-            if ($chr_tmp !== false) {
-                /** @phpstan-ignore-next-line - "unpack": only false if the format string contains errors */
-                return \unpack('V', $chr_tmp)[1];
-            }
-        }
-
-        $code = self::ord($char[0]);
-        $bytes = 1;
-
-        if (!($code & 0x80)) {
-            // 0xxxxxxx
-            return $code;
-        }
-
-        if (($code & 0xe0) === 0xc0) {
-            // 110xxxxx
-            $bytes = 2;
-            $code &= ~0xc0;
-        } elseif (($code & 0xf0) === 0xe0) {
-            // 1110xxxx
-            $bytes = 3;
-            $code &= ~0xe0;
-        } elseif (($code & 0xf8) === 0xf0) {
-            // 11110xxx
-            $bytes = 4;
-            $code &= ~0xf0;
-        }
-
-        for ($i = 2; $i <= $bytes; ++$i) {
-            // 10xxxxxx
-            $code = ($code << 6) + (self::ord($char[$i - 1]) & ~0x80);
-        }
-
-        return $code;
+        return self::ord($char);
     }
 
     /**
@@ -1381,11 +1390,7 @@ final class UTF8
      */
     public static function emoji_from_country_code(string $country_code_iso_3166_1): string
     {
-        if ($country_code_iso_3166_1 === '') {
-            return '';
-        }
-
-        if (self::strlen($country_code_iso_3166_1) !== 2) {
+        if (\preg_match('/^[a-zA-Z]{2}$/D', $country_code_iso_3166_1) !== 1) {
             return '';
         }
 
@@ -2994,7 +2999,7 @@ final class UTF8
             return false;
         }
 
-        if (\preg_match('/^(?:\\\u|U\+|)([a-zA-Z0-9]{4,6})$/', $hexdec, $match)) {
+        if (\preg_match('/^(?:\\\u|U\+|)([a-fA-F0-9]{4,6})$/D', $hexdec, $match)) {
             return \intval($match[1], 16);
         }
 
@@ -4981,13 +4986,14 @@ final class UTF8
      *
      * EXAMPLE: <code>UTF8::ord('☃'); // 0x2603</code>
      *
-     * @param string $chr      <p>The character of which to calculate code point.<p/>
-     * @param string $encoding [optional] <p>Set the charset for e.g. "mb_" function</p>
+     * @param string $chr      <p>The character of which to calculate code point (of a longer string: the first one).</p>
+     * @param string $encoding [optional] <p>The encoding of the character. A valid UTF-8 character is also accepted with
+     *                         another encoding: 63 ("?") if that encoding does not have it. Default is UTF-8</p>
      *
      *
      * @return int
-     *             <p>Unicode code point of the given character,<br>
-     *             0 on invalid UTF-8 byte sequence</p>
+     *             <p>Unicode code point of the given character, 0 for an empty string or an unknown encoding.<br>
+     *             An invalid UTF-8 byte sequence gives the value of its first byte (0x80 to 0xFF).</p>
      */
     public static function ord($chr, string $encoding = 'UTF-8'): int
     {
@@ -4999,30 +5005,43 @@ final class UTF8
         }
 
         // UTF-8: computed, not cached (no difference in a typical request, see
-        // "voku/portable-utf8-benchmark"); the code point of the first character, and for a broken sequence a value
-        // from its first bytes
+        // "voku/portable-utf8-benchmark")
 
         if (!isset($chr[1])) {
             // "" and one byte (also with "mbstring.func_overload")
             return $chr === '' ? 0 : \ord($chr);
         }
 
-        $code = \ord($chr[0]);
-
-        if ($code >= 0xF0 && isset($chr[3])) {
-            return (($code - 0xF0) << 18) + ((\ord($chr[1]) - 0x80) << 12) + ((\ord($chr[2]) - 0x80) << 6) + \ord($chr[3]) - 0x80;
+        $first = \ord($chr[0]);
+        if ($first < 0xC2 || $first > 0xF4) {
+            return $first;
         }
 
-        if ($code >= 0xE0 && isset($chr[2])) {
-            return (($code - 0xE0) << 12) + ((\ord($chr[1]) - 0x80) << 6) + \ord($chr[2]) - 0x80;
+        // the 6 bits of a continuation byte (0x80 to 0xBF): above 0x3F for any other byte
+        $second = \ord($chr[1]) ^ 0x80;
+        if ($second > 0x3F) {
+            return $first;
         }
 
-        if ($code >= 0xC0) {
-            return (($code - 0xC0) << 6) + \ord($chr[1]) - 0x80;
+        if ($first < 0xE0) {
+            return ($first & 0x1F) << 6 | $second;
         }
 
-        // a continuation byte first
-        return $code;
+        $third = \ord($chr[2] ?? "\0") ^ 0x80;
+        if ($third > 0x3F) {
+            return $first;
+        }
+
+        if ($first < 0xF0) {
+            $code_point = ($first & 0x0F) << 12 | $second << 6 | $third;
+
+            return $code_point < 0x800 ? $first : $code_point;
+        }
+
+        $fourth = \ord($chr[3] ?? "\0") ^ 0x80;
+        $code_point = ($first & 0x07) << 18 | $second << 12 | $third << 6 | $fourth;
+
+        return $fourth > 0x3F || $code_point < 0x10000 || $code_point > 0x10FFFF ? $first : $code_point;
     }
 
     /**
@@ -5042,10 +5061,21 @@ final class UTF8
             }
         }
 
-        // valid UTF-8 with a multi-byte character: to detect that again would cost about 100 times as much as the conversion
-        $detect_encoding = \preg_match('/[\x80-\xFF]/', $chr) !== 1 || !self::is_utf8_string($chr);
+        if (!self::is_utf8_string($chr)) {
+            // these are ASCII texts, so a broken sequence is none of them
+            $is_text_encoding = \in_array($encoding, ['HTML-ENTITIES', 'JSON', 'BASE64'], true);
 
-        return self::ord(self::encode($encoding, $chr, $detect_encoding, 'UTF-8'));
+            return self::ord($is_text_encoding ? $chr : self::convert_chr($chr, $encoding, 'UTF-8') ?? '');
+        }
+
+        $code_point = self::ord($chr);
+        $converted = self::convert_chr((string) self::chr($code_point), 'UTF-8', $encoding);
+        if ($converted === null) {
+            return 0;
+        }
+
+        // "?" is the default "mb_substitute_character()"
+        return $converted === '?' ? 0x3F : $code_point;
     }
 
     /**
@@ -5111,8 +5141,9 @@ final class UTF8
      *
      * EXAMPLE: <code>UTF8::range('κ', 'ζ'); // array('κ', 'ι', 'θ', 'η', 'ζ',)</code>
      *
-     * @param int|string $var1      <p>Numeric or hexadecimal code points, or a UTF-8 character to start from.</p>
-     * @param int|string $var2      <p>Numeric or hexadecimal code points, or a UTF-8 character to end at.</p>
+     * @param int|string $var1      <p>A numeric ("0" is U+0000, not the digit) or hexadecimal ("U+0041" or 4 to 6 digits)
+     *                              code point, or a UTF-8 character to start from.</p>
+     * @param int|string $var2      <p>The same, to end at.</p>
      * @param bool       $use_ctype <p>use ctype to detect numeric and hexadecimal, otherwise we will use a simple
      *                              "is_numeric"</p>
      * @param string     $encoding  [optional] <p>Set the charset for e.g. "mb_" function</p>
@@ -5133,10 +5164,6 @@ final class UTF8
         string $encoding = 'UTF-8',
         $step = 1
     ): array {
-        if (!$var1 || !$var2) {
-            return [];
-        }
-
         if ($step !== 1) {
             /**
              * @psalm-suppress RedundantConditionGivenDocblockType
@@ -5159,45 +5186,67 @@ final class UTF8
             throw new \RuntimeException('ext-ctype: is not installed');
         }
 
-        $is_digit = false;
-        $is_xdigit = false;
-
-        if ($use_ctype && \ctype_digit((string) $var1) && \ctype_digit((string) $var2)) {
-            $is_digit = true;
-            $start = (int) $var1;
-        } elseif ($use_ctype && \ctype_xdigit($var1) && \ctype_xdigit($var2)) {
-            $is_xdigit = true;
-            $start = (int) self::hex_to_int((string) $var1);
-        } elseif (!$use_ctype && \is_numeric($var1)) {
-            $start = (int) $var1;
-        } else {
-            $start = self::ord((string) $var1);
-        }
-
-        if (!$start) {
-            return [];
-        }
-
-        if ($is_digit) {
-            $end = (int) $var2;
-        } elseif ($is_xdigit) {
-            $end = (int) self::hex_to_int((string) $var2);
-        } elseif (!$use_ctype && \is_numeric($var2)) {
-            $end = (int) $var2;
-        } else {
-            $end = self::ord((string) $var2);
-        }
-
-        if (!$end) {
+        // "0050" is hexadecimal next to "004A" or "U+0041", otherwise decimal
+        $is_hex = $use_ctype && (self::is_hex_code_point($var1) || self::is_hex_code_point($var2));
+        $start = self::range_code_point($var1, $use_ctype, $is_hex);
+        $end = self::range_code_point($var2, $use_ctype, $is_hex);
+        if ($start === null || $end === null) {
             return [];
         }
 
         $array = [];
         foreach (\range($start, $end, $step) as $i) {
-            $array[] = (string) self::chr((int) $i, $encoding);
+            $chr = self::chr((int) $i, $encoding);
+            if ($chr !== null) {
+                $array[] = $chr;
+            }
         }
 
         return $array;
+    }
+
+    /**
+     * The code point of one end of "UTF8::range()".
+     *
+     * @param int|string $var
+     * @param bool       $use_ctype
+     * @param bool       $is_hex
+     *
+     * @return int|null null for empty input
+     */
+    private static function range_code_point($var, bool $use_ctype, bool $is_hex)
+    {
+        if (\is_int($var)) {
+            return $var;
+        }
+
+        $var = (string) $var;
+        if ($var === '') {
+            return null;
+        }
+
+        $code_point = $is_hex ? self::hex_to_int($var) : false;
+        if ($code_point !== false) {
+            return $code_point;
+        }
+
+        if ($use_ctype ? \ctype_digit($var) : \is_numeric($var)) {
+            return (int) $var;
+        }
+
+        return self::ord($var);
+    }
+
+    /**
+     * Whether it is a code point like "U+0041" or "004A" ("0041" can also be decimal).
+     *
+     * @param int|string $var
+     *
+     * @return bool
+     */
+    private static function is_hex_code_point($var): bool
+    {
+        return !\ctype_digit((string) $var) && self::hex_to_int((string) $var) !== false;
     }
 
     /**
@@ -6060,11 +6109,11 @@ final class UTF8
      *
      * @param string $char             <p>The Unicode character to be encoded as numbered entity.</p>
      * @param bool   $keep_ascii_chars <p>Set to <strong>true</strong> to keep ASCII chars.</>
-     * @param string $encoding         [optional] <p>Set the charset for e.g. "mb_" function</p>
+     * @param string $encoding         [optional] <p>The encoding of the character, if it is not UTF-8.</p>
      *
      *
      * @return string
-     *                <p>The HTML numbered entity for the given character.</p>
+     *                <p>The HTML numbered entity for the given character (always its Unicode code point).</p>
      *
      * @template T as string
      * @phpstan-param T $char
@@ -6085,6 +6134,10 @@ final class UTF8
             ASCII::is_ascii($char)
         ) {
             return $char;
+        }
+
+        if ($encoding !== 'UTF-8' && self::is_utf8_string($char)) {
+            $encoding = 'UTF-8';
         }
 
         return '&#' . self::ord($char, $encoding) . ';';
