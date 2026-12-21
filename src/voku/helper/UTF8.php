@@ -4830,8 +4830,13 @@ final class UTF8
             return $fallback;
         }
 
-        if (isset($STATIC_NORMALIZE_ENCODING_CACHE[$encoding])) {
+        // Keep repeated names cheap without retaining arbitrary caller input indefinitely.
+        $cacheable = !isset($encoding[45]);
+        if ($cacheable && isset($STATIC_NORMALIZE_ENCODING_CACHE[$encoding])) {
             return $STATIC_NORMALIZE_ENCODING_CACHE[$encoding];
+        }
+        if ($cacheable && \count($STATIC_NORMALIZE_ENCODING_CACHE) >= 1024) {
+            $STATIC_NORMALIZE_ENCODING_CACHE = [];
         }
 
         if (self::$ENCODINGS === null) {
@@ -4839,7 +4844,9 @@ final class UTF8
         }
 
         if (\in_array($encoding, self::$ENCODINGS, true)) {
-            $STATIC_NORMALIZE_ENCODING_CACHE[$encoding] = $encoding;
+            if ($cacheable) {
+                $STATIC_NORMALIZE_ENCODING_CACHE[$encoding] = $encoding;
+            }
 
             return $encoding;
         }
@@ -4918,7 +4925,9 @@ final class UTF8
             $encoding = $equivalences[$encoding_upper_helper];
         }
 
-        $STATIC_NORMALIZE_ENCODING_CACHE[$encoding_original] = $encoding;
+        if ($cacheable) {
+            $STATIC_NORMALIZE_ENCODING_CACHE[$encoding_original] = $encoding;
+        }
 
         return $encoding;
     }
@@ -6433,7 +6442,13 @@ final class UTF8
             $str = self::strtolower($str, $encoding, $clean_utf8, $lang, $try_to_keep_the_string_length);
         }
 
-        return (string) \preg_replace('/[\\-_\\s]+/u', $delimiter, $str);
+        return (string) \preg_replace_callback(
+            '/[\\-_\\s]+/u',
+            static function () use ($delimiter): string {
+                return $delimiter;
+            },
+            $str
+        );
     }
 
     /**
@@ -14514,9 +14529,10 @@ final class UTF8
          */
         static $RX_CLASS_CACHE = [];
 
-        $cache_key = $s . '_' . $class;
+        // Bound the complete key (including the separator) before concatenating it.
+        $cache_key = self::strlen_in_byte($s) + self::strlen_in_byte($class) < 256 ? $s . '_' . $class : null;
 
-        if (isset($RX_CLASS_CACHE[$cache_key])) {
+        if ($cache_key !== null && isset($RX_CLASS_CACHE[$cache_key])) {
             return $RX_CLASS_CACHE[$cache_key];
         }
 
@@ -14547,7 +14563,12 @@ final class UTF8
             $return = '(?:' . \implode('|', $class_array) . ')';
         }
 
-        $RX_CLASS_CACHE[$cache_key] = $return;
+        if ($cache_key !== null) {
+            if (\count($RX_CLASS_CACHE) >= 1024) {
+                $RX_CLASS_CACHE = [];
+            }
+            $RX_CLASS_CACHE[$cache_key] = $return;
+        }
 
         return $return;
     }
