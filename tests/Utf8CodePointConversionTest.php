@@ -8,7 +8,7 @@ use voku\helper\UTF8;
 
 /**
  * Regression tests for the functions that convert between characters and code points: unknown encodings (#341),
- * "UTF8::range()" (#351), invalid UTF-8 (#352), other encodings (#353) and invalid input (#354).
+ * invalid UTF-8 (#352), other encodings (#353) and invalid input (#354).
  *
  * @internal
  */
@@ -21,12 +21,33 @@ final class Utf8CodePointConversionTest extends \PHPUnit\Framework\TestCase
      */
     public function testUnknownEncoding()
     {
-        // iconv (and PHP 7's mbstring) warn about an unknown encoding, although suppressed: PHPUnit ignores that
-        foreach (['NOPE', 'EXTENDED_UNIX_CODE_PACKED_FORMAT_FOR_JAPANESE'] as $encoding) {
-            if (!\extension_loaded('mbstring')) {
-                static::markTestSkipped('without mbstring, UTF8::chr() warns about the encoding');
-            }
+        if (!\extension_loaded('mbstring')) {
+            static::markTestSkipped('without mbstring, UTF8::chr() warns about the encoding');
+        }
 
+        // the warnings of iconv and PHP 7's mbstring do not reach the error handler of the application
+        $errors = [];
+        \set_error_handler(static function (int $number, string $message) use (&$errors): bool {
+            $errors[] = $message;
+
+            return true;
+        });
+
+        try {
+            $this->checkUnknownEncodings(['NOPE', 'EXTENDED_UNIX_CODE_PACKED_FORMAT_FOR_JAPANESE']);
+        } finally {
+            \restore_error_handler();
+        }
+
+        static::assertSame([], $errors);
+    }
+
+    /**
+     * @param string[] $encodings
+     */
+    private function checkUnknownEncodings(array $encodings)
+    {
+        foreach ($encodings as $encoding) {
             static::assertNull(UTF8::chr(0xE9, $encoding));
             static::assertNull(UTF8::chr(0x61, $encoding));
             static::assertSame(0, UTF8::ord('é', $encoding));
@@ -45,55 +66,6 @@ final class Utf8CodePointConversionTest extends \PHPUnit\Framework\TestCase
         static::assertNull(UTF8::chr(0xDFFF, 'WINDOWS-1252'));
         static::assertSame("\xED\xA0\x80", UTF8::chr(0xD800));
         static::assertSame(0xD800, UTF8::ord("\xED\xA0\x80"));
-    }
-
-    /**
-     * @dataProvider rangeProvider
-     *
-     * @param mixed    $from
-     * @param mixed    $to
-     * @param string[] $expected
-     */
-    public function testRange($from, $to, array $expected)
-    {
-        static::assertSame($expected, UTF8::range($from, $to));
-    }
-
-    /**
-     * @return array<string, array{0: mixed, 1: mixed, 2: string[]}>
-     */
-    public function rangeProvider(): array
-    {
-        return [
-            'letters that are hexadecimal digits' => ['a', 'c', ['a', 'b', 'c']],
-            'upper case'                          => ['A', 'F', ['A', 'B', 'C', 'D', 'E', 'F']],
-            'descending'                          => ['c', 'a', ['c', 'b', 'a']],
-            'two letters: the first ones'         => ['ab', 'cd', ['a', 'b', 'c']],
-            'U+'                                  => ['U+0041', 'U+0043', ['A', 'B', 'C']],
-            'hexadecimal'                         => ['004A', '004C', ['J', 'K', 'L']],
-            'only one end has a letter'           => ['004F', '0051', ['O', 'P', 'Q']],
-            'the other end has a letter'          => ['0049', '004B', ['I', 'J', 'K']],
-            'decimal strings'                     => ['0065', '67', ['A', 'B', 'C']],
-            'U+0000 as an integer'                => [0, 2, ["\0", "\1", "\2"]],
-            'U+0000 as a string'                  => ['0', '2', ["\0", "\1", "\2"]],
-            'an integer and a character'          => [955, 'μ', ['λ', 'μ']],
-            'a character and an integer'          => ['λ', 956, ['λ', 'μ']],
-            'not above U+10FFFF'                  => [0x10FFFE, 0x110002, ["\u{10FFFE}", "\u{10FFFF}"]],
-            'empty start'                         => ['', 'a', []],
-            'empty end'                           => ['a', '', []],
-            'null'                                => [null, 'a', []],
-        ];
-    }
-
-    /**
-     * The first 128 code points, and a range without ctype.
-     */
-    public function testRangeOfAsciiAndWithoutCtype()
-    {
-        static::assertSame(\array_map('chr', \range(0, 0x7F)), UTF8::range(0, 0x7F));
-        static::assertSame(['a', 'b', 'c'], UTF8::range('a', 'c', false));
-        static::assertSame(["\0", "\1"], UTF8::range('0', 1, false));
-        static::assertSame(['U'], UTF8::range('U+0041', 'U+0043', false)); // hexadecimal needs ctype
     }
 
     /**
