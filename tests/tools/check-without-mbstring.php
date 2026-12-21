@@ -63,6 +63,10 @@ $cases = [
     ['string', [0x61, 0xD83D, 0x62], 'ab'],
     ['string', [0x110000, 0x41], 'A'],
     ['string', [246, 228, 252], 'öäü'],
+    // longer lists: only ASCII is converted at once without mbstring
+    ['string', \array_fill(0, 5000, 0x61), \str_repeat('a', 5000)],
+    ['string', \array_fill(0, 20, 0xFC), \str_repeat('ü', 20)],
+    ['string', \array_merge(\array_fill(0, 20, 0x4E2D), [0x1F642, 0xD83D, 0x110000]), \str_repeat('中', 20) . '🙂'],
 ];
 foreach ($cases as [$function, $input, $expected]) {
     $actual = UTF8::$function($input);

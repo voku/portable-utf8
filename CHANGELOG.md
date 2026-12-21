@@ -22,6 +22,10 @@
 - Fix: `UTF8::str_delimit()` keeps a delimiter such as `$0` (without mbregex) or `\0` (with it) as it is (#329): `str_delimit('foo bar', '$0')` gave `'foo bar'`, now `'foo$0bar'`.
 - Fix: without mbregex (always from PHP 8.6 on), `UTF8::is_alpha()`, `is_alphanumeric()`, `is_lowercase()`, `is_uppercase()`, `is_blank()`, `has_lowercase()`, `has_uppercase()`, `has_whitespace()` and `collapse_whitespace()` give the same results as with it (#329): `Ⅷ` is upper case, `ª` lower case, vowel signs of Indic scripts are alphabetic, `½` is not alphanumeric and U+180E is no whitespace. Only letters that the Unicode version of PCRE does not know yet can differ.
 - Performance: `UTF8::strrev()` without intl and `UTF8::wordwrap()` take linear time (#355). For 16,000 Russian characters, `strrev()` takes 0.8 ms instead of 312 ms, and `wordwrap()` 2 ms instead of 12 ms.
+- Faster `UTF8::string()`, with the same results (#350). Measured on PHP 8.3:
+  - **Long lists** without surrogates or invalid values are converted at once. 20,000 code points take 0.28 to 0.34 ms instead of 1.4 to 3.6 ms. Without mbstring this works for ASCII only; other text takes 1.0 to 1.4 ms instead of 1.6 to 4.3 ms.
+  - **Short lists**, up to 16 code points, and all others are encoded directly instead of through `UTF8::chr()`. ASCII takes about half the time or less, CJK about the same.
+  - **What costs more.** Lists of surrogate pairs take up to 30% longer. A list of a million code points needs 20 MB of temporary memory instead of 4 MB; one of 20,000 needs less than before (0.4 MB instead of 1.2 MB).
 
 ### 7.1.4 (2026-12-19)
 
