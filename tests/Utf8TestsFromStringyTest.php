@@ -2622,6 +2622,29 @@ final class Utf8TestsFromStringyTest extends \PHPUnit\Framework\TestCase
         static::assertSame($expected, $result);
     }
 
+    public function testIsSerializedDoesNotCreateObjects()
+    {
+        $classes = [];
+        $autoload = static function (string $class) use (&$classes) {
+            $classes[] = $class;
+        };
+        \spl_autoload_register($autoload, true, true);
+
+        try {
+            static::assertTrue(UTF8::is_serialized('O:11:"FooNotFound":0:{}'));
+            static::assertTrue(UTF8::is_serialized('a:1:{i:0;O:11:"FooNotFound":0:{}}'));
+            static::assertFalse(UTF8::is_serialized('O:11:"FooNotFound":0:{'));
+
+            // unserialize() throws an exception, if it is allowed to create these objects
+            static::assertTrue(UTF8::is_serialized('O:7:"Closure":0:{}'));
+            static::assertTrue(UTF8::is_serialized('O:8:"DateTime":0:{}'));
+        } finally {
+            \spl_autoload_unregister($autoload);
+        }
+
+        static::assertNotContains('FooNotFound', $classes);
+    }
+
     /**
      * @dataProvider isUpperCaseProvider()
      *

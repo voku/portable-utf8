@@ -4113,10 +4113,10 @@ final class UTF8
         }
 
         /** @noinspection PhpUsageOfSilenceOperatorInspection */
-        /** @noinspection UnserializeExploitsInspection */
+        // "allowed_classes" => false: "$str" can be any input, so no object from it is created
         return $str === 'b:0;'
                ||
-               @\unserialize($str, []) !== false;
+               @\unserialize($str, ['allowed_classes' => false]) !== false;
     }
 
     /**
