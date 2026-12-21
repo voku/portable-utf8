@@ -174,12 +174,12 @@ final class Utf8CodepointsChrOrdTest extends \PHPUnit\Framework\TestCase
         // input of up to 4 bytes is a key (also several characters, or a broken sequence); a longer one is not (its key
         // would hold the whole input)
         static::assertSame(0x61, u::ord('ab', 'ISO-8859-1'));
-        static::assertArrayHasKey('ab_ISO-8859-1', $staticCache('ord'));
+        static::assertArrayHasKey('2ab_ISO-8859-1', $staticCache('ord'));
         $long = \str_repeat('a', 1000);
         static::assertSame(0x61, u::ord($long, 'ISO-8859-1'));
         static::assertSame(0x61, u::ord($long, 'ISO-8859-1')); // again: also right without a cached result
         foreach (\array_keys($staticCache('ord')) as $key) {
-            static::assertLessThanOrEqual(4 + 1 + 45, \strlen((string) $key));
+            static::assertLessThanOrEqual(1 + 4 + 1 + 45, \strlen((string) $key));
         }
 
         // an encoding name longer than any encoding has is no part of a key (it would be kept in memory)
@@ -192,7 +192,15 @@ final class Utf8CodepointsChrOrdTest extends \PHPUnit\Framework\TestCase
 
         // the longest name in the list of encodings (45 bytes) is still part of a key
         static::assertSame(0x61, @u::ord('a', 'EXTENDED_UNIX_CODE_PACKED_FORMAT_FOR_JAPANESE'));
-        static::assertArrayHasKey('a_EXTENDED_UNIX_CODE_PACKED_FORMAT_FOR_JAPANESE', $staticCache('ord'));
+        static::assertArrayHasKey('1a_EXTENDED_UNIX_CODE_PACKED_FORMAT_FOR_JAPANESE', $staticCache('ord'));
+    }
+
+    public function testOrdCacheKeepsInputAndEncodingApart()
+    {
+        // an encoding name can contain the separator of the key: '' in "_NOPE" and '_' in "NOPE" are two entries
+        static::assertSame(0, @u::ord('', '_NOPE'));
+        static::assertSame(0x5F, @u::ord('_', 'NOPE'));
+        static::assertSame(0, @u::ord('', '_NOPE'));
     }
 
     public function testChrAndOrdGiveWhatTheFormerImplementationGaveForEveryCodePointAndBrokenInput()

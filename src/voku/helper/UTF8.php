@@ -5030,8 +5030,9 @@ final class UTF8
             if ($encoding !== 'UTF-8') {
                 // a key is at most 4 bytes of input (one UTF-8 character long; such an input can also be several
                 // characters or a broken sequence, the result depends only on its bytes) and an encoding name no
-                // longer than any encoding has (the longest has 45 bytes): a longer one would be kept in memory
-                $cache_key = isset($chr[4]) || isset($encoding[64]) ? null : $chr . '_' . $encoding;
+                // longer than any encoding has (the longest has 45 bytes): a longer one would be kept in memory; the
+                // length comes first, or '' in "JIS_X0201" and '_JIS' in "X0201" would have the same key
+                $cache_key = isset($chr[4]) || isset($encoding[64]) ? null : \strlen($chr) . $chr . '_' . $encoding;
                 if ($cache_key !== null && isset($CHAR_CACHE[$cache_key])) {
                     return $CHAR_CACHE[$cache_key];
                 }
