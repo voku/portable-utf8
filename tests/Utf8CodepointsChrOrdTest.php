@@ -138,6 +138,61 @@ final class Utf8CodepointsChrOrdTest extends \PHPUnit\Framework\TestCase
         static::assertSame($code_points, u::codepoints($str));
     }
 
+    public function testStringIsTheSameForShortAndLongLists()
+    {
+        // a longer list of integers is converted at once, in parts of 4096, and anything else code point by code point
+        $parts = [
+            'ASCII'                  => [[0x61, 0x00, 0x7F], "a\0\x7F"],
+            'Latin-1'                => [[0x61, 0xDF, 0xFF], 'aßÿ'],
+            'BMP'                    => [[0x61, 0xDF, 0x4E2D, 0xD7FF], "aß中\u{D7FF}"],
+            'all lengths'            => [[0x61, 0x80, 0x7FF, 0x800, 0xE000, 0xFFFE, 0xFFFF, 0xFEFF, 0x10000, 0x10FFFF], "a\u{80}\u{7FF}\u{800}\u{E000}\u{FFFE}\u{FFFF}\u{FEFF}\u{10000}\u{10FFFF}"],
+            'pair'                   => [[0x61, 0xD83D, 0xDE42], 'a🙂'],
+            'pair and more'          => [[0xD83D, 0xDE42, 0xFF21, 0x1F642], '🙂Ａ🙂'],
+            'lone surrogates'        => [[0x61, 0xD83D, 0x4E2D, 0xDE42, 0xFF21], 'a中Ａ'],
+            'high surrogates'        => [[0x61, 0xD83D], 'a'],
+            'out of range'           => [[0x61, 0x110000, 0x4E2D, -1, 0xDF], 'a中ß'],
+            'more than 32 bits'      => [[0x61, 0x100000041, 0x4E2D], 'a中'],
+            'less than -32 bits'     => [[0x61, -0xFFFFFFBF, 0x4E2D], 'a中'],
+            'ASCII and negative'     => [[0x61, -1, -0xFFFFFFBF, 0x62], 'ab'],
+            'numeric strings'        => [['97', '223', '20013', '1114112', '-1'], 'aß中'],
+            'string between numbers' => [[0x61, '223', 0x4E2D], 'aß中'],
+            'not only numbers'       => [[0, true, 0x100000041, 0x4E2D], "\0\x01中"], // "true" is their "max()"
+            'null and negative'      => [[null, -5, 0x61], "\0a"], // "null" is their "min()"
+        ];
+        foreach ($parts as $name => list($code_points, $expected)) {
+            $list = [];
+            $str = '';
+            for ($i = 1; $i <= 5000; ++$i) {
+                foreach ($code_points as $code_point) {
+                    $list[] = $code_point;
+                }
+                $str .= $expected;
+
+                if ($i > 20 && $i !== 5000) {
+                    continue;
+                }
+
+                static::assertTrue($str === u::string($list), $name . ' * ' . $i);
+
+                // the keys do not matter: with gaps, and strings
+                $with_gaps = [];
+                $with_names = [];
+                foreach ($list as $key => $code_point) {
+                    $with_gaps[$key * 3 + 5] = $code_point;
+                    $with_names['key ' . $key] = $code_point;
+                }
+                static::assertTrue($str === u::string($with_gaps), $name . ' * ' . $i . ', keys with gaps');
+                static::assertTrue($str === u::string($with_names), $name . ' * ' . $i . ', string keys');
+            }
+        }
+
+        // a surrogate pair at each position around the end of the first part
+        for ($i = 4090; $i <= 4100; ++$i) {
+            $list = \array_merge(\array_fill(0, $i, 0x4E2D), [0xD83D, 0xDE42, 0xFF21]);
+            static::assertTrue(\str_repeat('中', $i) . '🙂Ａ' === u::string($list), 'pair at ' . $i);
+        }
+    }
+
     /**
      * chr() and ord() are computed, not cached: no memory stays behind, however many distinct characters, long inputs
      * or encoding names a process sees.

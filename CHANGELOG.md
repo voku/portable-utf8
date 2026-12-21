@@ -15,6 +15,10 @@
 - Fix: the cache of `UTF8::normalize_encoding()` no longer grows without a bound (#340). It holds at most 1,024 names and is emptied when it is full; a name longer than any encoding has (45 bytes) is not cached. Before, 20,000 calls with distinct names of about 115 bytes kept 7.7 MB. The results are the same.
 - Fix: the cache of the character classes for `UTF8::strpbrk()`, `UTF8::strspn()`, `UTF8::strcspn()` and `UTF8::str_to_words()` no longer grows without a bound (#339). It holds at most 1,024 entries with keys of at most 256 bytes and is emptied when it is full; a longer list of characters is not cached. The results are the same.
 - Fix: `UTF8::str_delimit()` without mbregex keeps a delimiter such as `$0` or `${0}` as it is, as with mbregex (#329): `str_delimit('foo bar', '$0')` gave `'foo bar'`, now `'foo$0bar'`.
+- Faster `UTF8::string()`, with the same results (#350). Measured on PHP 8.3:
+  - **Long lists** without surrogates or invalid values are converted at once. 20,000 code points take 0.28 to 0.34 ms instead of 1.4 to 3.6 ms. Without mbstring this works for ASCII only; other text takes 1.0 to 1.4 ms instead of 1.6 to 4.3 ms.
+  - **Short lists**, up to 16 code points, and all others are encoded directly instead of through `UTF8::chr()`. ASCII takes about half the time or less, CJK about the same.
+  - **What costs more.** Lists of surrogate pairs take up to 30% longer. A list of a million code points needs 20 MB of temporary memory instead of 4 MB; one of 20,000 needs less than before (0.4 MB instead of 1.2 MB).
 
 ### 7.1.4 (2026-12-19)
 
