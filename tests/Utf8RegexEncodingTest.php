@@ -159,6 +159,9 @@ final class Utf8RegexEncodingTest extends \PHPUnit\Framework\TestCase
         $this->withoutMbregex($check);
     }
 
+    /**
+     * Calls it with mbregex switched off in "UTF8::$SUPPORT".
+     */
     private function withoutMbregex(callable $call)
     {
         UTF8::checkForSupport();

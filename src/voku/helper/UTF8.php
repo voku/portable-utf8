@@ -11090,9 +11090,6 @@ final class UTF8
             return '';
         }
 
-        // init
-        $reversed = '';
-
         if ($encoding === 'UTF-8' && self::$SUPPORT['intl'] === true) {
             if (self::$INTL_GRAPHEME_KEEPS_EMOJI === null) {
                 self::$INTL_GRAPHEME_KEEPS_EMOJI = \defined('INTL_ICU_VERSION')
@@ -11117,9 +11114,28 @@ final class UTF8
             $str = self::emoji_encode($str, true);
         }
 
+        $reversed = self::strrev_characters($str, $encoding);
+
+        return $hasEmojiData ? self::emoji_decode($reversed, true) : $reversed;
+    }
+
+    /**
+     * "UTF8::strrev()" without intl or with another encoding: the characters in the reverse sequence.
+     *
+     * @param string $str
+     * @param string $encoding
+     *
+     * @return string
+     */
+    private static function strrev_characters(string $str, string $encoding): string
+    {
         if ($encoding === 'UTF-8' && self::is_utf8_string($str)) {
-            $reversed = \implode('', \array_reverse(self::str_split($str)));
-        } elseif ($encoding === 'UTF-8') {
+            return \implode('', \array_reverse(self::str_split($str)));
+        }
+
+        $reversed = '';
+
+        if ($encoding === 'UTF-8') {
             // invalid UTF-8: the characters as mbstring sees them
             $i = (int) \mb_strlen($str, 'UTF-8');
             while ($i--) {
@@ -11128,20 +11144,18 @@ final class UTF8
                     $reversed .= $reversed_tmp;
                 }
             }
-        } else {
-            $encoding = self::normalize_encoding($encoding, 'UTF-8');
 
-            $i = (int) self::strlen($str, $encoding);
-            while ($i--) {
-                $reversed_tmp = self::substr($str, $i, 1, $encoding);
-                if ($reversed_tmp !== false) {
-                    $reversed .= $reversed_tmp;
-                }
-            }
+            return $reversed;
         }
 
-        if ($hasEmojiData) {
-            return self::emoji_decode($reversed, true);
+        $encoding = self::normalize_encoding($encoding, 'UTF-8');
+
+        $i = (int) self::strlen($str, $encoding);
+        while ($i--) {
+            $reversed_tmp = self::substr($str, $i, 1, $encoding);
+            if ($reversed_tmp !== false) {
+                $reversed .= $reversed_tmp;
+            }
         }
 
         return $reversed;
