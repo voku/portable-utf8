@@ -2622,6 +2622,9 @@ final class Utf8TestsFromStringyTest extends \PHPUnit\Framework\TestCase
         static::assertSame($expected, $result);
     }
 
+    /**
+     * The check loads no class, so no code of the application runs.
+     */
     public function testIsSerializedDoesNotCreateObjects()
     {
         $classes = [];

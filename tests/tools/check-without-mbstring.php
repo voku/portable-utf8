@@ -20,12 +20,14 @@ if (\extension_loaded('mbstring')) {
 
 $failures = [];
 
-/** @var array{lower: array<string, array{0: string, 1: string}>, upper: array<string, array{0: string, 1: string}>} $data */
+/** @var array{lower: array<string, array{0: string, 1: string}>, upper: array<string, array{0: string, 1: string}>, title: array<string, array{0: string, 1: string}>} $data */
 $data = \json_decode((string) \file_get_contents(__DIR__ . '/../fixtures/case_mappings.json'), true);
-foreach (['lower', 'upper'] as $kind) {
+$data['title'] += $data['upper'];
+$functions = ['lower' => 'strtolower', 'upper' => 'strtoupper', 'title' => 'titlecase'];
+foreach ($functions as $kind => $function) {
     foreach ($data[$kind] as $char => [$expected, $version]) {
         $char = (string) $char;
-        $actual = $kind === 'lower' ? UTF8::strtolower($char) : UTF8::strtoupper($char);
+        $actual = UTF8::$function($char);
         if ($actual !== $expected) {
             $failures[] = \sprintf('%s U+%04X %s => %s (expected %s, Unicode %s)', $kind, UTF8::ord($char), $char, $actual, $expected, $version);
         }
@@ -38,6 +40,9 @@ $cases = [
     ['strtolower', 'ΌΣΟΣ', 'όσος'],
     ['strtolower', 'Σ', 'σ'],
     ['strtoupper', 'straße', 'STRASSE'],
+    ['titlecase', "o'neill DON'T a,b", "O'neill Don't A,B"],
+    ['titlecase', 'ΟΔΟΣ ΤΗΣ', 'Οδος Της'],
+    ['titlecase', "\u{345}a ǆungla", "\u{399}A ǅungla"],
 ];
 foreach ($cases as [$function, $input, $expected]) {
     $actual = UTF8::$function($input);

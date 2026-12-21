@@ -26,18 +26,19 @@ namespace voku\helper;
 final class UTF8
 {
     /**
-     * The most entries each code point cache of "UTF8::chr()" and "UTF8::ord()" holds (one per encoding kind): a full cache
-     * is emptied before the next entry, so a long-running process does not grow it without a bound.
-     */
-    private const CODE_POINT_CACHE_LIMIT = 16384;
-
-    /**
      * The chars of "\\s" in "mb_ereg_replace()" (Oniguruma, UTF-8), as a PCRE char class: the default chars of
      * "UTF8::trim()", "UTF8::ltrim()" and "UTF8::rtrim()" (PCRE "\\s" with "/u" also matches U+180E).
      *
      * @var string
      */
     private const TRIM_WHITESPACE = '[\t-\r \x{85}\x{A0}\x{1680}\x{2000}-\x{200A}\x{2028}\x{2029}\x{202F}\x{205F}\x{3000}]';
+
+    /**
+     * see "regex_class()"
+     *
+     * @var array{lower: string, upper: string, alpha: string}|null
+     */
+    private static $REGEX_CLASSES;
 
     /**
      * Bom => Byte-Length
@@ -262,6 +263,40 @@ final class UTF8
      * @var array{sigma: string, cased: string, ignorable: string}|null
      */
     private static $FINAL_SIGMA_REGEX;
+
+    /**
+     * Which strings "mb_convert_case()" does not titlecase like PHP >= 8.3 here: a regex (as for UTF8::strtolower());
+     * '': none; null: not checked yet.
+     *
+     * @var string|null
+     */
+    private static $TITLECASE_CHECK;
+
+    /**
+     * What "mb_convert_case()" gets right for UTF8::titlecase() since PHP 7.3 (words and full mappings) and since
+     * PHP 8.3 (the Final Sigma rule and the letters of Unicode 14).
+     *
+     * @var array<string, string>
+     */
+    private static $TITLECASE_PROBES = [
+        "o'neill a,b ǆa ßa ﬃ ᾀ ა" => "O'neill A,B ǅa Ssa Ffi ᾈ ა",
+        'ΑΣ ꟁa 𐖗a'                => 'Ας Ꟁa 𐕰a',
+    ];
+
+    /**
+     * A word for UTF8::titlecase(): a cased letter, and the cased and case-ignorable characters after it; or an iota
+     * subscript (U+0345) outside of a word.
+     *
+     * @var string|null
+     */
+    private static $TITLECASE_WORD_REGEX;
+
+    /**
+     * The titlecase mappings that differ from the uppercase ones ("data/case_title.php").
+     *
+     * @var array<string, string>
+     */
+    private static $CASE_TITLE = [];
 
     /**
      * @var string[]|null
@@ -644,41 +679,71 @@ final class UTF8
      * EXAMPLE: <code>UTF8::chr(0x2603); // '☃'</code>
      *
      * @param int    $code_point <p>The code point for which to generate a character.</p>
-     * @param string $encoding   [optional] <p>Default is UTF-8</p>
+     * @param string $encoding   [optional] <p>The encoding of the result. Default is UTF-8</p>
      *
      *
      * @return string|null
-     *                     <p>Multi-byte character, returns null on failure or empty input.</p>
+     *                     <p>The character, or null on failure: a code point below 0 or above U+10FFFF, or an unknown
+     *                     encoding. A surrogate (U+D800 to U+DFFF) gives three bytes in UTF-8, like
+     *                     "IntlChar::chr()", and null in another encoding.</p>
      */
     public static function chr($code_point, string $encoding = 'UTF-8')
     {
-        // init
-        /**
-         * @psalm-suppress ImpureStaticVariable
-         *
-         * @var array<string,string>
-         */
-        static $CHAR_CACHE = [];
-
-        /**
-         * @psalm-suppress ImpureStaticVariable
-         *
-         * @var array<int,string> UTF-8: the code point is the key (no key to build on each call)
-         */
-        static $UTF8_CACHE = [];
-
-        // the common case first: a UTF-8 character that was built before (the checks below change nothing for it)
-        if ($encoding === 'UTF-8' && \is_int($code_point) /* @phpstan-ignore-line | hack for bad inputs */ && isset($UTF8_CACHE[$code_point])) {
-            return $UTF8_CACHE[$code_point];
+        if ($encoding !== 'UTF-8') {
+            return self::chr_in_encoding($code_point, $encoding);
         }
 
-        if ($encoding !== 'UTF-8' && $encoding !== 'CP850') {
+        // computed, not cached: no difference in a typical request (see "voku/portable-utf8-benchmark")
+
+        // no character below 0 and above U+10FFFF: "null" like "IntlChar::chr()"
+        if (
+            !\is_int($code_point) /* @phpstan-ignore-line | hack for bad inputs */
+            ||
+            $code_point < 0
+            ||
+            $code_point > 0x10FFFF
+        ) {
+            return null;
+        }
+
+        if ($code_point < 0x80) {
+            return \chr($code_point);
+        }
+
+        if ($code_point < 0x800) {
+            return \chr(0xC0 | ($code_point >> 6)) . \chr(0x80 | ($code_point & 0x3F));
+        }
+
+        if ($code_point < 0x10000) {
+            return \chr(0xE0 | ($code_point >> 12)) .
+                   \chr(0x80 | (($code_point >> 6) & 0x3F)) .
+                   \chr(0x80 | ($code_point & 0x3F));
+        }
+
+        return \chr(0xF0 | ($code_point >> 18)) .
+               \chr(0x80 | (($code_point >> 12) & 0x3F)) .
+               \chr(0x80 | (($code_point >> 6) & 0x3F)) .
+               \chr(0x80 | ($code_point & 0x3F));
+    }
+
+    /**
+     * "UTF8::chr()" for an encoding other than UTF-8.
+     *
+     * @param int    $code_point
+     * @param string $encoding
+     *
+     * @return string|null
+     */
+    private static function chr_in_encoding($code_point, string $encoding)
+    {
+        if ($encoding !== 'CP850') {
             $encoding = self::normalize_encoding($encoding, 'UTF-8');
+            if ($encoding === 'UTF-8') {
+                return self::chr($code_point);
+            }
         }
 
         if (
-            $encoding !== 'UTF-8'
-            &&
             $encoding !== 'ISO-8859-1'
             &&
             $encoding !== 'WINDOWS-1252'
@@ -691,69 +756,83 @@ final class UTF8
             \trigger_error('UTF8::chr() without mbstring cannot handle "' . $encoding . '" encoding', \E_USER_WARNING);
         }
 
-        if (
-            !\is_int($code_point) /* @phpstan-ignore-line | hack for bad inputs */
-            ||
-            $code_point < 0
-        ) {
-            return null;
+        $chr = self::chr($code_point);
+
+        if ($chr === null || ($code_point >= 0xD800 && $code_point <= 0xDFFF)) {
+            return null; // no character, also a surrogate
         }
 
-        if ($encoding === 'UTF-8') {
-            $cache = &$UTF8_CACHE;
-            $cache_key = $code_point;
-        } elseif (!isset($encoding[64])) {
-            $cache = &$CHAR_CACHE;
-            $cache_key = $code_point . '_' . $encoding;
-        } else {
-            // no encoding has a name this long (the longest has 45 bytes): not cached, so the name is not kept as key
-            $cache = [];
-            $cache_key = null;
-        }
-        if ($cache_key !== null && isset($cache[$cache_key])) {
-            return $cache[$cache_key];
+        return self::convert_chr($chr, 'UTF-8', $encoding);
+    }
+
+    /**
+     * Converts a character from one known encoding to another: without the detection of "UTF8::encode()", which costs
+     * about 100 times as much as the conversion, and the same on PHP 7 and 8 for an unknown encoding.
+     *
+     * @param string $chr
+     * @param string $from
+     * @param string $to
+     *
+     * @return string|null "?" for a character that the encoding does not have, null for an unknown encoding
+     */
+    private static function convert_chr(string $chr, string $from, string $to)
+    {
+        if (\in_array($from === 'UTF-8' ? $to : $from, ['ISO-8859-1', 'HTML-ENTITIES', 'JSON', 'BASE64'], true)) {
+            return self::encode($to, $chr, false, $from);
         }
 
-        if ($code_point < 0x80) { // only for "simple"-chars
-            $chr = \chr($code_point);
-        } elseif (self::$SUPPORT['intlChar'] === true) {
-            // like "IntlChar::chr()"; before, its "null" went on to UTF8::encode() for other encodings (TypeError)
-            if ($code_point > 0x10FFFF) {
-                return null;
+        // an unknown encoding or character gives a warning (mbstring on PHP 7, iconv): with "@", the error handler of the
+        // application would still get it
+        \set_error_handler(static function (): bool {
+            return true;
+        });
+
+        try {
+            // for an unknown "$from", PHP 7 would convert from the internal encoding (PHP 8 throws an exception)
+            if (
+                self::$SUPPORT['mbstring'] === true
+                &&
+                (\PHP_VERSION_ID >= 80000 || \mb_check_encoding('', $from))
+            ) {
+                $return = \mb_convert_encoding($chr, $to, $from);
+                if (\is_string($return)) {
+                    return $return;
+                }
             }
-
-            $chr = \IntlChar::chr($code_point);
-        } elseif ($code_point <= 0x7FF) {
-            // fallback via vanilla php
-            $chr = \chr(($code_point >> 6) + 0xC0) .
-                   \chr(($code_point & 0x3F) + 0x80);
-        } elseif ($code_point <= 0xFFFF) {
-            $chr = \chr(($code_point >> 12) + 0xE0) .
-                   \chr((($code_point >> 6) & 0x3F) + 0x80) .
-                   \chr(($code_point & 0x3F) + 0x80);
-        } elseif ($code_point <= 0x10FFFF) {
-            $chr = \chr(($code_point >> 18) + 0xF0) .
-                   \chr((($code_point >> 12) & 0x3F) + 0x80) .
-                   \chr((($code_point >> 6) & 0x3F) + 0x80) .
-                   \chr(($code_point & 0x3F) + 0x80);
-        } else {
-            // above U+10FFFF there is no character; "null" like "IntlChar::chr()" (before: invalid UTF-8 up to
-            // 0x3FFFFF, "????" in other encodings)
-            return null;
+        } catch (\ValueError $exception) {
+            // an unknown encoding on PHP 8: maybe iconv knows it
+        } finally {
+            \restore_error_handler();
         }
 
-        if ($encoding !== 'UTF-8') {
-            $chr = $code_point < 0x80 ? self::encode($encoding, $chr, false, 'UTF-8') : self::encode($encoding, $chr);
-        }
+        return self::convert_chr_iconv($chr, $from, $to);
+    }
 
-        if ($cache_key !== null) {
-            if (\count($cache) >= self::CODE_POINT_CACHE_LIMIT) {
-                $cache = []; // full: start again, so it holds the characters of the text at hand
+    /**
+     * "convert_chr()" with iconv.
+     *
+     * @param string $chr
+     * @param string $from
+     * @param string $to
+     *
+     * @return string|null
+     */
+    private static function convert_chr_iconv(string $chr, string $from, string $to)
+    {
+        \set_error_handler(static function (): bool {
+            return true;
+        });
+
+        try {
+            $return = \iconv($from, $to, $chr);
+            if ($return === false) {
+                $return = \iconv($from, $to, '?');
             }
-            $cache[$cache_key] = $chr;
+        } finally {
+            \restore_error_handler();
         }
 
-        return $chr;
+        return $return === false ? null : $return;
     }
 
     /**
@@ -860,45 +939,11 @@ final class UTF8
      *
      *
      * @return int
+     *             <p>The same as "UTF8::ord()".</p>
      */
     public static function chr_to_decimal(string $char): int
     {
-        if (self::$SUPPORT['iconv'] === true) {
-            $chr_tmp = \iconv('UTF-8', 'UCS-4LE', $char);
-            if ($chr_tmp !== false) {
-                /** @phpstan-ignore-next-line - "unpack": only false if the format string contains errors */
-                return \unpack('V', $chr_tmp)[1];
-            }
-        }
-
-        $code = self::ord($char[0]);
-        $bytes = 1;
-
-        if (!($code & 0x80)) {
-            // 0xxxxxxx
-            return $code;
-        }
-
-        if (($code & 0xe0) === 0xc0) {
-            // 110xxxxx
-            $bytes = 2;
-            $code &= ~0xc0;
-        } elseif (($code & 0xf0) === 0xe0) {
-            // 1110xxxx
-            $bytes = 3;
-            $code &= ~0xe0;
-        } elseif (($code & 0xf8) === 0xf0) {
-            // 11110xxx
-            $bytes = 4;
-            $code &= ~0xf0;
-        }
-
-        for ($i = 2; $i <= $bytes; ++$i) {
-            // 10xxxxxx
-            $code = ($code << 6) + (self::ord($char[$i - 1]) & ~0x80);
-        }
-
-        return $code;
+        return self::ord($char);
     }
 
     /**
@@ -1202,7 +1247,7 @@ final class UTF8
             return \trim(self::mb_ereg_replace_utf8('[[:space:]]+', ' ', $str));
         }
 
-        return \trim(self::regex_replace($str, '[[:space:]]+', ' '));
+        return \trim(self::regex_replace($str, self::TRIM_WHITESPACE . '+', ' '));
     }
 
     /**
@@ -1417,11 +1462,7 @@ final class UTF8
      */
     public static function emoji_from_country_code(string $country_code_iso_3166_1): string
     {
-        if ($country_code_iso_3166_1 === '') {
-            return '';
-        }
-
-        if (self::strlen($country_code_iso_3166_1) !== 2) {
+        if (\preg_match('/^[a-zA-Z]{2}$/D', $country_code_iso_3166_1) !== 1) {
             return '';
         }
 
@@ -2956,7 +2997,7 @@ final class UTF8
             return self::mb_ereg_match_utf8('.*[[:lower:]]', $str);
         }
 
-        return self::str_matches_pattern($str, '.*[[:lower:]]');
+        return self::str_matches_pattern($str, self::regex_class('lower'));
     }
 
     /**
@@ -2974,7 +3015,7 @@ final class UTF8
             return self::mb_ereg_match_utf8('.*[[:space:]]', $str);
         }
 
-        return self::str_matches_pattern($str, '.*[[:space:]]');
+        return self::str_matches_pattern($str, self::TRIM_WHITESPACE);
     }
 
     /**
@@ -2992,7 +3033,7 @@ final class UTF8
             return self::mb_ereg_match_utf8('.*[[:upper:]]', $str);
         }
 
-        return self::str_matches_pattern($str, '.*[[:upper:]]');
+        return self::str_matches_pattern($str, self::regex_class('upper'));
     }
 
     /**
@@ -3036,7 +3077,7 @@ final class UTF8
             return false;
         }
 
-        if (\preg_match('/^(?:\\\u|U\+|)([a-zA-Z0-9]{4,6})$/', $hexdec, $match)) {
+        if (\preg_match('/^(?:\\\u|U\+|)([a-fA-F0-9]{4,6})$/D', $hexdec, $match)) {
             return \intval($match[1], 16);
         }
 
@@ -3653,7 +3694,7 @@ final class UTF8
             return self::mb_ereg_match_utf8('^[[:alpha:]]*$', $str);
         }
 
-        return self::str_matches_pattern($str, '^[[:alpha:]]*$');
+        return self::str_matches_pattern($str, '^' . self::regex_class('alpha') . '*$');
     }
 
     /**
@@ -3671,7 +3712,7 @@ final class UTF8
             return self::mb_ereg_match_utf8('^[[:alnum:]]*$', $str);
         }
 
-        return self::str_matches_pattern($str, '^[[:alnum:]]*$');
+        return self::str_matches_pattern($str, '^' . self::regex_class('alnum') . '*$');
     }
 
     /**
@@ -3857,7 +3898,7 @@ final class UTF8
             return self::mb_ereg_match_utf8('^[[:space:]]*$', $str);
         }
 
-        return self::str_matches_pattern($str, '^[[:space:]]*$');
+        return self::str_matches_pattern($str, '^' . self::TRIM_WHITESPACE . '*$');
     }
 
     /**
@@ -4060,7 +4101,7 @@ final class UTF8
             return self::mb_ereg_match_utf8('^[[:lower:]]*$', $str);
         }
 
-        return self::str_matches_pattern($str, '^[[:lower:]]*$');
+        return self::str_matches_pattern($str, '^' . self::regex_class('lower') . '*$');
     }
 
     /**
@@ -4101,7 +4142,7 @@ final class UTF8
             return self::mb_ereg_match_utf8('^[[:upper:]]*$', $str);
         }
 
-        return self::str_matches_pattern($str, '^[[:upper:]]*$');
+        return self::str_matches_pattern($str, '^' . self::regex_class('upper') . '*$');
     }
 
     /**
@@ -4685,6 +4726,28 @@ final class UTF8
     }
 
     /**
+     * The chars of Oniguruma's "[[:lower:]]", "[[:upper:]]", "[[:alpha:]]" or "[[:alnum:]]" (mbregex) as a PCRE char
+     * class: PCRE's classes of the same names lack e.g. "ª", "Ⅷ" and the vowel signs of Indic scripts, and its
+     * "[[:alnum:]]" has "½".
+     *
+     * @param string $name <p>"lower", "upper", "alpha" or "alnum"</p>
+     *
+     * @return string
+     */
+    private static function regex_class(string $name): string
+    {
+        if (self::$REGEX_CLASSES === null) {
+            /** @var array{lower: string, upper: string, alpha: string} $classes */
+            $classes = self::getData('regex_classes');
+            self::$REGEX_CLASSES = $classes;
+        }
+
+        return $name === 'alnum'
+            ? '[' . self::$REGEX_CLASSES['alpha'] . '\p{Nd}]'
+            : '[' . self::$REGEX_CLASSES[$name] . ']';
+    }
+
+    /**
      * "mb_ereg_match()" for UTF-8: "mb_ereg_*()" / "mb_split()" read the pattern and the string in
      * "mb_regex_encoding()", which the application may have changed (or not let us set, see
      * "PORTABLE_UTF8__DISABLE_AUTO_ENCODING"), so it is UTF-8 for the call and restored afterwards.
@@ -5025,92 +5088,96 @@ final class UTF8
      *
      * EXAMPLE: <code>UTF8::ord('☃'); // 0x2603</code>
      *
-     * @param string $chr      <p>The character of which to calculate code point.<p/>
-     * @param string $encoding [optional] <p>Set the charset for e.g. "mb_" function</p>
+     * @param string $chr      <p>The character of which to calculate code point (of a longer string: the first one).</p>
+     * @param string $encoding [optional] <p>The encoding of the character. A valid UTF-8 character is also accepted with
+     *                         another encoding: 63 ("?") if that encoding does not have it. Default is UTF-8</p>
      *
      *
      * @return int
-     *             <p>Unicode code point of the given character,<br>
-     *             0 on invalid UTF-8 byte sequence</p>
+     *             <p>Unicode code point of the given character, 0 for an empty string or an unknown encoding.<br>
+     *             An invalid UTF-8 byte sequence gives the value of its first byte (0x80 to 0xFF).</p>
      */
     public static function ord($chr, string $encoding = 'UTF-8'): int
     {
-        /**
-         * @psalm-suppress ImpureStaticVariable
-         *
-         * @var array<string,int>
-         */
-        static $CHAR_CACHE = [];
-
-        /**
-         * @psalm-suppress ImpureStaticVariable
-         *
-         * @var array<string,int> UTF-8: the input itself (up to 4 bytes) is the key (no key to build on each call)
-         */
-        static $UTF8_CACHE = [];
-
         // init
         $chr = (string) $chr;
 
-        if ($encoding === 'UTF-8' && isset($UTF8_CACHE[$chr])) {
-            return $UTF8_CACHE[$chr];
-        }
-
-        if ($encoding !== 'UTF-8' && $encoding !== 'CP850') {
-            $encoding = self::normalize_encoding($encoding, 'UTF-8');
-        }
-
-        // a key is at most 4 bytes of input (one UTF-8 character long; such an input can also be several characters or a
-        // broken sequence, the result depends only on its bytes) and an encoding name no longer than any encoding has
-        // (the longest has 45 bytes): a longer input or name would be kept in memory as key, so it is not cached
-        if (isset($chr[4]) || isset($encoding[64])) {
-            $cache = [];
-            $cache_key = null;
-        } elseif ($encoding === 'UTF-8') {
-            $cache = &$UTF8_CACHE;
-            $cache_key = $chr;
-        } else {
-            $cache = &$CHAR_CACHE;
-            $cache_key = $chr . '_' . $encoding;
-        }
-        if ($cache_key !== null && isset($cache[$cache_key])) {
-            return $cache[$cache_key];
-        }
-
-        // check again, if it's still not UTF-8
         if ($encoding !== 'UTF-8') {
-            $chr = self::encode($encoding, $chr);
+            return self::ord_in_encoding($chr, $encoding);
         }
+
+        // UTF-8: computed, not cached (no difference in a typical request, see
+        // "voku/portable-utf8-benchmark")
 
         if (!isset($chr[1])) {
             // "" and one byte (also with "mbstring.func_overload")
-            $code = $chr === '' ? 0 : \ord($chr);
-        } else {
-            // via "IntlChar", else (or for what it does not read) via vanilla php
-            $code = self::$SUPPORT['intlChar'] === true ? \IntlChar::ord($chr) : null;
-            if (!$code) {
-                /** @var int[] $bytes - "unpack": only false if the format string contains errors */
-                $bytes = \unpack('C*', (string) \substr($chr, 0, 4));
-                $code = $bytes ? $bytes[1] : 0;
+            return $chr === '' ? 0 : \ord($chr);
+        }
 
-                if ($code >= 0xF0 && isset($bytes[4])) {
-                    $code = ((($code - 0xF0) << 18) + (($bytes[2] - 0x80) << 12) + (($bytes[3] - 0x80) << 6) + $bytes[4] - 0x80);
-                } elseif ($code >= 0xE0 && isset($bytes[3])) {
-                    $code = ((($code - 0xE0) << 12) + (($bytes[2] - 0x80) << 6) + $bytes[3] - 0x80);
-                } elseif ($code >= 0xC0 && isset($bytes[2])) {
-                    $code = ((($code - 0xC0) << 6) + $bytes[2] - 0x80);
-                }
+        $first = \ord($chr[0]);
+        if ($first < 0xC2 || $first > 0xF4) {
+            return $first;
+        }
+
+        // the 6 bits of a continuation byte (0x80 to 0xBF): above 0x3F for any other byte
+        $second = \ord($chr[1]) ^ 0x80;
+        if ($second > 0x3F) {
+            return $first;
+        }
+
+        if ($first < 0xE0) {
+            return ($first & 0x1F) << 6 | $second;
+        }
+
+        $third = \ord($chr[2] ?? "\0") ^ 0x80;
+        if ($third > 0x3F) {
+            return $first;
+        }
+
+        if ($first < 0xF0) {
+            $code_point = ($first & 0x0F) << 12 | $second << 6 | $third;
+
+            return $code_point < 0x800 ? $first : $code_point;
+        }
+
+        $fourth = \ord($chr[3] ?? "\0") ^ 0x80;
+        $code_point = ($first & 0x07) << 18 | $second << 12 | $third << 6 | $fourth;
+
+        return $fourth > 0x3F || $code_point < 0x10000 || $code_point > 0x10FFFF ? $first : $code_point;
+    }
+
+    /**
+     * "UTF8::ord()" for an encoding other than UTF-8.
+     *
+     * @param string $chr
+     * @param string $encoding
+     *
+     * @return int
+     */
+    private static function ord_in_encoding(string $chr, string $encoding): int
+    {
+        if ($encoding !== 'CP850') {
+            $encoding = self::normalize_encoding($encoding, 'UTF-8');
+            if ($encoding === 'UTF-8') {
+                return self::ord($chr);
             }
         }
 
-        if ($cache_key !== null) {
-            if (\count($cache) >= self::CODE_POINT_CACHE_LIMIT) {
-                $cache = []; // full: start again, so it holds the characters of the text at hand
-            }
-            $cache[$cache_key] = $code;
+        if (!self::is_utf8_string($chr)) {
+            // these are ASCII texts, so a broken sequence is none of them
+            $is_text_encoding = \in_array($encoding, ['HTML-ENTITIES', 'JSON', 'BASE64'], true);
+
+            return self::ord($is_text_encoding ? $chr : self::convert_chr($chr, $encoding, 'UTF-8') ?? '');
         }
 
-        return $code;
+        $code_point = self::ord($chr);
+        $converted = self::convert_chr((string) self::chr($code_point), 'UTF-8', $encoding);
+        if ($converted === null) {
+            return 0;
+        }
+
+        // "?" is the default "mb_substitute_character()"
+        return $converted === '?' ? 0x3F : $code_point;
     }
 
     /**
@@ -5176,8 +5243,9 @@ final class UTF8
      *
      * EXAMPLE: <code>UTF8::range('κ', 'ζ'); // array('κ', 'ι', 'θ', 'η', 'ζ',)</code>
      *
-     * @param int|string $var1      <p>Numeric or hexadecimal code points, or a UTF-8 character to start from.</p>
-     * @param int|string $var2      <p>Numeric or hexadecimal code points, or a UTF-8 character to end at.</p>
+     * @param int|string $var1      <p>A numeric ("0" is U+0000, not the digit) or hexadecimal ("U+0041" or 4 to 6 digits)
+     *                              code point, or a UTF-8 character to start from.</p>
+     * @param int|string $var2      <p>The same, to end at.</p>
      * @param bool       $use_ctype <p>use ctype to detect numeric and hexadecimal, otherwise we will use a simple
      *                              "is_numeric"</p>
      * @param string     $encoding  [optional] <p>Set the charset for e.g. "mb_" function</p>
@@ -5198,10 +5266,6 @@ final class UTF8
         string $encoding = 'UTF-8',
         $step = 1
     ): array {
-        if (!$var1 || !$var2) {
-            return [];
-        }
-
         if ($step !== 1) {
             /**
              * @psalm-suppress RedundantConditionGivenDocblockType
@@ -5224,45 +5288,67 @@ final class UTF8
             throw new \RuntimeException('ext-ctype: is not installed');
         }
 
-        $is_digit = false;
-        $is_xdigit = false;
-
-        if ($use_ctype && \ctype_digit((string) $var1) && \ctype_digit((string) $var2)) {
-            $is_digit = true;
-            $start = (int) $var1;
-        } elseif ($use_ctype && \ctype_xdigit($var1) && \ctype_xdigit($var2)) {
-            $is_xdigit = true;
-            $start = (int) self::hex_to_int((string) $var1);
-        } elseif (!$use_ctype && \is_numeric($var1)) {
-            $start = (int) $var1;
-        } else {
-            $start = self::ord((string) $var1);
-        }
-
-        if (!$start) {
-            return [];
-        }
-
-        if ($is_digit) {
-            $end = (int) $var2;
-        } elseif ($is_xdigit) {
-            $end = (int) self::hex_to_int((string) $var2);
-        } elseif (!$use_ctype && \is_numeric($var2)) {
-            $end = (int) $var2;
-        } else {
-            $end = self::ord((string) $var2);
-        }
-
-        if (!$end) {
+        // "0050" is hexadecimal next to "004A" or "U+0041", otherwise decimal
+        $is_hex = $use_ctype && (self::is_hex_code_point($var1) || self::is_hex_code_point($var2));
+        $start = self::range_code_point($var1, $use_ctype, $is_hex);
+        $end = self::range_code_point($var2, $use_ctype, $is_hex);
+        if ($start === null || $end === null) {
             return [];
         }
 
         $array = [];
         foreach (\range($start, $end, $step) as $i) {
-            $array[] = (string) self::chr((int) $i, $encoding);
+            $chr = self::chr((int) $i, $encoding);
+            if ($chr !== null) {
+                $array[] = $chr;
+            }
         }
 
         return $array;
+    }
+
+    /**
+     * The code point of one end of "UTF8::range()".
+     *
+     * @param int|string $var
+     * @param bool       $use_ctype
+     * @param bool       $is_hex
+     *
+     * @return int|null null for empty input
+     */
+    private static function range_code_point($var, bool $use_ctype, bool $is_hex)
+    {
+        if (\is_int($var)) {
+            return $var;
+        }
+
+        $var = (string) $var;
+        if ($var === '') {
+            return null;
+        }
+
+        $code_point = $is_hex ? self::hex_to_int($var) : false;
+        if ($code_point !== false) {
+            return $code_point;
+        }
+
+        if ($use_ctype ? \ctype_digit($var) : \is_numeric($var)) {
+            return (int) $var;
+        }
+
+        return self::ord($var);
+    }
+
+    /**
+     * Whether it is a code point like "U+0041" or "004A" ("0041" can also be decimal).
+     *
+     * @param int|string $var
+     *
+     * @return bool
+     */
+    private static function is_hex_code_point($var): bool
+    {
+        return !\ctype_digit((string) $var) && self::hex_to_int((string) $var) !== false;
     }
 
     /**
@@ -6125,11 +6211,11 @@ final class UTF8
      *
      * @param string $char             <p>The Unicode character to be encoded as numbered entity.</p>
      * @param bool   $keep_ascii_chars <p>Set to <strong>true</strong> to keep ASCII chars.</>
-     * @param string $encoding         [optional] <p>Set the charset for e.g. "mb_" function</p>
+     * @param string $encoding         [optional] <p>The encoding of the character, if it is not UTF-8.</p>
      *
      *
      * @return string
-     *                <p>The HTML numbered entity for the given character.</p>
+     *                <p>The HTML numbered entity for the given character (always its Unicode code point).</p>
      *
      * @template T as string
      * @phpstan-param T $char
@@ -6150,6 +6236,10 @@ final class UTF8
             ASCII::is_ascii($char)
         ) {
             return $char;
+        }
+
+        if ($encoding !== 'UTF-8' && self::is_utf8_string($char)) {
+            $encoding = 'UTF-8';
         }
 
         return '&#' . self::ord($char, $encoding) . ';';
@@ -6460,18 +6550,9 @@ final class UTF8
     ): string {
         if (self::$SUPPORT['mbstring_regex'] === true) {
             $str = self::mb_ereg_replace_utf8('\\B(\\p{Lu})', '-\1', \trim($str));
-
-            $use_mb_functions = $lang === null && !$try_to_keep_the_string_length;
-            if ($use_mb_functions && $encoding === 'UTF-8') {
-                $str = \mb_strtolower($str, 'UTF-8');
-            } else {
-                $str = self::strtolower($str, $encoding, $clean_utf8, $lang, $try_to_keep_the_string_length);
-            }
-
-            return self::mb_ereg_replace_utf8('[\\-_\\s]+', $delimiter, $str);
+        } else {
+            $str = (string) \preg_replace('/\\B(\\p{Lu})/u', '-\1', \trim($str));
         }
-
-        $str = (string) \preg_replace('/\\B(\\p{Lu})/u', '-\1', \trim($str));
 
         $use_mb_functions = $lang === null && !$try_to_keep_the_string_length;
         if ($use_mb_functions && $encoding === 'UTF-8') {
@@ -6480,8 +6561,9 @@ final class UTF8
             $str = self::strtolower($str, $encoding, $clean_utf8, $lang, $try_to_keep_the_string_length);
         }
 
+        // a callback, because "$0" or "\0" in the delimiter is no back reference
         return (string) \preg_replace_callback(
-            '/[\\-_\\s]+/u',
+            '/(?:[\\-_]|' . self::TRIM_WHITESPACE . ')+/u',
             static function () use ($delimiter): string {
                 return $delimiter;
             },
@@ -8721,7 +8803,9 @@ final class UTF8
      * results.
      *
      * @param string $str
-     * @param string $pattern <p>The regex with which to split the string.</p>
+     * @param string $pattern <p>The regex with which to split the string: Oniguruma syntax with mbregex, otherwise (always
+     *                        from PHP 8.6 on) PCRE. Use only what both know, e.g. no intersection in a character class:
+     *                        "[a-z&&[^aeiou]]" means something else in PCRE, "(?![aeiou])[a-z]" means the same in both.</p>
      * @param int    $limit   [optional] <p>Maximum number of results to return. Default: -1 === no limit</p>
      *
      *
@@ -8772,7 +8856,15 @@ final class UTF8
             $limit = -1;
         }
 
-        $array = \preg_split('/' . \str_replace('/', '\/', $pattern) . '/u', $str, $limit);
+        if (\strpos($pattern, '/') !== false) {
+            // Skip backslash-escaped pairs before escaping an unescaped delimiter.
+            $pattern = \preg_replace('~\\\\.(*SKIP)(*F)|/~s', '\/', $pattern);
+            if ($pattern === null) {
+                return [];
+            }
+        }
+
+        $array = \preg_split('/' . $pattern . '/u', $str, $limit);
         if ($array === false) {
             return [];
         }
@@ -10101,7 +10193,7 @@ final class UTF8
 
         // the same with and without mbstring (before: "mb_convert_encoding('&#…;', 'UTF-8', 'HTML-ENTITIES')", which
         // gave invalid UTF-8 for surrogates with mbstring and the entities as text without it, or above U+10FFFF);
-        // without "UTF8::chr()", which takes up to 3 times as long and keeps the characters in its cache
+        // without a call of "UTF8::chr()" for every code point, which takes longer
         $str = '';
         $high = null;
         foreach ($intOrHex as $strPart) {
@@ -11112,9 +11204,6 @@ final class UTF8
             return '';
         }
 
-        // init
-        $reversed = '';
-
         if ($encoding === 'UTF-8' && self::$SUPPORT['intl'] === true) {
             if (self::$INTL_GRAPHEME_KEEPS_EMOJI === null) {
                 self::$INTL_GRAPHEME_KEEPS_EMOJI = \defined('INTL_ICU_VERSION')
@@ -11139,7 +11228,29 @@ final class UTF8
             $str = self::emoji_encode($str, true);
         }
 
+        $reversed = self::strrev_characters($str, $encoding);
+
+        return $hasEmojiData ? self::emoji_decode($reversed, true) : $reversed;
+    }
+
+    /**
+     * "UTF8::strrev()" without intl or with another encoding: the characters in the reverse sequence.
+     *
+     * @param string $str
+     * @param string $encoding
+     *
+     * @return string
+     */
+    private static function strrev_characters(string $str, string $encoding): string
+    {
+        if ($encoding === 'UTF-8' && self::is_utf8_string($str)) {
+            return \implode('', \array_reverse(self::str_split($str)));
+        }
+
+        $reversed = '';
+
         if ($encoding === 'UTF-8') {
+            // invalid UTF-8: the characters as mbstring sees them
             $i = (int) \mb_strlen($str, 'UTF-8');
             while ($i--) {
                 $reversed_tmp = \mb_substr($str, $i, 1, 'UTF-8');
@@ -11147,20 +11258,18 @@ final class UTF8
                     $reversed .= $reversed_tmp;
                 }
             }
-        } else {
-            $encoding = self::normalize_encoding($encoding, 'UTF-8');
 
-            $i = (int) self::strlen($str, $encoding);
-            while ($i--) {
-                $reversed_tmp = self::substr($str, $i, 1, $encoding);
-                if ($reversed_tmp !== false) {
-                    $reversed .= $reversed_tmp;
-                }
-            }
+            return $reversed;
         }
 
-        if ($hasEmojiData) {
-            return self::emoji_decode($reversed, true);
+        $encoding = self::normalize_encoding($encoding, 'UTF-8');
+
+        $i = (int) self::strlen($str, $encoding);
+        while ($i--) {
+            $reversed_tmp = self::substr($str, $i, 1, $encoding);
+            if ($reversed_tmp !== false) {
+                $reversed .= $reversed_tmp;
+            }
         }
 
         return $reversed;
@@ -13065,13 +13174,71 @@ final class UTF8
             &&
             !$try_to_keep_the_string_length
         ) {
-            if ($encoding === 'UTF-8') {
+            if ($encoding !== 'UTF-8') {
+                $encoding = self::normalize_encoding($encoding, 'UTF-8');
+                if ($encoding !== 'UTF-8') {
+                    return \mb_convert_case($str, \MB_CASE_TITLE, $encoding);
+                }
+            }
+
+            if (self::$TITLECASE_CHECK === null) {
+                $native = [];
+                foreach (self::$TITLECASE_PROBES as $probe => $expected) {
+                    $native[] = \mb_convert_case($probe, \MB_CASE_TITLE, 'UTF-8') === $expected;
+                }
+
+                if ($native === [true, true]) {
+                    self::$TITLECASE_CHECK = '';
+                } elseif ($native[0]) {
+                    // PHP 7.3 - 8.2: only the characters that UTF8::strtolower() / UTF8::strtoupper() supplement
+                    self::case_supplement_apply('', true);
+                    self::$TITLECASE_CHECK = '/' . \implode('|', \array_filter([
+                        \trim((string) self::$CASE_LOWER_CHECK, '/'),
+                        \trim((string) self::$CASE_UPPER_CHECK, '/'),
+                    ])) . '/';
+                } else {
+                    // another word rule or no titlecase mappings: all strings
+                    self::$TITLECASE_CHECK = '//';
+                }
+            }
+
+            if (
+                self::$TITLECASE_CHECK === ''
+                ||
+                \preg_match(self::$TITLECASE_CHECK, $str) === 0
+                ||
+                self::$SUPPORT['pcre_utf8'] !== true
+            ) {
                 return \mb_convert_case($str, \MB_CASE_TITLE, 'UTF-8');
             }
 
-            $encoding = self::normalize_encoding($encoding, 'UTF-8');
+            if (self::$TITLECASE_WORD_REGEX === null) {
+                /** @var array{cased: string, ignorable: string} $context */
+                $context = self::getData('case_context');
+                self::$TITLECASE_WORD_REGEX = '/([' . $context['cased'] . '])[' . $context['cased'] . $context['ignorable'] . ']*|\x{345}/u';
+                /** @var array<string, string> $title */
+                $title = self::getData('case_title');
+                self::$CASE_TITLE = $title;
+            }
 
-            return \mb_convert_case($str, \MB_CASE_TITLE, $encoding);
+            // null: invalid UTF-8
+            return \preg_replace_callback(
+                self::$TITLECASE_WORD_REGEX,
+                static function (array $match): string {
+                    // the one case-ignorable character with a mapping (the Greek iota subscript), outside of a word
+                    if (!isset($match[1])) {
+                        return "\u{399}";
+                    }
+
+                    // the whole word in lowercase, as the Final Sigma rule needs the first letter
+                    return (self::$CASE_TITLE[$match[1]] ?? self::strtocase_utf8($match[1], false))
+                           . self::substr_in_byte(
+                               self::strtocase_utf8($match[0], true),
+                               self::strlen_in_byte(self::strtocase_utf8($match[1], true))
+                           );
+                },
+                $str
+            ) ?? \mb_convert_case($str, \MB_CASE_TITLE, 'UTF-8');
         }
 
         return self::str_titleize(
@@ -13949,9 +14116,10 @@ final class UTF8
         $i = -1;
         $word_split = \wordwrap($word_split, $width, '#', $cut);
 
-        $max = \mb_strlen($word_split, 'UTF-8') - 1;
+        // only "?", "#" and spaces: bytes are characters here, and an offset in bytes needs no scan from the start
+        $max = \strlen($word_split) - 1;
         /** @noinspection PhpAssignmentInConditionInspection - is ok here */
-        while (($b = \mb_strpos($word_split, '#', $b + 1, 'UTF-8')) !== false) {
+        while (($b = \strpos($word_split, '#', $b + 1)) !== false) {
             for (++$i; $i < $b; ++$i) {
                 if (isset($charsArray[$j])) {
                     $str_return .= $charsArray[$j];

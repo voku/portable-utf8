@@ -1,27 +1,40 @@
 # Changelog
 
-### Unreleased
+### 7.1.5 (2026-12-21)
+
+`UTF8::chr()` and `UTF8::ord()` without a cache, bounded caches everywhere else, and fewer differences between PHP versions, extensions and encodings. `UTF8::is_serialized()` creates no objects.
 
 - Security: `UTF8::is_serialized()` no longer creates the objects from the string it checks. Before, it called `unserialize()` with all classes allowed, so a string from a request or from another server could run `__wakeup()`, `__unserialize()` or `__destruct()` of any class in the application. The result is the same, except for a class that does not allow this (e.g. `O:7:"Closure":0:{}`): it gives `true` instead of an exception.
+- Fix: `UTF8::chr()` and `UTF8::ord()` no longer fill the memory of a long-running process (#337). They compute their results instead of caching them.
+  - **Memory.** Nothing stays in memory, however many distinct characters a process sees. Before, this was up to 244 MB, and `ord()` kept its whole input: 1,000 calls with 100 kB strings kept 98 MB.
+  - **Other encodings** need no cache either: a character is now converted from UTF-8, instead of detecting its encoding for every single character. The first call takes about 2 µs instead of up to 280 µs, a repeated call about 1.5 to 2 µs instead of 0.5 µs.
+  - **Behaviour.** The results are the same, with and without `IntlChar`; only a surrogate in another encoding is now `null` instead of characters of a wrongly detected encoding (`chr(0xD800, 'KOI8-R')`), and see the fixes below. `IntlChar` and `unpack()` are no longer used for UTF-8: one computation for every environment.
+  - **Speed in real use.** On real texts in 12 languages, a typical request and 18 everyday functions (`clean()`, `strtolower()`, `html_encode()`, …) take the same number of CPU instructions as with a cache.
+  - **Speed of the functions themselves.** Text with mostly ASCII letters is faster. A loop of `chr()` or `ord()` over the same Russian or Chinese text again is slower, by up to 0.04 µs per character, and `emoji_from_country_code()` by up to 0.13 µs per flag. Many different characters and broken input are much faster.
+  - The benchmark and all results are in [voku/portable-utf8-benchmark](https://github.com/voku/portable-utf8-benchmark) (`regression/` and `results/`). Pull requests to `master` that change `src/` now run it on PHP 7.1 and 8.5.
+- Fix: `UTF8::ord()` with an encoding other than UTF-8 no longer returns the result of another call: `ord('', 'JIS_X0201')` and then `ord('_JIS', 'X0201')` shared one cache entry.
+- Fix: `UTF8::chr()` gives `null` and `UTF8::ord()` `0` for an unknown encoding, on every PHP version (#341). On PHP 8 they threw a `ValueError`. An encoding that only iconv knows (e.g. `CP437`) works too.
+- Fix: `UTF8::ord()` with another encoding gives the Unicode code point, not a value from the converted bytes (#353): `ord('€', 'WINDOWS-1252')` was 128, now 8364, and `ord("\x93\xFA", 'SJIS')` is 0x65E5. `UTF8::single_chr_html_encode()` therefore gives the right entity (`&#8364;` instead of `&#128;`). As before, input that is valid UTF-8 is read as UTF-8: this includes many byte sequences of UTF-16, UTF-32 and UTF-7.
+- Fix: `UTF8::ord()` and `UTF8::chr_to_decimal()` give the value of the first byte for every invalid UTF-8 sequence (#352). This was already so for most of them (`ord("\xE4")` is still 228), but `ord("\xC0\0")` was -128 and `ord("\xF4\x90\x80\x80")` 0x110000. `chr_to_decimal('')` is 0 instead of a `TypeError`, and `chr_to_decimal("\xE4")` no longer reads past the end of the string.
+- Fix: `UTF8::range()` (#351) works for the letters a to f, for `U+0041`, for code point 0 and for two ends of different types: `range('a', 'c')`, `range('U+0041', 'U+0043')`, `range(0, 0x7F)`, `range(955, 'μ')`. A code point for which `UTF8::chr()` gives `null` is left out.
+- Fix: `UTF8::emoji_from_country_code()` accepts only two ASCII letters, and `UTF8::hex_to_int()` only hexadecimal digits (#354).
+- Fix: the cache of `UTF8::normalize_encoding()` no longer grows without a bound (#340). It holds at most 1,024 names and is emptied when it is full; a name longer than any encoding has (45 bytes) is not cached. Before, 20,000 calls with distinct names of about 115 bytes kept 7.7 MB. The results are the same.
+- Fix: the cache of the character classes for `UTF8::strpbrk()`, `UTF8::strspn()`, `UTF8::strcspn()` and `UTF8::str_to_words()` no longer grows without a bound (#339). It holds at most 1,024 entries with keys of at most 256 bytes and is emptied when it is full; a longer list of characters is not cached. The results are the same.
+- Fix: `UTF8::str_delimit()` keeps a delimiter such as `$0` (without mbregex) or `\0` (with it) as it is (#329): `str_delimit('foo bar', '$0')` gave `'foo bar'`, now `'foo$0bar'`.
+- Fix: without mbregex (always from PHP 8.6 on), `UTF8::is_alpha()`, `is_alphanumeric()`, `is_lowercase()`, `is_uppercase()`, `is_blank()`, `has_lowercase()`, `has_uppercase()`, `has_whitespace()` and `collapse_whitespace()` give the same results as with it (#329): `Ⅷ` is upper case, `ª` lower case, vowel signs of Indic scripts are alphabetic, `½` is not alphanumeric and U+180E is no whitespace. Only letters that the Unicode version of PCRE does not know yet can differ.
+- Fix: `UTF8::titlecase()` gives the same result on every PHP version, with and without mbstring (#349), like `UTF8::strtolower()` and `UTF8::strtoupper()`. The rules are those of PHP 8.3+ and of Unicode's default titlecase.
+  - **Without mbstring:** `"o'neill"` gave `"O'nEill"`, now `"O'neill"`.
+  - **Final Sigma, without mbstring and before PHP 8.3:** `"ΟΔΟΣ"` gave `"Οδοσ"`, now `"Οδος"`.
+  - **PHP 7.1 and 7.2:** `ß` and `ﬃ` stayed as they were, now `Ss` and `Ffi`; `,`, `"` and other punctuation starts a new word (`"a,b"` → `"A,B"`), as in PHP 7.3+.
+  - **Letters of newer Unicode versions** (e.g. `ꟁ`, `𐖗`) no longer stay in lowercase.
+  - **Cost.** Nothing changes with PHP 8.3+. PHP 7.3 to 8.2 only use the slower path for strings with `Σ` or such newer letters; PHP 7.1, 7.2 and PHP without mbstring use it for all strings (about 1.8 µs instead of 0.3 µs for three words, measured on PHP 8.3).
+- Fix: without mbregex, `UTF8::str_split_pattern()` keeps an already escaped slash instead of escaping it twice (#329): `str_split_pattern('a/b', '\/')` gave a PCRE warning and `[]`, now `['a', 'b']` as with mbregex.
+- Fix: `UTF8::encode()`, `UTF8::str_detect_encoding()` and `UTF8::is_binary($str, true)` no longer throw a `RuntimeException` without ext-fileinfo (#324). The strict check then looks for control characters that no text contains. `UTF8::file_get_contents()` without ext-fileinfo and without `$from_encoding` returns the bytes unchanged.
+- Performance: `UTF8::strrev()` without intl and `UTF8::wordwrap()` take linear time (#355). For 16,000 Russian characters, `strrev()` takes 0.8 ms instead of 312 ms, and `wordwrap()` 2 ms instead of 12 ms.
 - Faster `UTF8::string()`, with the same results (#350). Measured on PHP 8.3:
   - **Long lists** without surrogates or invalid values are converted at once. 20,000 code points take 0.28 to 0.34 ms instead of 1.4 to 3.6 ms. Without mbstring this works for ASCII only; other text takes 1.0 to 1.4 ms instead of 1.6 to 4.3 ms.
   - **Short lists**, up to 16 code points, and all others are encoded directly instead of through `UTF8::chr()`. ASCII takes about half the time or less, CJK about the same.
-  - **Memory.** `UTF8::string()` no longer fills the cache of `UTF8::chr()`.
   - **What costs more.** Lists of surrogate pairs take up to 30% longer. A list of a million code points needs 20 MB of temporary memory instead of 4 MB; one of 20,000 needs less than before (0.4 MB instead of 1.2 MB).
-
-### 7.1.5 (2026-12-19)
-
-Bounded caches, and `UTF8::str_delimit()` without mbregex keeps the delimiter as it is.
-
-- Fix: the caches of `UTF8::chr()` and `UTF8::ord()` no longer grow without a bound (#337).
-  - **Entries.** Each cache holds at most 16,384 entries. A full cache is emptied before the next entry, so a long-running process keeps the characters of the text at hand. A full cache takes about 1.1 MB for UTF-8 (72 bytes per entry) and about 1.6 MB for other encodings.
-  - **Key size.** A key is at most 4 bytes of input and an encoding name no longer than any encoding has (45 bytes). Input of up to 4 bytes is one UTF-8 character long; it can also be several characters or a broken sequence.
-  - **What used to be kept.** Before, the whole input string was a key of `ord()`'s cache: 1,000 calls with 100 kB strings kept 98 MB. An unknown encoding name was part of a key too: 200 calls with distinct 50 kB names kept 30.5 MB.
-  - **No needless keys.** A longer input or name is not cached, and its key is not built.
-  - **Cost.** A cache hit is as fast as before. A miss costs about 150 (`chr()`) to 300 (`ord()`) more CPU instructions.
-- Fix: the cache of `UTF8::normalize_encoding()` no longer grows without a bound (#340). It holds at most 1,024 names and is emptied when it is full; a name longer than any encoding has (45 bytes) is not cached. Before, 20,000 calls with distinct names of about 115 bytes kept 7.7 MB. The results are the same.
-- Fix: the cache of the character classes for `UTF8::strpbrk()`, `UTF8::strspn()`, `UTF8::strcspn()` and `UTF8::str_to_words()` no longer grows without a bound (#339). It holds at most 1,024 entries with keys of at most 256 bytes and is emptied when it is full; a longer list of characters is not cached. The results are the same.
-- Fix: `UTF8::str_delimit()` without mbregex keeps a delimiter such as `$0` or `${0}` as it is, as with mbregex (#329): `str_delimit('foo bar', '$0')` gave `'foo bar'`, now `'foo$0bar'`.
 
 ### 7.1.4 (2026-12-19)
 
