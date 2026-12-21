@@ -2,6 +2,7 @@
 
 ### Unreleased
 
+- Security: `UTF8::is_serialized()` no longer creates the objects from the string it checks. Before, it called `unserialize()` with all classes allowed, so a string from a request or from another server could run `__wakeup()`, `__unserialize()` or `__destruct()` of any class in the application. The result is the same, except for a class that does not allow this (e.g. `O:7:"Closure":0:{}`): it gives `true` instead of an exception.
 - Faster `UTF8::string()`, with the same results (#350). Measured on PHP 8.3:
   - **Long lists** without surrogates or invalid values are converted at once. 20,000 code points take 0.28 to 0.34 ms instead of 1.4 to 3.6 ms. Without mbstring this works for ASCII only; other text takes 1.0 to 1.4 ms instead of 1.6 to 4.3 ms.
   - **Short lists**, up to 16 code points, and all others are encoded directly instead of through `UTF8::chr()`. ASCII takes about half the time or less, CJK about the same.
