@@ -2,12 +2,17 @@
 
 ### Unreleased
 
-`UTF8::chr()` and `UTF8::ord()`: no cache for UTF-8.
+`UTF8::chr()` and `UTF8::ord()`: no cache for UTF-8. Bounded caches for encoding names and character classes.
 
 - `UTF8::chr()` and `UTF8::ord()` compute UTF-8 instead of caching it. The bounded cache stays only for other encodings, where a conversion costs 2 to 125 times a cache hit.
   - **Memory.** Nothing stays in memory for UTF-8, however many distinct characters a process sees. Before 7.1.5 this was up to 244 MB; in 7.1.5 up to about 1.1 MB per cache.
   - **Behaviour.** The results are the same, with and without `IntlChar`. `IntlChar` and `unpack()` are no longer used for UTF-8: one computation for every environment.
-  - **Speed.** See `build/benchmark/chr-ord/results.md` for the measurements on each PHP version.
+  - **Speed: faster.** Measured on PHP 7.1 to 8.5. Many different characters: `chr()` and `ord()` take 35 to 75 % less time. Broken input: `ord()` takes 70 to 81 % less.
+  - **Speed: slower.** The same few characters again and again in one process: between 14 % less (JIT) and 28 % more time for text, 8 to 20 % more for `UTF8::strpos()` with a code point, 13 to 34 % more (up to 0.14 µs per flag) for `UTF8::emoji_from_country_code()`. The same `UTF8::range()` again takes 44 to 64 % more, the first call 30 to 56 % less.
+  - All measurements are in `build/benchmark/chr-ord/results.md`.
+- Fix: the cache of `UTF8::normalize_encoding()` no longer grows without a bound (#340): at most 1,024 names of up to 45 bytes.
+- Fix: the cache of character classes (`UTF8::strpbrk()`, `UTF8::strspn()`, `UTF8::str_to_words()`, …) no longer grows without a bound (#339): at most 1,024 entries with keys of up to 256 bytes.
+- Fix: `UTF8::str_delimit()` without mbregex keeps a delimiter such as `$0` as it is (#329). Before, it was replaced by the matched separator.
 
 ### 7.1.5 (2026-12-19)
 
