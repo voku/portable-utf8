@@ -89,4 +89,34 @@ final class Utf8StrrevTest extends \PHPUnit\Framework\TestCase
             $property->setValue(null, null);
         }
     }
+
+    /**
+     * Without intl: one pass over valid UTF-8 (before, each character was searched from the start of the string), and
+     * the characters as mbstring sees them for invalid UTF-8, as before.
+     */
+    public function testWithoutIntl()
+    {
+        u::checkForSupport();
+        $property = new \ReflectionProperty(u::class, 'SUPPORT');
+        if (\PHP_VERSION_ID < 80100) {
+            $property->setAccessible(true);
+        }
+
+        $support = $property->getValue(null);
+        $property->setValue(null, \array_merge($support, ['intl' => false]));
+
+        try {
+            static::assertSame("c日\nßä a", u::strrev("a äß\n日c"));
+            static::assertSame(\str_repeat('яюэ', 5000), u::strrev(\str_repeat('эюя', 5000)));
+
+            $invalid = "aä\xFFb\xC3";
+            $expected = '';
+            for ($i = (int) \mb_strlen($invalid, 'UTF-8') - 1; $i >= 0; --$i) {
+                $expected .= \mb_substr($invalid, $i, 1, 'UTF-8');
+            }
+            static::assertSame($expected, u::strrev($invalid));
+        } finally {
+            $property->setValue(null, $support);
+        }
+    }
 }

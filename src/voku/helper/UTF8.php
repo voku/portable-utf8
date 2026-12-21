@@ -34,6 +34,13 @@ final class UTF8
     private const TRIM_WHITESPACE = '[\t-\r \x{85}\x{A0}\x{1680}\x{2000}-\x{200A}\x{2028}\x{2029}\x{202F}\x{205F}\x{3000}]';
 
     /**
+     * see "regex_class()"
+     *
+     * @var array{lower: string, upper: string, alpha: string}|null
+     */
+    private static $REGEX_CLASSES;
+
+    /**
      * Bom => Byte-Length
      *
      * INFO: https://en.wikipedia.org/wiki/Byte_order_mark
@@ -1175,7 +1182,7 @@ final class UTF8
             return \trim(self::mb_ereg_replace_utf8('[[:space:]]+', ' ', $str));
         }
 
-        return \trim(self::regex_replace($str, '[[:space:]]+', ' '));
+        return \trim(self::regex_replace($str, self::TRIM_WHITESPACE . '+', ' '));
     }
 
     /**
@@ -2919,7 +2926,7 @@ final class UTF8
             return self::mb_ereg_match_utf8('.*[[:lower:]]', $str);
         }
 
-        return self::str_matches_pattern($str, '.*[[:lower:]]');
+        return self::str_matches_pattern($str, self::regex_class('lower'));
     }
 
     /**
@@ -2937,7 +2944,7 @@ final class UTF8
             return self::mb_ereg_match_utf8('.*[[:space:]]', $str);
         }
 
-        return self::str_matches_pattern($str, '.*[[:space:]]');
+        return self::str_matches_pattern($str, self::TRIM_WHITESPACE);
     }
 
     /**
@@ -2955,7 +2962,7 @@ final class UTF8
             return self::mb_ereg_match_utf8('.*[[:upper:]]', $str);
         }
 
-        return self::str_matches_pattern($str, '.*[[:upper:]]');
+        return self::str_matches_pattern($str, self::regex_class('upper'));
     }
 
     /**
@@ -3616,7 +3623,7 @@ final class UTF8
             return self::mb_ereg_match_utf8('^[[:alpha:]]*$', $str);
         }
 
-        return self::str_matches_pattern($str, '^[[:alpha:]]*$');
+        return self::str_matches_pattern($str, '^' . self::regex_class('alpha') . '*$');
     }
 
     /**
@@ -3634,7 +3641,7 @@ final class UTF8
             return self::mb_ereg_match_utf8('^[[:alnum:]]*$', $str);
         }
 
-        return self::str_matches_pattern($str, '^[[:alnum:]]*$');
+        return self::str_matches_pattern($str, '^' . self::regex_class('alnum') . '*$');
     }
 
     /**
@@ -3818,7 +3825,7 @@ final class UTF8
             return self::mb_ereg_match_utf8('^[[:space:]]*$', $str);
         }
 
-        return self::str_matches_pattern($str, '^[[:space:]]*$');
+        return self::str_matches_pattern($str, '^' . self::TRIM_WHITESPACE . '*$');
     }
 
     /**
@@ -4021,7 +4028,7 @@ final class UTF8
             return self::mb_ereg_match_utf8('^[[:lower:]]*$', $str);
         }
 
-        return self::str_matches_pattern($str, '^[[:lower:]]*$');
+        return self::str_matches_pattern($str, '^' . self::regex_class('lower') . '*$');
     }
 
     /**
@@ -4062,7 +4069,7 @@ final class UTF8
             return self::mb_ereg_match_utf8('^[[:upper:]]*$', $str);
         }
 
-        return self::str_matches_pattern($str, '^[[:upper:]]*$');
+        return self::str_matches_pattern($str, '^' . self::regex_class('upper') . '*$');
     }
 
     /**
@@ -4643,6 +4650,28 @@ final class UTF8
         }
 
         return 0;
+    }
+
+    /**
+     * The chars of Oniguruma's "[[:lower:]]", "[[:upper:]]", "[[:alpha:]]" or "[[:alnum:]]" (mbregex) as a PCRE char
+     * class: PCRE's classes of the same names lack e.g. "ª", "Ⅷ" and the vowel signs of Indic scripts, and its
+     * "[[:alnum:]]" has "½".
+     *
+     * @param string $name <p>"lower", "upper", "alpha" or "alnum"</p>
+     *
+     * @return string
+     */
+    private static function regex_class(string $name): string
+    {
+        if (self::$REGEX_CLASSES === null) {
+            /** @var array{lower: string, upper: string, alpha: string} $classes */
+            $classes = self::getData('regex_classes');
+            self::$REGEX_CLASSES = $classes;
+        }
+
+        return $name === 'alnum'
+            ? '[' . self::$REGEX_CLASSES['alpha'] . '\p{Nd}]'
+            : '[' . self::$REGEX_CLASSES[$name] . ']';
     }
 
     /**
@@ -6448,18 +6477,9 @@ final class UTF8
     ): string {
         if (self::$SUPPORT['mbstring_regex'] === true) {
             $str = self::mb_ereg_replace_utf8('\\B(\\p{Lu})', '-\1', \trim($str));
-
-            $use_mb_functions = $lang === null && !$try_to_keep_the_string_length;
-            if ($use_mb_functions && $encoding === 'UTF-8') {
-                $str = \mb_strtolower($str, 'UTF-8');
-            } else {
-                $str = self::strtolower($str, $encoding, $clean_utf8, $lang, $try_to_keep_the_string_length);
-            }
-
-            return self::mb_ereg_replace_utf8('[\\-_\\s]+', $delimiter, $str);
+        } else {
+            $str = (string) \preg_replace('/\\B(\\p{Lu})/u', '-\1', \trim($str));
         }
-
-        $str = (string) \preg_replace('/\\B(\\p{Lu})/u', '-\1', \trim($str));
 
         $use_mb_functions = $lang === null && !$try_to_keep_the_string_length;
         if ($use_mb_functions && $encoding === 'UTF-8') {
@@ -6468,8 +6488,9 @@ final class UTF8
             $str = self::strtolower($str, $encoding, $clean_utf8, $lang, $try_to_keep_the_string_length);
         }
 
+        // a callback, because "$0" or "\0" in the delimiter is no back reference
         return (string) \preg_replace_callback(
-            '/[\\-_\\s]+/u',
+            '/(?:[\\-_]|' . self::TRIM_WHITESPACE . ')+/u',
             static function () use ($delimiter): string {
                 return $delimiter;
             },
@@ -8709,7 +8730,9 @@ final class UTF8
      * results.
      *
      * @param string $str
-     * @param string $pattern <p>The regex with which to split the string.</p>
+     * @param string $pattern <p>The regex with which to split the string: Oniguruma syntax with mbregex, otherwise (always
+     *                        from PHP 8.6 on) PCRE. Use only what both know, e.g. no intersection in a character class:
+     *                        "[a-z&&[^aeiou]]" means something else in PCRE, "(?![aeiou])[a-z]" means the same in both.</p>
      * @param int    $limit   [optional] <p>Maximum number of results to return. Default: -1 === no limit</p>
      *
      *
@@ -11070,7 +11093,10 @@ final class UTF8
             $str = self::emoji_encode($str, true);
         }
 
-        if ($encoding === 'UTF-8') {
+        if ($encoding === 'UTF-8' && self::is_utf8_string($str)) {
+            $reversed = \implode('', \array_reverse(self::str_split($str)));
+        } elseif ($encoding === 'UTF-8') {
+            // invalid UTF-8: the characters as mbstring sees them
             $i = (int) \mb_strlen($str, 'UTF-8');
             while ($i--) {
                 $reversed_tmp = \mb_substr($str, $i, 1, 'UTF-8');
@@ -13880,9 +13906,10 @@ final class UTF8
         $i = -1;
         $word_split = \wordwrap($word_split, $width, '#', $cut);
 
-        $max = \mb_strlen($word_split, 'UTF-8') - 1;
+        // only "?", "#" and spaces: bytes are characters here, and an offset in bytes needs no scan from the start
+        $max = \strlen($word_split) - 1;
         /** @noinspection PhpAssignmentInConditionInspection - is ok here */
-        while (($b = \mb_strpos($word_split, '#', $b + 1, 'UTF-8')) !== false) {
+        while (($b = \strpos($word_split, '#', $b + 1)) !== false) {
             for (++$i; $i < $b; ++$i) {
                 if (isset($charsArray[$j])) {
                     $str_return .= $charsArray[$j];

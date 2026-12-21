@@ -19,7 +19,9 @@
 - Fix: `UTF8::emoji_from_country_code()` accepts only two ASCII letters, and `UTF8::hex_to_int()` only hexadecimal digits (#354).
 - Fix: the cache of `UTF8::normalize_encoding()` no longer grows without a bound (#340): at most 1,024 names of up to 45 bytes.
 - Fix: the cache of character classes (`UTF8::strpbrk()`, `UTF8::strspn()`, `UTF8::str_to_words()`, …) no longer grows without a bound (#339): at most 1,024 entries with keys of up to 256 bytes.
-- Fix: `UTF8::str_delimit()` without mbregex keeps a delimiter such as `$0` as it is (#329): `str_delimit('foo bar', '$0')` gave `'foo bar'`, now `'foo$0bar'`.
+- Fix: `UTF8::str_delimit()` keeps a delimiter such as `$0` (without mbregex) or `\0` (with it) as it is (#329): `str_delimit('foo bar', '$0')` gave `'foo bar'`, now `'foo$0bar'`.
+- Fix: without mbregex (always from PHP 8.6 on), `UTF8::is_alpha()`, `is_alphanumeric()`, `is_lowercase()`, `is_uppercase()`, `is_blank()`, `has_lowercase()`, `has_uppercase()`, `has_whitespace()` and `collapse_whitespace()` give the same results as with it (#329): `Ⅷ` is upper case, `ª` lower case, vowel signs of Indic scripts are alphabetic, `½` is not alphanumeric and U+180E is no whitespace. Only letters that the Unicode version of PCRE does not know yet can differ.
+- Performance: `UTF8::strrev()` without intl and `UTF8::wordwrap()` take linear time (#355). For 16,000 Russian characters, `strrev()` takes 0.8 ms instead of 312 ms, and `wordwrap()` 2 ms instead of 12 ms.
 
 ### 7.1.4 (2026-12-19)
 
