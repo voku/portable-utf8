@@ -1,7 +1,18 @@
 # Changelog
 
-### Unreleased
+### 7.1.5 (2026-12-21)
 
+Bounded caches, a faster `UTF8::string()`, and the same `UTF8::titlecase()` and `UTF8::str_delimit()` on every PHP version and without mbstring or mbregex.
+
+- Fix: the caches of `UTF8::chr()` and `UTF8::ord()` no longer grow without a bound (#337).
+  - **Entries.** Each cache holds at most 16,384 entries. A full cache is emptied before the next entry, so a long-running process keeps the characters of the text at hand. A full cache takes about 1.1 MB for UTF-8 (72 bytes per entry) and about 1.6 MB for other encodings.
+  - **Key size.** A key is at most 4 bytes of input and an encoding name no longer than any encoding has (45 bytes). Input of up to 4 bytes is one UTF-8 character long; it can also be several characters or a broken sequence.
+  - **What used to be kept.** Before, the whole input string was a key of `ord()`'s cache: 1,000 calls with 100 kB strings kept 98 MB. An unknown encoding name was part of a key too: 200 calls with distinct 50 kB names kept 30.5 MB.
+  - **No needless keys.** A longer input or name is not cached, and its key is not built.
+  - **Cost.** A cache hit is as fast as before. A miss costs about 150 (`chr()`) to 300 (`ord()`) more CPU instructions.
+- Fix: the cache of `UTF8::normalize_encoding()` no longer grows without a bound (#340). It holds at most 1,024 names and is emptied when it is full; a name longer than any encoding has (45 bytes) is not cached. Before, 20,000 calls with distinct names of about 115 bytes kept 7.7 MB. The results are the same.
+- Fix: the cache of the character classes for `UTF8::strpbrk()`, `UTF8::strspn()`, `UTF8::strcspn()` and `UTF8::str_to_words()` no longer grows without a bound (#339). It holds at most 1,024 entries with keys of at most 256 bytes and is emptied when it is full; a longer list of characters is not cached. The results are the same.
+- Fix: `UTF8::str_delimit()` without mbregex keeps a delimiter such as `$0` or `${0}` as it is, as with mbregex (#329): `str_delimit('foo bar', '$0')` gave `'foo bar'`, now `'foo$0bar'`.
 - Fix: `UTF8::titlecase()` gives the same result on every PHP version, with and without mbstring (#349), like `UTF8::strtolower()` and `UTF8::strtoupper()`. The rules are those of PHP 8.3+ and of Unicode's default titlecase.
   - **Without mbstring:** `"o'neill"` gave `"O'nEill"`, now `"O'neill"`.
   - **Final Sigma, without mbstring and before PHP 8.3:** `"ΟΔΟΣ"` gave `"Οδοσ"`, now `"Οδος"`.
@@ -13,20 +24,6 @@
   - **Short lists**, up to 16 code points, and all others are encoded directly instead of through `UTF8::chr()`. ASCII takes about half the time or less, CJK about the same.
   - **Memory.** `UTF8::string()` no longer fills the cache of `UTF8::chr()`.
   - **What costs more.** Lists of surrogate pairs take up to 30% longer. A list of a million code points needs 20 MB of temporary memory instead of 4 MB; one of 20,000 needs less than before (0.4 MB instead of 1.2 MB).
-
-### 7.1.5 (2026-12-19)
-
-Bounded caches, and `UTF8::str_delimit()` without mbregex keeps the delimiter as it is.
-
-- Fix: the caches of `UTF8::chr()` and `UTF8::ord()` no longer grow without a bound (#337).
-  - **Entries.** Each cache holds at most 16,384 entries. A full cache is emptied before the next entry, so a long-running process keeps the characters of the text at hand. A full cache takes about 1.1 MB for UTF-8 (72 bytes per entry) and about 1.6 MB for other encodings.
-  - **Key size.** A key is at most 4 bytes of input and an encoding name no longer than any encoding has (45 bytes). Input of up to 4 bytes is one UTF-8 character long; it can also be several characters or a broken sequence.
-  - **What used to be kept.** Before, the whole input string was a key of `ord()`'s cache: 1,000 calls with 100 kB strings kept 98 MB. An unknown encoding name was part of a key too: 200 calls with distinct 50 kB names kept 30.5 MB.
-  - **No needless keys.** A longer input or name is not cached, and its key is not built.
-  - **Cost.** A cache hit is as fast as before. A miss costs about 150 (`chr()`) to 300 (`ord()`) more CPU instructions.
-- Fix: the cache of `UTF8::normalize_encoding()` no longer grows without a bound (#340). It holds at most 1,024 names and is emptied when it is full; a name longer than any encoding has (45 bytes) is not cached. Before, 20,000 calls with distinct names of about 115 bytes kept 7.7 MB. The results are the same.
-- Fix: the cache of the character classes for `UTF8::strpbrk()`, `UTF8::strspn()`, `UTF8::strcspn()` and `UTF8::str_to_words()` no longer grows without a bound (#339). It holds at most 1,024 entries with keys of at most 256 bytes and is emptied when it is full; a longer list of characters is not cached. The results are the same.
-- Fix: `UTF8::str_delimit()` without mbregex keeps a delimiter such as `$0` or `${0}` as it is, as with mbregex (#329): `str_delimit('foo bar', '$0')` gave `'foo bar'`, now `'foo$0bar'`.
 
 ### 7.1.4 (2026-12-19)
 
