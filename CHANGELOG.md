@@ -1,5 +1,14 @@
 # Changelog
 
+### Unreleased
+
+- Fix: `UTF8::titlecase()` gives the same result on every PHP version, with and without mbstring (#349), like `UTF8::strtolower()` and `UTF8::strtoupper()`. The rules are those of PHP 8.3+ and of Unicode's default titlecase.
+  - **Without mbstring:** `"o'neill"` gave `"O'nEill"`, now `"O'neill"`.
+  - **Final Sigma, without mbstring and before PHP 8.3:** `"ΟΔΟΣ"` gave `"Οδοσ"`, now `"Οδος"`.
+  - **PHP 7.1 and 7.2:** `ß` and `ﬃ` stayed as they were, now `Ss` and `Ffi`; `,`, `"` and other punctuation starts a new word (`"a,b"` → `"A,B"`), as in PHP 7.3+.
+  - **Letters of newer Unicode versions** (e.g. `ꟁ`, `𐖗`) no longer stay in lowercase.
+  - **Cost.** Nothing changes with PHP 8.3+. PHP 7.3 to 8.2 only use the slower path for strings with `Σ` or such newer letters; PHP 7.1, 7.2 and PHP without mbstring use it for all strings (about 3 µs instead of 0.5 µs for three words, measured on PHP 8.3).
+
 ### 7.1.5 (2026-12-19)
 
 Bounded caches in `UTF8::chr()` and `UTF8::ord()`.

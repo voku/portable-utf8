@@ -264,6 +264,40 @@ final class UTF8
     private static $FINAL_SIGMA_REGEX;
 
     /**
+     * Which strings "mb_convert_case()" does not titlecase like PHP >= 8.3 here: a regex (as for UTF8::strtolower());
+     * '': none; null: not checked yet.
+     *
+     * @var string|null
+     */
+    private static $TITLECASE_CHECK;
+
+    /**
+     * What "mb_convert_case()" gets right for UTF8::titlecase() since PHP 7.3 (words and full mappings) and since
+     * PHP 8.3 (the Final Sigma rule and the letters of Unicode 14).
+     *
+     * @var array<string, string>
+     */
+    private static $TITLECASE_PROBES = [
+        "o'neill a,b ǆa ßa ﬃ ᾀ ა" => "O'neill A,B ǅa Ssa Ffi ᾈ ა",
+        'ΑΣ ꟁa 𐖗a'                => 'Ας Ꟁa 𐕰a',
+    ];
+
+    /**
+     * A word for UTF8::titlecase(): a cased letter, and the cased and case-ignorable characters after it; or an iota
+     * subscript (U+0345) outside of a word.
+     *
+     * @var string|null
+     */
+    private static $TITLECASE_WORD_REGEX;
+
+    /**
+     * The titlecase mappings that differ from the uppercase ones ("data/case_title.php").
+     *
+     * @var array<string, string>
+     */
+    private static $CASE_TITLE = [];
+
+    /**
      * @var string[]|null
      *
      * @phpstan-var array<string, string>|null
@@ -13000,13 +13034,68 @@ final class UTF8
             &&
             !$try_to_keep_the_string_length
         ) {
-            if ($encoding === 'UTF-8') {
+            if ($encoding !== 'UTF-8') {
+                $encoding = self::normalize_encoding($encoding, 'UTF-8');
+                if ($encoding !== 'UTF-8') {
+                    return \mb_convert_case($str, \MB_CASE_TITLE, $encoding);
+                }
+            }
+
+            if (self::$TITLECASE_CHECK === null) {
+                $native = [];
+                foreach (self::$TITLECASE_PROBES as $probe => $expected) {
+                    $native[] = \mb_convert_case($probe, \MB_CASE_TITLE, 'UTF-8') === $expected;
+                }
+
+                if ($native === [true, true]) {
+                    self::$TITLECASE_CHECK = '';
+                } elseif ($native[0]) {
+                    // PHP 7.3 - 8.2: only the characters that UTF8::strtolower() / UTF8::strtoupper() supplement
+                    self::case_supplement_apply('', true);
+                    self::$TITLECASE_CHECK = '/' . \implode('|', \array_filter([
+                        \trim((string) self::$CASE_LOWER_CHECK, '/'),
+                        \trim((string) self::$CASE_UPPER_CHECK, '/'),
+                    ])) . '/';
+                } else {
+                    // another word rule or no titlecase mappings: all strings
+                    self::$TITLECASE_CHECK = '//';
+                }
+            }
+
+            if (
+                self::$TITLECASE_CHECK === ''
+                ||
+                \preg_match(self::$TITLECASE_CHECK, $str) === 0
+                ||
+                self::$SUPPORT['pcre_utf8'] !== true
+            ) {
                 return \mb_convert_case($str, \MB_CASE_TITLE, 'UTF-8');
             }
 
-            $encoding = self::normalize_encoding($encoding, 'UTF-8');
+            if (self::$TITLECASE_WORD_REGEX === null) {
+                /** @var array{cased: string, ignorable: string} $context */
+                $context = self::getData('case_context');
+                self::$TITLECASE_WORD_REGEX = '/([' . $context['cased'] . '])[' . $context['cased'] . $context['ignorable'] . ']*|\x{345}/u';
+                /** @var array<string, string> $title */
+                $title = self::getData('case_title');
+                self::$CASE_TITLE = $title;
+            }
 
-            return \mb_convert_case($str, \MB_CASE_TITLE, $encoding);
+            // null: invalid UTF-8
+            return \preg_replace_callback(
+                self::$TITLECASE_WORD_REGEX,
+                static function (array $match): string {
+                    // the one case-ignorable character with a mapping (the Greek iota subscript), outside of a word
+                    if (!isset($match[1])) {
+                        return "\u{399}";
+                    }
+
+                    // the whole word in lowercase, as the Final Sigma rule needs the first letter
+                    return (self::$CASE_TITLE[$match[1]] ?? self::strtocase_utf8($match[1], false))
+                           . \substr(self::strtocase_utf8($match[0], true), \strlen(self::strtocase_utf8($match[1], true)));
+                },
+                $str
+            ) ?? \mb_convert_case($str, \MB_CASE_TITLE, 'UTF-8');
         }
 
         return self::str_titleize(

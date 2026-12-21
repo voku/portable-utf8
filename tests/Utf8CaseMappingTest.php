@@ -7,7 +7,7 @@ namespace voku\tests;
 use voku\helper\UTF8 as u;
 
 /**
- * UTF8::strtolower() / UTF8::strtoupper() give Unicode 15.1's default case mappings (tests/fixtures/case_mappings.json,
+ * UTF8::strtolower() / UTF8::strtoupper() / UTF8::titlecase() give Unicode 15.1's default case mappings (tests/fixtures/case_mappings.json,
  * from ICU 74 via build/generate_case_data.php) on every PHP version, with mbstring and with symfony/polyfill-mbstring.
  *
  * A newer Unicode version than 15.1 in mbstring may map a character differently; its own mapping is accepted then.
@@ -24,6 +24,61 @@ final class Utf8CaseMappingTest extends \PHPUnit\Framework\TestCase
     public function testStrtoupperGivesUnicodeDefaultMappings()
     {
         $this->assertMappings('upper');
+    }
+
+    public function testTitlecaseGivesUnicodeDefaultMappings()
+    {
+        $this->assertMappings('title');
+    }
+
+    /**
+     * @return array<int, array{0: string, 1: string}>
+     */
+    public static function titlecaseProvider(): array
+    {
+        // expected: "mb_convert_case(…, MB_CASE_TITLE)" of PHP 8.3
+        return [
+            ["o'neill DON'T", "O'neill Don't"],
+            ["O\u{2019}NEILL", "O\u{2019}neill"],
+            ['a,b a.b a-b a_b 1st 2ND', 'A,B A.b A-B A_B 1St 2Nd'],
+            ['ΟΔΟΣ ΤΗΣ ΑΘΗΝΑΣ', 'Οδος Της Αθηνας'],
+            ["ΑΣ' ΑΣ'Α Σ ΣΑ", "Ας' Ασ'α Σ Σα"],
+            ["A\u{3A3}\u{345}", "A\u{3C2}\u{345}"],
+            ["\u{345} \u{345}a a\u{345}", "\u{399} \u{399}A A\u{345}"],
+            ['ǆungla ǄUNGLA ßtraße ﬃ', 'ǅungla ǅungla Sstraße Ffi'],
+            ['ᾀα ა ᲐᲑ', 'ᾈα ა Აბ'],
+            ['ꟁꟀ 𐖗𐕰', 'Ꟁꟁ 𐕰𐖗'],
+            ["\u{130}STANBUL \u{131}I", "\u{130}stanbul Ii"],
+            ["a\u{AD}B a\u{301}B", "A\u{AD}b A\u{301}b"],
+            ['größe ÜBER, straSSe', 'Größe Über, Strasse'],
+            ["\nfoo\tBAR", "\nFoo\tBar"],
+            ['', ''],
+        ];
+    }
+
+    /**
+     * @dataProvider titlecaseProvider
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('titlecaseProvider')]
+    public function testTitlecase(string $str, string $expected)
+    {
+        static::assertSame($expected, u::titlecase($str));
+        static::assertSame($expected, u::titlecase($str, 'utf8'));
+
+        // the fallback for an "mb_convert_case()" with other rules on its own ("//": all strings)
+        $check = new \ReflectionProperty(u::class, 'TITLECASE_CHECK');
+        if (\PHP_VERSION_ID < 80100) {
+            $check->setAccessible(true);
+        }
+        $before = $check->getValue();
+        $check->setValue(null, '//');
+
+        try {
+            static::assertSame($expected, u::titlecase($str));
+            static::assertSame(\mb_convert_case("a\xFFb", \MB_CASE_TITLE, 'UTF-8'), u::titlecase("a\xFFb"));
+        } finally {
+            $check->setValue(null, $before);
+        }
     }
 
     public function testMappingsInText()
@@ -96,22 +151,30 @@ final class Utf8CaseMappingTest extends \PHPUnit\Framework\TestCase
 
     private function assertMappings(string $kind)
     {
-        /** @var array{lower: array<string, array{0: string, 1: string}>, upper: array<string, array{0: string, 1: string}>} $data */
+        /** @var array{lower: array<string, array{0: string, 1: string}>, upper: array<string, array{0: string, 1: string}>, title: array<string, array{0: string, 1: string}>} $data */
         $data = \json_decode((string) \file_get_contents(__DIR__ . '/fixtures/case_mappings.json'), true);
+
+        // the titlecase mappings are those that differ from the uppercase ones
+        $mappings = $kind === 'title' ? $data['title'] + $data['upper'] : $data[$kind];
 
         $byVersion = [];
         $examples = [];
         $codePoints = [];
-        foreach ($data[$kind] as $char => [$expected, $version]) {
+        foreach ($mappings as $char => [$expected, $version]) {
             $char = (string) $char;
-            $actual = $kind === 'lower' ? u::strtolower($char) : u::strtoupper($char);
+            if ($kind === 'lower') {
+                $actual = u::strtolower($char);
+            } else {
+                $actual = $kind === 'upper' ? u::strtoupper($char) : u::titlecase($char);
+            }
             if ($actual === $expected) {
                 continue;
             }
 
             // a newer Unicode version in mbstring than the fixture's (PHP 8.4+)
             if (\PHP_VERSION_ID >= 80400 && \extension_loaded('mbstring')) {
-                $native = $kind === 'lower' ? \mb_strtolower($char) : \mb_strtoupper($char);
+                $modes = ['lower' => \MB_CASE_LOWER, 'upper' => \MB_CASE_UPPER, 'title' => \MB_CASE_TITLE];
+                $native = \mb_convert_case($char, $modes[$kind], 'UTF-8');
                 if ($native !== $char && $native === $actual) {
                     continue;
                 }
