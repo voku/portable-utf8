@@ -1,5 +1,13 @@
 # Changelog
 
+### Unreleased
+
+- Faster `UTF8::string()`, with the same results (#350). Measured on PHP 8.3:
+  - **Long lists** without surrogates or invalid values are converted at once. 20,000 code points take 0.28 to 0.34 ms instead of 1.4 to 3.6 ms. Without mbstring this works for ASCII only; other text takes 1.0 to 1.4 ms instead of 1.6 to 4.3 ms.
+  - **Short lists**, up to 16 code points, and all others are encoded directly instead of through `UTF8::chr()`. ASCII takes about half the time or less, CJK about the same.
+  - **Memory.** `UTF8::string()` no longer fills the cache of `UTF8::chr()`.
+  - **What costs more.** Lists of surrogate pairs take up to 30% longer. A list of a million code points needs 20 MB of temporary memory instead of 4 MB; one of 20,000 needs less than before (0.4 MB instead of 1.2 MB).
+
 ### 7.1.5 (2026-12-19)
 
 Bounded caches, and `UTF8::str_delimit()` without mbregex keeps the delimiter as it is.
