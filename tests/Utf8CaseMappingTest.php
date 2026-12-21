@@ -26,6 +26,9 @@ final class Utf8CaseMappingTest extends \PHPUnit\Framework\TestCase
         $this->assertMappings('upper');
     }
 
+    /**
+     * Every titlecase mapping of the fixture, also those that are the same as the uppercase ones.
+     */
     public function testTitlecaseGivesUnicodeDefaultMappings()
     {
         $this->assertMappings('title');
@@ -156,17 +159,14 @@ final class Utf8CaseMappingTest extends \PHPUnit\Framework\TestCase
 
         // the titlecase mappings are those that differ from the uppercase ones
         $mappings = $kind === 'title' ? $data['title'] + $data['upper'] : $data[$kind];
+        $functions = ['lower' => 'strtolower', 'upper' => 'strtoupper', 'title' => 'titlecase'];
 
         $byVersion = [];
         $examples = [];
         $codePoints = [];
         foreach ($mappings as $char => [$expected, $version]) {
             $char = (string) $char;
-            if ($kind === 'lower') {
-                $actual = u::strtolower($char);
-            } else {
-                $actual = $kind === 'upper' ? u::strtoupper($char) : u::titlecase($char);
-            }
+            $actual = u::{$functions[$kind]}($char);
             if ($actual === $expected) {
                 continue;
             }

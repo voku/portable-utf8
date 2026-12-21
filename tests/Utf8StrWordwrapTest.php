@@ -104,4 +104,17 @@ final class Utf8StrWordwrapTest extends \PHPUnit\Framework\TestCase
             static::assertSame($expected, u::wordwrap($str, 1, $break, true), \json_encode($str));
         }
     }
+
+    /**
+     * Many lines of a long text, and "#" and "?" in it (the marks that the implementation uses).
+     */
+    public function testLongText()
+    {
+        $line = 'Шесть # слов? Для одной 日本';
+        static::assertSame(
+            \implode("\n", \array_fill(0, 500, $line)),
+            u::wordwrap(\implode(' ', \array_fill(0, 500, $line)), 27, "\n", true)
+        );
+        static::assertSame("ääää\nääää\nää", u::wordwrap(\str_repeat('ä', 10), 4, "\n", true));
+    }
 }
