@@ -10052,16 +10052,56 @@ final class UTF8
      */
     public static function string($intOrHex): string
     {
-        if ($intOrHex === []) {
-            return '';
-        }
-
         if (!\is_array($intOrHex)) {
             $intOrHex = [$intOrHex];
         }
 
+        // a longer list: all at once, if there is nothing to join or to leave out (for a short list, the checks cost
+        // more than they save)
+        if (\count($intOrHex) > 16) {
+            $min = \min($intOrHex);
+            $max = \max($intOrHex);
+            if (
+                \is_numeric($min) /* @phpstan-ignore-line | bad inputs: "null" and "false" would compare as boolean */
+                &&
+                $min >= 0
+                &&
+                (
+                    $max < 0x80
+                    ||
+                    (
+                        self::$SUPPORT['mbstring'] === true
+                        &&
+                        ($max < 0xD800 || ($max > 0xDFFF && $max <= 0x10FFFF))
+                    )
+                )
+            ) {
+                $str = '';
+                foreach (\array_chunk($intOrHex, 4096) as $chunk) { // not too many arguments for "pack()"
+                    if ($max < 0x80) {
+                        $str .= \pack('C*', ...$chunk);
+
+                        continue;
+                    }
+
+                    $utf32 = \pack('N*', ...$chunk);
+                    if ($max > 0xDFFF && !\mb_check_encoding($utf32, 'UTF-32BE')) { // a surrogate
+                        $str = null;
+
+                        break;
+                    }
+                    $str .= (string) \mb_convert_encoding($utf32, 'UTF-8', 'UTF-32BE');
+                }
+
+                if ($str !== null) {
+                    return $str;
+                }
+            }
+        }
+
         // the same with and without mbstring (before: "mb_convert_encoding('&#…;', 'UTF-8', 'HTML-ENTITIES')", which
-        // gave invalid UTF-8 for surrogates with mbstring and the entities as text without it, or above U+10FFFF)
+        // gave invalid UTF-8 for surrogates with mbstring and the entities as text without it, or above U+10FFFF);
+        // without "UTF8::chr()", which takes up to 3 times as long and keeps the characters in its cache
         $str = '';
         $high = null;
         foreach ($intOrHex as $strPart) {
@@ -10070,16 +10110,33 @@ final class UTF8
             if ($code_point >= 0xD800 && $code_point <= 0xDFFF) {
                 if ($code_point <= 0xDBFF) {
                     $high = $code_point;
-                } elseif ($high !== null) {
-                    $str .= (string) self::chr((($high - 0xD800) << 10) + ($code_point - 0xDC00) + 0x10000);
-                    $high = null;
+
+                    continue;
                 }
-
-                continue;
+                if ($high === null) {
+                    continue;
+                }
+                $code_point = (($high - 0xD800) << 10) + ($code_point - 0xDC00) + 0x10000;
             }
-
             $high = null;
-            $str .= (string) self::chr($code_point);
+
+            if ($code_point < 0x80) {
+                if ($code_point >= 0) {
+                    $str .= \chr($code_point);
+                }
+            } elseif ($code_point < 0x800) {
+                $str .= \chr(0xC0 | $code_point >> 6)
+                        . \chr(0x80 | $code_point & 0x3F);
+            } elseif ($code_point < 0x10000) {
+                $str .= \chr(0xE0 | $code_point >> 12)
+                        . \chr(0x80 | $code_point >> 6 & 0x3F)
+                        . \chr(0x80 | $code_point & 0x3F);
+            } elseif ($code_point <= 0x10FFFF) {
+                $str .= \chr(0xF0 | $code_point >> 18)
+                        . \chr(0x80 | $code_point >> 12 & 0x3F)
+                        . \chr(0x80 | $code_point >> 6 & 0x3F)
+                        . \chr(0x80 | $code_point & 0x3F);
+            }
         }
 
         return $str;
