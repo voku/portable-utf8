@@ -23,12 +23,7 @@ final class Utf8SwapCaseTest extends \PHPUnit\Framework\TestCase
             }
             $char = (string) \mb_chr($codePoint, 'UTF-8');
             $lower = UTF8::strtolower($char);
-            $upper = UTF8::strtoupper($char);
-            if ($lower === $char && $upper === $char) {
-                $expected = $char;
-            } else {
-                $expected = $lower !== $char ? $lower : $upper;
-            }
+            $expected = $lower !== $char ? $lower : UTF8::strtoupper($char);
 
             if (UTF8::swapCase($char) !== $expected || UTF8::swapCase('aÄ ' . $char . ' Zß') !== 'Aä ' . $expected . ' zSS') {
                 $wrong[] = \sprintf('U+%04X', $codePoint);
@@ -42,6 +37,7 @@ final class Utf8SwapCaseTest extends \PHPUnit\Framework\TestCase
     {
         static::assertSame('sTRASSE i̇STANBUL ǆUNGLA IX', UTF8::swapCase('Straße İstanbul ǅungla ıx'));
         static::assertSame('ΠΌΛΗΣ οδος', UTF8::swapCase('πόλης ΟΔΟΣ'));
+        static::assertSame("προσ\u{1F7D}που το\u{1F7A}ς ασS", UTF8::swapCase("ΠΡΟΣ\u{1FFB}ΠΟΥ ΤΟ\u{1FEA}Σ ΑΣſ"));
     }
 
     public function testInvalidUtf8StaysAsItIs()

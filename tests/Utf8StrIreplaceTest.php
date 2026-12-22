@@ -195,6 +195,14 @@ final class Utf8StrIreplaceTest extends \PHPUnit\Framework\TestCase
         static::assertSame(1, $count);
         static::assertSame(["x\xE4", 'xx'], UTF8::str_ireplace('F', 'x', ["f\xE4", 'fF'], $count));
         static::assertSame(3, $count);
+
+        // only the invalid entries of an array are compared byte by byte
+        static::assertSame(['a' => 'x', 'b' => "\xE4x", 'c' => 'x'], UTF8::str_ireplace(['Ä', 'F'], 'x', ['a' => 'ä', 'b' => "\xE4f", 'c' => 'Ä'], $count));
+        static::assertSame(3, $count);
+
+        // an invalid needle in an invalid subject
+        static::assertSame('x', UTF8::str_ireplace("\xE4", 'x', "\xE4", $count));
+        static::assertSame(1, $count);
         static::assertSame(\PREG_NO_ERROR, \preg_last_error());
     }
 }

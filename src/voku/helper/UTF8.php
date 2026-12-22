@@ -44,15 +44,8 @@ final class UTF8
      * For UTF8::swapCase(): blocks and single characters with letters whose other case has another number of bytes
      * (e.g. "ı" -> "I", "ﬁ" -> "FI", "Ⱥ" -> "ⱥ") or that have both a lower- and an uppercase (the titlecase "ǅ").
      */
-    private const SWAP_CASE_SPECIAL = '\x{130}\x{131}\x{149}\x{17F}\x{19B}\x{1C4}-\x{1CC}\x{1F0}-\x{1F3}\x{23A}-\x{2AF}\x{390}\x{3B0}\x{587}'
-        . '\x{1C80}-\x{1C8F}\x{1E9E}\x{1F50}-\x{1FFF}\x{2126}-\x{212B}\x{2C60}-\x{2C7F}\x{A78D}-\x{A7FF}\x{FB00}-\x{FB17}';
-
-    private const SWAP_CASE_SPECIAL_REGEX = '/[' . self::SWAP_CASE_SPECIAL . ']/u';
-
-    /**
-     * One special character (group 1) or a run of others.
-     */
-    private const SWAP_CASE_SPLIT_REGEX = '/([' . self::SWAP_CASE_SPECIAL . '])|[^' . self::SWAP_CASE_SPECIAL . ']+/u';
+    private const SWAP_CASE_SPECIAL_REGEX = '/[\x{130}\x{131}\x{149}\x{17F}\x{19B}\x{1C4}-\x{1CC}\x{1F0}-\x{1F3}\x{23A}-\x{2AF}\x{390}\x{3B0}\x{587}'
+        . '\x{1C80}-\x{1C8F}\x{1E9E}\x{1F50}-\x{1FFF}\x{2126}-\x{212B}\x{2C60}-\x{2C7F}\x{A78D}-\x{A7FF}\x{FB00}-\x{FB17}]/u';
 
     /**
      * see "regex_class()"
@@ -809,31 +802,190 @@ final class UTF8
             return self::encode($to, $chr, false, $from);
         }
 
-        // an unknown encoding or character gives a warning (mbstring on PHP 7, iconv): with "@", the error handler of the
-        // application would still get it
+        return self::convert_mbstring($chr, $from, $to) ?? self::convert_chr_iconv($chr, $from, $to);
+    }
+
+    /**
+     * "mb_convert_encoding()", the same on PHP 7 and 8 for an unknown encoding.
+     *
+     * @param string $str
+     * @param string $from
+     * @param string $to
+     *
+     * @return string|null null without mbstring and for an encoding that it does not know: maybe iconv knows it
+     */
+    private static function convert_mbstring(string $str, string $from, string $to)
+    {
+        if (self::$SUPPORT['mbstring'] !== true) {
+            return null;
+        }
+
+        if (\PHP_VERSION_ID >= 80000) {
+            try {
+                return (string) \mb_convert_encoding($str, $to, $from);
+            } catch (\ValueError $exception) {
+                return null;
+            }
+        }
+
+        // an unknown encoding gives a warning: with "@", the error handler of the application would still get it
         \set_error_handler(static function (): bool {
             return true;
         });
 
         try {
-            // for an unknown "$from", PHP 7 would convert from the internal encoding (PHP 8 throws an exception)
-            if (
-                self::$SUPPORT['mbstring'] === true
-                &&
-                (\PHP_VERSION_ID >= 80000 || \mb_check_encoding('', $from))
-            ) {
-                $return = \mb_convert_encoding($chr, $to, $from);
-                if (\is_string($return)) {
-                    return $return;
-                }
-            }
-        } catch (\ValueError $exception) {
-            // an unknown encoding on PHP 8: maybe iconv knows it
+            // for an unknown "$from", PHP 7 would convert from the internal encoding
+            $return = \mb_check_encoding('', $from) ? \mb_convert_encoding($str, $to, $from) : false;
         } finally {
             \restore_error_handler();
         }
 
-        return self::convert_chr_iconv($chr, $from, $to);
+        return \is_string($return) ? $return : null;
+    }
+
+    /**
+     * Converts a string from or to UTF-8, for the methods that need UTF-8 internally.
+     *
+     * - ASCII is UTF-8, so nothing is converted, e.g. "…" as the default of $str_add_on (invalid bytes: ISO-8859-1).
+     * - HTML-ENTITIES is UTF-8 with entities: the entities of ASCII characters, e.g. "&lt;", are never decoded.
+     *
+     * @param string $str
+     * @param string $from
+     * @param string $to
+     *
+     * @return string "?" for a character that $to does not have
+     */
+    private static function convert_string(string $str, string $from, string $to): string
+    {
+        if ($str === '' || $from === $to || $to === 'ASCII') {
+            return $str;
+        }
+
+        if ($from === 'ASCII') {
+            if (\preg_match('//u', $str) === 1) {
+                return $str;
+            }
+            self::reset_preg_last_error();
+            $from = 'ISO-8859-1';
+        }
+
+        if ($from === 'HTML-ENTITIES') {
+            return (string) \preg_replace_callback(
+                '/&(?:#[0-9]+|#[xX][0-9a-fA-F]+|[a-zA-Z][a-zA-Z0-9]*);/',
+                static function (array $match): string {
+                    $chr = \html_entity_decode($match[0], \ENT_QUOTES | \ENT_HTML401, 'UTF-8');
+
+                    return isset($chr[1]) ? $chr : $match[0];
+                },
+                $str
+            );
+        }
+
+        if ($to === 'HTML-ENTITIES') {
+            $entities = \get_html_translation_table(\HTML_ENTITIES, \ENT_NOQUOTES | \ENT_HTML401, 'UTF-8');
+            unset($entities['&'], $entities['<'], $entities['>']);
+
+            return self::html_encode(\strtr($str, $entities), true);
+        }
+
+        $return = self::convert_mbstring($str, $from, $to);
+        if ($return !== null) {
+            return $return;
+        }
+
+        /** @noinspection PhpUsageOfSilenceOperatorInspection - a notice for an unknown encoding or character */
+        $return = @\iconv($from, $to, $str);
+        if ($return !== false) {
+            return $return;
+        }
+
+        // iconv fails for the whole string if one of the characters has no counterpart
+        $return = '';
+        foreach ($from === 'UTF-8' ? self::str_split($str) : \str_split($str) as $chr) {
+            $chr = self::convert_chr_iconv($chr, $from, $to);
+            if ($chr === null) {
+                // an unknown encoding: an exception on PHP 8, and a warning on PHP 7
+                $return = \mb_convert_encoding($str, $to, $from);
+
+                /* @phpstan-ignore-next-line | "false" is possible on PHP 7 */
+                return \is_string($return) ? $return : $str;
+            }
+            $return .= $chr;
+        }
+
+        return $return;
+    }
+
+    /**
+     * The result of a method that worked in UTF-8, in the encoding of the input.
+     *
+     * A letter whose other case the encoding does not have stays as it is, e.g. "ÿ" and "µ" in ISO-8859-1.
+     *
+     * @param string $result     the result in UTF-8
+     * @param string $encoding
+     * @param string $input      the input in $encoding
+     * @param string $input_utf8 the input in UTF-8
+     *
+     * @return string
+     */
+    private static function result_in_encoding(string $result, string $encoding, string $input, string $input_utf8): string
+    {
+        // nothing changed: bytes that $encoding does not have stay, too
+        if ($result === $input_utf8) {
+            return $input;
+        }
+
+        if ($encoding === 'ASCII' && $input !== $input_utf8) {
+            $encoding = 'ISO-8859-1'; // see "convert_string()"
+        }
+
+        $return = self::convert_string($result, 'UTF-8', $encoding);
+        if (self::convert_string($return, $encoding, 'UTF-8') === $result) {
+            return $return;
+        }
+
+        // the first form of the letter that $encoding has
+        $replace = [];
+        \preg_match_all('/[^\x00-\x7F]\p{M}*|[a-z]\p{M}+/iu', $result, $matches);
+        foreach (\array_unique($matches[0]) as $char) {
+            $upper = self::strtoupper($char);
+            $candidates = [
+                $char,
+                ["i\u{0307}" => 'i', "\u{039C}" => "\u{00B5}", "\u{03BC}" => "\u{00B5}"][$char] ?? $char, // "İ", "µ"
+                self::strtolower($char),
+                self::strtolower($upper),
+                $upper,
+            ];
+            foreach ($candidates as $candidate) {
+                $candidate = (string) \Normalizer::normalize($candidate, \Normalizer::NFC);
+                if (self::convert_string(self::convert_string($candidate, 'UTF-8', $encoding), $encoding, 'UTF-8') === $candidate) {
+                    $replace[$char] = $candidate;
+
+                    break;
+                }
+            }
+        }
+
+        return self::convert_string(\strtr($result, $replace), 'UTF-8', $encoding);
+    }
+
+    /**
+     * $str_add_on in the encoding of the string: the default "…" is UTF-8 (and stays, if $encoding does not have it).
+     *
+     * @param string $str_add_on
+     * @param string $encoding
+     *
+     * @return string
+     */
+    private static function add_on_in_encoding(string $str_add_on, string $encoding): string
+    {
+        if ($str_add_on !== '…') {
+            return $str_add_on;
+        }
+
+        $return = self::convert_string('…', 'UTF-8', $encoding);
+
+        return self::convert_string($return, $encoding, 'UTF-8') === '…' ? $return : $str_add_on;
     }
 
     /**
@@ -1813,15 +1965,18 @@ final class UTF8
             $encoding = self::normalize_encoding($encoding, 'UTF-8');
 
             if ($encoding !== 'UTF-8') { // the words and sentences are split by UTF-8 characters
-                return (string) \mb_convert_encoding(
+                $str_utf8 = self::convert_string($str, $encoding, 'UTF-8');
+
+                return self::result_in_encoding(
                     self::extract_text(
-                        (string) \mb_convert_encoding($str, 'UTF-8', $encoding),
-                        (string) \mb_convert_encoding($search, 'UTF-8', $encoding),
+                        $str_utf8,
+                        self::convert_string($search, $encoding, 'UTF-8'),
                         $length,
-                        (string) \mb_convert_encoding($replacer_for_skipped_text, 'UTF-8', $encoding)
+                        self::convert_string(self::add_on_in_encoding($replacer_for_skipped_text, $encoding), $encoding, 'UTF-8')
                     ),
                     $encoding,
-                    'UTF-8'
+                    $str,
+                    $str_utf8
                 );
             }
         }
@@ -4504,21 +4659,24 @@ final class UTF8
             if ($encoding !== 'UTF-8') {
                 // "UTF8::str_to_words()" needs UTF-8
                 foreach ($exceptions as $key => $word) {
-                    $exceptions[$key] = (string) \mb_convert_encoding($word, 'UTF-8', $encoding);
+                    $exceptions[$key] = self::convert_string((string) $word, $encoding, 'UTF-8');
                 }
 
-                return (string) \mb_convert_encoding(
+                $str_utf8 = self::convert_string($str, $encoding, 'UTF-8');
+
+                return self::result_in_encoding(
                     self::lcwords(
-                        (string) \mb_convert_encoding($str, 'UTF-8', $encoding),
+                        $str_utf8,
                         $exceptions,
-                        (string) \mb_convert_encoding($char_list, 'UTF-8', $encoding),
+                        self::convert_string($char_list, $encoding, 'UTF-8'),
                         'UTF-8',
                         $clean_utf8,
                         $lang,
                         $try_to_keep_the_string_length
                     ),
                     $encoding,
-                    'UTF-8'
+                    $str,
+                    $str_utf8
                 );
             }
         }
@@ -6209,16 +6367,19 @@ final class UTF8
             $encoding = self::normalize_encoding($encoding, 'UTF-8');
             if ($encoding !== 'UTF-8') {
                 // the regular expressions need UTF-8
-                return (string) \mb_convert_encoding(
+                $str_utf8 = self::convert_string($str, $encoding, 'UTF-8');
+
+                return self::result_in_encoding(
                     self::str_camelize(
-                        (string) \mb_convert_encoding($str, 'UTF-8', $encoding),
+                        $str_utf8,
                         'UTF-8',
                         $clean_utf8,
                         $lang,
                         $try_to_keep_the_string_length
                     ),
                     $encoding,
-                    'UTF-8'
+                    $str,
+                    $str_utf8
                 );
             }
         }
@@ -6226,6 +6387,9 @@ final class UTF8
         if ($clean_utf8) {
             $str = self::clean($str);
         }
+
+        // the regular expressions need valid UTF-8
+        $str = self::scrub_utf8($str, '?');
 
         if (\preg_match('/[-_\s\d]/u', $str) && !self::has_lowercase($str)) {
             $str = self::strtolower($str);
@@ -6298,6 +6462,7 @@ final class UTF8
      * @param string $haystack       <p>The input string.</p>
      * @param string $needle         <p>Substring to look for.</p>
      * @param bool   $case_sensitive [optional] <p>Whether or not to enforce case-sensitivity. Default: true</p>
+     * @param string $encoding       [optional] <p>Set the charset, for the case-insensitive search.</p>
      *
      *
      * @return bool
@@ -6306,7 +6471,8 @@ final class UTF8
     public static function str_contains(
         string $haystack,
         string $needle,
-        bool $case_sensitive = true
+        bool $case_sensitive = true,
+        string $encoding = 'UTF-8'
     ): bool {
         if ($case_sensitive) {
             if (\PHP_VERSION_ID >= 80000) {
@@ -6316,7 +6482,7 @@ final class UTF8
             return \strpos($haystack, $needle) !== false;
         }
 
-        return \mb_stripos($haystack, $needle, 0, 'UTF-8') !== false;
+        return self::stripos($haystack, $needle, 0, $encoding) !== false;
     }
 
     /**
@@ -6327,6 +6493,7 @@ final class UTF8
      * @param string   $haystack       <p>The input string.</p>
      * @param scalar[] $needles        <p>SubStrings to look for.</p>
      * @param bool     $case_sensitive [optional] <p>Whether or not to enforce case-sensitivity. Default: true</p>
+     * @param string   $encoding       [optional] <p>Set the charset, for the case-insensitive search.</p>
      *
      *
      * @return bool
@@ -6335,7 +6502,8 @@ final class UTF8
     public static function str_contains_all(
         string $haystack,
         array $needles,
-        bool $case_sensitive = true
+        bool $case_sensitive = true,
+        string $encoding = 'UTF-8'
     ): bool {
         if ($haystack === '' || $needles === []) {
             return false;
@@ -6343,7 +6511,7 @@ final class UTF8
 
         foreach ($needles as $needle) {
             $needle = (string) $needle;
-            if ($needle === '' || !self::str_contains($haystack, $needle, $case_sensitive)) {
+            if ($needle === '' || !self::str_contains($haystack, $needle, $case_sensitive, $encoding)) {
                 return false;
             }
         }
@@ -6359,6 +6527,7 @@ final class UTF8
      * @param string   $haystack       <p>The input string.</p>
      * @param scalar[] $needles        <p>SubStrings to look for.</p>
      * @param bool     $case_sensitive [optional] <p>Whether or not to enforce case-sensitivity. Default: true</p>
+     * @param string   $encoding       [optional] <p>Set the charset, for the case-insensitive search.</p>
      *
      *
      * @return bool
@@ -6367,7 +6536,8 @@ final class UTF8
     public static function str_contains_any(
         string $haystack,
         array $needles,
-        bool $case_sensitive = true
+        bool $case_sensitive = true,
+        string $encoding = 'UTF-8'
     ): bool {
         if ($haystack === '' || $needles === []) {
             return false;
@@ -6375,7 +6545,7 @@ final class UTF8
 
         foreach ($needles as $needle) {
             $needle = (string) $needle;
-            if ($needle !== '' && self::str_contains($haystack, $needle, $case_sensitive)) {
+            if ($needle !== '' && self::str_contains($haystack, $needle, $case_sensitive, $encoding)) {
                 return true;
             }
         }
@@ -6399,7 +6569,7 @@ final class UTF8
         if ($encoding !== 'UTF-8') {
             $encoding = self::normalize_encoding($encoding, 'UTF-8');
 
-            return self::str_delimit($str, (string) \mb_convert_encoding('-', $encoding, 'UTF-8'), $encoding);
+            return self::str_delimit($str, self::convert_string('-', 'UTF-8', $encoding), $encoding);
         }
 
         return self::str_delimit($str, '-');
@@ -6445,17 +6615,20 @@ final class UTF8
             $encoding = self::normalize_encoding($encoding, 'UTF-8');
             if ($encoding !== 'UTF-8') {
                 // the regular expressions need UTF-8
-                return (string) \mb_convert_encoding(
+                $str_utf8 = self::convert_string($str, $encoding, 'UTF-8');
+
+                return self::result_in_encoding(
                     self::str_delimit(
-                        (string) \mb_convert_encoding($str, 'UTF-8', $encoding),
-                        (string) \mb_convert_encoding($delimiter, 'UTF-8', $encoding),
+                        $str_utf8,
+                        self::convert_string($delimiter, $encoding, 'UTF-8'),
                         'UTF-8',
                         $clean_utf8,
                         $lang,
                         $try_to_keep_the_string_length
                     ),
                     $encoding,
-                    'UTF-8'
+                    $str,
+                    $str_utf8
                 );
             }
         }
@@ -6888,7 +7061,7 @@ final class UTF8
             $s = (string) $s;
             // nothing to search: an empty string, or invalid UTF-8, which is no pattern (and in no valid subject)
             $patterns[$key] = $s === '' || \preg_match('//u', $s) !== 1
-                ? '/^(?<=.)$/'
+                ? '/^(?<=.)$/u'
                 : '/' . \preg_quote($s, '/') . '/ui';
         }
 
@@ -6914,7 +7087,14 @@ final class UTF8
 
         // a subject with invalid UTF-8 (in an array, "preg_replace()" leaves it out): byte by byte, so nothing is lost
         // and only ASCII letters are case-insensitive
-        if ($return === null || (\is_array($subject) && \count((array) $return) !== \count($subject))) {
+        if (\is_array($subject)) {
+            $invalid = \array_diff_key($subject, (array) $return);
+            if ($invalid !== []) {
+                self::reset_preg_last_error();
+                $return = \array_replace($subject, (array) $return, \str_ireplace($search, $replacement, $invalid, $count_invalid));
+                $count += $count_invalid;
+            }
+        } elseif ($return === null) {
             self::reset_preg_last_error();
             $return = \str_ireplace($search, $replacement, $subject, $count);
         }
@@ -7063,25 +7243,30 @@ final class UTF8
             return '';
         }
 
-        $offset = self::stripos($str, $separator, 0, $encoding);
+        if ($encoding !== 'UTF-8') {
+            $encoding = self::normalize_encoding($encoding, 'UTF-8');
+            if ($encoding !== 'UTF-8') {
+                $str_utf8 = self::convert_string($str, $encoding, 'UTF-8');
+
+                return self::result_in_encoding(
+                    self::str_isubstr_after_first_separator($str_utf8, self::convert_string($separator, $encoding, 'UTF-8')),
+                    $encoding,
+                    $str,
+                    $str_utf8
+                );
+            }
+        }
+
+        $offset = self::stripos($str, $separator);
         if ($offset === false) {
             return '';
         }
 
-        if ($encoding === 'UTF-8') {
-            return (string) \mb_substr(
-                $str,
-                $offset + (int) \mb_strlen($separator, 'UTF-8'),
-                null,
-                'UTF-8'
-            );
-        }
-
-        return (string) self::substr(
+        return (string) \mb_substr(
             $str,
-            $offset + (int) self::strlen($separator, $encoding),
+            $offset + (int) \mb_strlen($separator, 'UTF-8'),
             null,
-            $encoding
+            'UTF-8'
         );
     }
 
@@ -7104,25 +7289,30 @@ final class UTF8
             return '';
         }
 
-        $offset = self::strripos($str, $separator, 0, $encoding);
+        if ($encoding !== 'UTF-8') {
+            $encoding = self::normalize_encoding($encoding, 'UTF-8');
+            if ($encoding !== 'UTF-8') {
+                $str_utf8 = self::convert_string($str, $encoding, 'UTF-8');
+
+                return self::result_in_encoding(
+                    self::str_isubstr_after_last_separator($str_utf8, self::convert_string($separator, $encoding, 'UTF-8')),
+                    $encoding,
+                    $str,
+                    $str_utf8
+                );
+            }
+        }
+
+        $offset = self::strripos($str, $separator);
         if ($offset === false) {
             return '';
         }
 
-        if ($encoding === 'UTF-8') {
-            return (string) \mb_substr(
-                $str,
-                $offset + (int) self::strlen($separator),
-                null,
-                'UTF-8'
-            );
-        }
-
-        return (string) self::substr(
+        return (string) \mb_substr(
             $str,
-            $offset + (int) self::strlen($separator, $encoding),
+            $offset + (int) \mb_strlen($separator, 'UTF-8'),
             null,
-            $encoding
+            'UTF-8'
         );
     }
 
@@ -7145,16 +7335,26 @@ final class UTF8
             return '';
         }
 
-        $offset = self::stripos($str, $separator, 0, $encoding);
+        if ($encoding !== 'UTF-8') {
+            $encoding = self::normalize_encoding($encoding, 'UTF-8');
+            if ($encoding !== 'UTF-8') {
+                $str_utf8 = self::convert_string($str, $encoding, 'UTF-8');
+
+                return self::result_in_encoding(
+                    self::str_isubstr_before_first_separator($str_utf8, self::convert_string($separator, $encoding, 'UTF-8')),
+                    $encoding,
+                    $str,
+                    $str_utf8
+                );
+            }
+        }
+
+        $offset = self::stripos($str, $separator);
         if ($offset === false) {
             return '';
         }
 
-        if ($encoding === 'UTF-8') {
-            return (string) \mb_substr($str, 0, $offset, 'UTF-8');
-        }
-
-        return (string) self::substr($str, 0, $offset, $encoding);
+        return (string) \mb_substr($str, 0, $offset, 'UTF-8');
     }
 
     /**
@@ -7176,21 +7376,26 @@ final class UTF8
             return '';
         }
 
-        if ($encoding === 'UTF-8') {
-            $offset = \mb_strripos($str, $separator, 0, 'UTF-8');
-            if ($offset === false) {
-                return '';
-            }
+        if ($encoding !== 'UTF-8') {
+            $encoding = self::normalize_encoding($encoding, 'UTF-8');
+            if ($encoding !== 'UTF-8') {
+                $str_utf8 = self::convert_string($str, $encoding, 'UTF-8');
 
-            return (string) \mb_substr($str, 0, $offset, 'UTF-8');
+                return self::result_in_encoding(
+                    self::str_isubstr_before_last_separator($str_utf8, self::convert_string($separator, $encoding, 'UTF-8')),
+                    $encoding,
+                    $str,
+                    $str_utf8
+                );
+            }
         }
 
-        $offset = self::strripos($str, $separator, 0, $encoding);
+        $offset = self::strripos($str, $separator);
         if ($offset === false) {
             return '';
         }
 
-        return (string) self::substr($str, 0, $offset, $encoding);
+        return (string) \mb_substr($str, 0, $offset, 'UTF-8');
     }
 
     /**
@@ -7340,6 +7545,8 @@ final class UTF8
             return $str;
         }
 
+        $str_add_on = self::add_on_in_encoding($str_add_on, $encoding);
+
         return ((string) self::substr($str, 0, \max(0, $length - (int) self::strlen($str_add_on, $encoding)), $encoding)) . $str_add_on;
     }
 
@@ -7418,14 +7625,17 @@ final class UTF8
             $encoding = self::normalize_encoding($encoding, 'UTF-8');
 
             if ($encoding !== 'UTF-8') { // the words are split by an UTF-8 space
-                return (string) \mb_convert_encoding(
+                $str_utf8 = self::convert_string($str, $encoding, 'UTF-8');
+
+                return self::result_in_encoding(
                     self::str_limit_after_word(
-                        (string) \mb_convert_encoding($str, 'UTF-8', $encoding),
+                        $str_utf8,
                         $length,
-                        (string) \mb_convert_encoding($str_add_on, 'UTF-8', $encoding)
+                        self::convert_string(self::add_on_in_encoding($str_add_on, $encoding), $encoding, 'UTF-8')
                     ),
                     $encoding,
-                    'UTF-8'
+                    $str,
+                    $str_utf8
                 );
             }
         }
@@ -8213,14 +8423,14 @@ final class UTF8
         string $replace,
         string $subject
     ): string {
-        if ($search === '' && \PHP_VERSION_ID < 80000) {
-            return $subject;
+        if ($search === '') {
+            return \PHP_VERSION_ID < 80000 ? $subject : $replace . $subject;
         }
 
         // bytes are enough: UTF-8 has no match inside a character, and ISO-8859-1 & Co. work, too
-        $pos = \strpos($subject, $search);
+        $pos = self::strpos_in_byte($subject, $search);
 
-        return $pos === false ? $subject : \substr_replace($subject, $replace, $pos, \strlen($search));
+        return $pos === false ? $subject : \substr_replace($subject, $replace, $pos, self::strlen_in_byte($search));
     }
 
     /**
@@ -8240,14 +8450,14 @@ final class UTF8
         string $replace,
         string $subject
     ): string {
-        if ($search === '' && \PHP_VERSION_ID < 80000) {
-            return $subject;
+        if ($search === '') {
+            return \PHP_VERSION_ID < 80000 ? $subject : $subject . $replace;
         }
 
         // bytes are enough: UTF-8 has no match inside a character, and ISO-8859-1 & Co. work, too
-        $pos = \strrpos($subject, $search);
+        $pos = self::strrpos_in_byte($subject, $search);
 
-        return $pos === false ? $subject : \substr_replace($subject, $replace, $pos, \strlen($search));
+        return $pos === false ? $subject : \substr_replace($subject, $replace, $pos, self::strlen_in_byte($search));
     }
 
     /**
@@ -8373,11 +8583,9 @@ final class UTF8
             $encoding = self::normalize_encoding($encoding, 'UTF-8');
             if ($encoding !== 'UTF-8') {
                 // the regular expressions need UTF-8
-                return (string) \mb_convert_encoding(
-                    self::str_snakeize((string) \mb_convert_encoding($str, 'UTF-8', $encoding)),
-                    $encoding,
-                    'UTF-8'
-                );
+                $str_utf8 = self::convert_string($str, $encoding, 'UTF-8');
+
+                return self::result_in_encoding(self::str_snakeize($str_utf8), $encoding, $str, $str_utf8);
             }
         }
 
@@ -9173,22 +9381,25 @@ final class UTF8
             if ($encoding !== 'UTF-8') {
                 // the regular expression needs UTF-8
                 foreach ($ignore ?? [] as $key => $word) {
-                    $ignore[$key] = (string) \mb_convert_encoding($word, 'UTF-8', $encoding);
+                    $ignore[$key] = self::convert_string((string) $word, $encoding, 'UTF-8');
                 }
 
-                return (string) \mb_convert_encoding(
+                $str_utf8 = self::convert_string($str, $encoding, 'UTF-8');
+
+                return self::result_in_encoding(
                     self::str_titleize(
-                        (string) \mb_convert_encoding($str, 'UTF-8', $encoding),
+                        $str_utf8,
                         $ignore,
                         'UTF-8',
                         $clean_utf8,
                         $lang,
                         $try_to_keep_the_string_length,
                         $use_trim_first,
-                        (string) \mb_convert_encoding($word_define_chars ?? '', 'UTF-8', $encoding)
+                        self::convert_string($word_define_chars ?? '', $encoding, 'UTF-8')
                     ),
                     $encoding,
-                    'UTF-8'
+                    $str,
+                    $str_utf8
                 );
             }
         }
@@ -9348,14 +9559,12 @@ final class UTF8
             if ($encoding !== 'UTF-8') {
                 // the regular expressions need UTF-8
                 foreach ($ignore as $key => $word) {
-                    $ignore[$key] = (string) \mb_convert_encoding($word, 'UTF-8', $encoding);
+                    $ignore[$key] = self::convert_string((string) $word, $encoding, 'UTF-8');
                 }
 
-                return (string) \mb_convert_encoding(
-                    self::str_titleize_for_humans((string) \mb_convert_encoding($str, 'UTF-8', $encoding), $ignore),
-                    $encoding,
-                    'UTF-8'
-                );
+                $str_utf8 = self::convert_string($str, $encoding, 'UTF-8');
+
+                return self::result_in_encoding(self::str_titleize_for_humans($str_utf8, $ignore), $encoding, $str, $str_utf8);
             }
         }
 
@@ -9730,16 +9939,19 @@ final class UTF8
             $encoding = self::normalize_encoding($encoding, 'UTF-8');
 
             if ($encoding !== 'UTF-8') { // the words are split by an UTF-8 space
-                return (string) \mb_convert_encoding(
+                $str_utf8 = self::convert_string($str, $encoding, 'UTF-8');
+
+                return self::result_in_encoding(
                     self::str_truncate_safe(
-                        (string) \mb_convert_encoding($str, 'UTF-8', $encoding),
+                        $str_utf8,
                         $length,
-                        (string) \mb_convert_encoding($substring, 'UTF-8', $encoding),
+                        self::convert_string($substring, $encoding, 'UTF-8'),
                         'UTF-8',
                         $ignore_do_not_split_words_for_one_word
                     ),
                     $encoding,
-                    'UTF-8'
+                    $str,
+                    $str_utf8
                 );
             }
         }
@@ -9800,7 +10012,7 @@ final class UTF8
         if ($encoding !== 'UTF-8') {
             $encoding = self::normalize_encoding($encoding, 'UTF-8');
 
-            return self::str_delimit($str, (string) \mb_convert_encoding('_', $encoding, 'UTF-8'), $encoding);
+            return self::str_delimit($str, self::convert_string('_', 'UTF-8', $encoding), $encoding);
         }
 
         return self::str_delimit($str, '_');
@@ -9922,23 +10134,15 @@ final class UTF8
         string $str2,
         string $encoding = 'UTF-8'
     ): int {
+        if ($encoding !== 'UTF-8') { // $encoding may not have the character that a letter is folded to
+            $encoding = self::normalize_encoding($encoding, 'UTF-8');
+            $str1 = self::convert_string($str1, $encoding, 'UTF-8');
+            $str2 = self::convert_string($str2, $encoding, 'UTF-8');
+        }
+
         return self::strcmp(
-            self::strtocasefold(
-                $str1,
-                true,
-                false,
-                $encoding,
-                null,
-                false
-            ),
-            self::strtocasefold(
-                $str2,
-                true,
-                false,
-                $encoding,
-                null,
-                false
-            )
+            self::strtocasefold($str1, true, false, 'UTF-8', null, false),
+            self::strtocasefold($str2, true, false, 'UTF-8', null, false)
         );
     }
 
@@ -10001,36 +10205,18 @@ final class UTF8
         ?int $length = null,
         string $encoding = 'UTF-8'
     ): int {
-        if ($encoding !== 'UTF-8' && $encoding !== 'CP850') {
+        if ($encoding !== 'UTF-8') { // the regex below needs UTF-8
             $encoding = self::normalize_encoding($encoding, 'UTF-8');
-
-            if ($encoding !== 'UTF-8') { // the regex below needs UTF-8
-                $str = (string) \mb_convert_encoding($str, 'UTF-8', $encoding);
-                $char_list = (string) \mb_convert_encoding($char_list, 'UTF-8', $encoding);
-                $encoding = 'UTF-8';
-            }
+            $str = self::convert_string($str, $encoding, 'UTF-8');
+            $char_list = self::convert_string($char_list, $encoding, 'UTF-8');
         }
 
         if ($char_list === '') {
-            return (int) self::strlen($str, $encoding);
+            return (int) self::strlen($str);
         }
 
         if ($offset || $length !== null) {
-            if ($encoding === 'UTF-8') {
-                if ($length === null) {
-                    $str_tmp = \mb_substr($str, $offset, null, 'UTF-8');
-                } else {
-                    $str_tmp = \mb_substr($str, $offset, $length, 'UTF-8');
-                }
-            } else {
-                $str_tmp = self::substr($str, $offset, $length, $encoding);
-            }
-
-            if ($str_tmp === false) {
-                return 0;
-            }
-
-            $str = $str_tmp;
+            $str = (string) \mb_substr($str, $offset, $length, 'UTF-8');
         }
 
         if ($str === '') {
@@ -10039,7 +10225,7 @@ final class UTF8
 
         $matches = [];
         if (\preg_match('/^(.*?)' . self::rxClass($char_list) . '/us', $str, $matches)) {
-            $return = self::strlen($matches[1], $encoding);
+            $return = self::strlen($matches[1]);
             if ($return === false) {
                 return 0;
             }
@@ -10047,7 +10233,7 @@ final class UTF8
             return $return;
         }
 
-        return (int) self::strlen($str, $encoding);
+        return (int) self::strlen($str);
     }
 
     /**
@@ -10296,17 +10482,26 @@ final class UTF8
             return false; // clean() removed the whole needle (e.g. "\0"): not found
         }
 
-        if (self::$SUPPORT['mbstring'] === true) {
-            if ($encoding === 'UTF-8') {
-                return \mb_stripos($haystack, $needle, $offset, 'UTF-8');
-            }
-
+        if ($encoding !== 'UTF-8') { // $encoding may not have the other case of a letter
             $encoding = self::normalize_encoding($encoding, 'UTF-8');
-
-            return \mb_stripos($haystack, $needle, $offset, $encoding);
+            $haystack = self::convert_string($haystack, $encoding, 'UTF-8');
+            $needle = self::convert_string($needle, $encoding, 'UTF-8');
         }
 
-        $encoding = self::normalize_encoding($encoding, 'UTF-8');
+        if (self::$SUPPORT['mbstring'] === true) {
+            $return = \mb_stripos($haystack, $needle, $offset, 'UTF-8');
+            if ($return === false || $offset !== 0 || \mb_check_encoding($needle, 'UTF-8')) {
+                return $return;
+            }
+        }
+
+        // invalid UTF-8: all invalid bytes are the same for mbstring, and PCRE gives a warning
+        if ($offset === 0 && \preg_match('//u', $needle) !== 1) {
+            self::reset_preg_last_error();
+            $return = self::stripos_in_byte($haystack, $needle);
+
+            return $return === false ? false : (int) self::strlen((string) self::substr_in_byte($haystack, 0, $return));
+        }
 
         //
         // fallback for ascii only
@@ -10321,7 +10516,7 @@ final class UTF8
         // $haystack itself, so the position is the number of chars before it (no case conversion of $haystack)
         //
 
-        if ($offset === 0 && $encoding === 'UTF-8') {
+        if ($offset === 0) {
             $result = \preg_match('/' . \preg_quote($needle, '/') . '/iu', $haystack, $match, \PREG_OFFSET_CAPTURE);
             if ($result === 0) {
                 return false;
@@ -10339,10 +10534,10 @@ final class UTF8
         // fallback via vanilla php
         //
 
-        $haystack = self::strtocasefold($haystack, true, false, $encoding, null, false);
-        $needle = self::strtocasefold($needle, true, false, $encoding, null, false);
+        $haystack = self::strtocasefold($haystack, true, false, 'UTF-8', null, false);
+        $needle = self::strtocasefold($needle, true, false, 'UTF-8', null, false);
 
-        return self::strpos($haystack, $needle, $offset, $encoding);
+        return self::strpos($haystack, $needle, $offset);
     }
 
     /**
@@ -10492,8 +10687,17 @@ final class UTF8
                 return @\mb_strlen($str, 'UTF-8');
             }
 
-            /** @noinspection PhpUsageOfSilenceOperatorInspection - ignore warnings, it's working anyway */
-            return @\mb_strlen($str, $encoding);
+            try {
+                /** @noinspection PhpUsageOfSilenceOperatorInspection - PHP 7: a warning and false for an unknown encoding */
+                $return_tmp = @\mb_strlen($str, $encoding);
+            } catch (\ValueError $exception) {
+                $return_tmp = false;
+            }
+
+            /* @phpstan-ignore-next-line | "false" was at least the return type in the past */
+            return $return_tmp === false
+                ? \mb_strlen(self::convert_string($str, $encoding, 'UTF-8'), 'UTF-8') // maybe iconv knows the encoding
+                : $return_tmp;
         }
 
         //
@@ -10614,9 +10818,15 @@ final class UTF8
      */
     public static function strnatcasecmp(string $str1, string $str2, string $encoding = 'UTF-8'): int
     {
+        if ($encoding !== 'UTF-8') { // $encoding may not have the character that a letter is folded to
+            $encoding = self::normalize_encoding($encoding, 'UTF-8');
+            $str1 = self::convert_string($str1, $encoding, 'UTF-8');
+            $str2 = self::convert_string($str2, $encoding, 'UTF-8');
+        }
+
         return self::strnatcmp(
-            self::strtocasefold($str1, true, false, $encoding, null, false),
-            self::strtocasefold($str2, true, false, $encoding, null, false)
+            self::strtocasefold($str1, true, false, 'UTF-8', null, false),
+            self::strtocasefold($str2, true, false, 'UTF-8', null, false)
         );
     }
 
@@ -10682,9 +10892,15 @@ final class UTF8
         int $len,
         string $encoding = 'UTF-8'
     ): int {
+        if ($encoding !== 'UTF-8') { // $encoding may not have the character that a letter is folded to
+            $encoding = self::normalize_encoding($encoding, 'UTF-8');
+            $str1 = self::convert_string($str1, $encoding, 'UTF-8');
+            $str2 = self::convert_string($str2, $encoding, 'UTF-8');
+        }
+
         return self::strncmp(
-            self::strtocasefold($str1, true, false, $encoding, null, false),
-            self::strtocasefold($str2, true, false, $encoding, null, false),
+            self::strtocasefold($str1, true, false, 'UTF-8', null, false),
+            self::strtocasefold($str2, true, false, 'UTF-8', null, false),
             $len
         );
     }
@@ -11135,11 +11351,9 @@ final class UTF8
             $encoding = self::normalize_encoding($encoding, 'UTF-8');
 
             if ($encoding !== 'UTF-8') { // the grapheme clusters and the emoji are in UTF-8
-                return (string) \mb_convert_encoding(
-                    self::strrev((string) \mb_convert_encoding($str, 'UTF-8', $encoding)),
-                    $encoding,
-                    'UTF-8'
-                );
+                $str_utf8 = self::convert_string($str, $encoding, 'UTF-8');
+
+                return self::result_in_encoding(self::strrev($str_utf8), $encoding, $str, $str_utf8);
             }
         }
 
@@ -11362,8 +11576,10 @@ final class UTF8
             return false; // clean() removed the whole needle (e.g. "\0"): not found
         }
 
-        if ($encoding !== 'UTF-8' && $encoding !== 'CP850') {
+        if ($encoding !== 'UTF-8') { // $encoding may not have the other case of a letter
             $encoding = self::normalize_encoding($encoding, 'UTF-8');
+            $haystack = self::convert_string($haystack, $encoding, 'UTF-8');
+            $needle = self::convert_string($needle, $encoding, 'UTF-8');
         }
 
         //
@@ -11371,34 +11587,7 @@ final class UTF8
         //
 
         if (self::$SUPPORT['mbstring'] === true) {
-            if ($encoding === 'UTF-8') {
-                return \mb_strripos($haystack, $needle, $offset, 'UTF-8');
-            }
-
-            return \mb_strripos($haystack, $needle, $offset, $encoding);
-        }
-
-        //
-        // fallback for binary || ascii only
-        //
-
-        if (
-            $encoding === 'CP850'
-            ||
-            $encoding === 'ASCII'
-        ) {
-            return \strripos($haystack, $needle, $offset);
-        }
-
-        if (
-            $encoding !== 'UTF-8'
-            &&
-            self::$SUPPORT['mbstring'] === false
-        ) {
-            /**
-             * @psalm-suppress ImpureFunctionCall - this is only a warning
-             */
-            \trigger_error('UTF8::strripos() without mbstring cannot handle "' . $encoding . '" encoding', \E_USER_WARNING);
+            return \mb_strripos($haystack, $needle, $offset, 'UTF-8');
         }
 
         //
@@ -11413,7 +11602,7 @@ final class UTF8
         // fallback via PCRE (see "UTF8::stripos()"): the greedy ".*" finds the last match, also an overlapping one
         //
 
-        if ($offset === 0 && $encoding === 'UTF-8') {
+        if ($offset === 0) {
             $result = \preg_match('/.*(' . \preg_quote($needle, '/') . ')/ius', $haystack, $match, \PREG_OFFSET_CAPTURE);
             if ($result === 0) {
                 return false;
@@ -11431,10 +11620,10 @@ final class UTF8
         // fallback via vanilla php
         //
 
-        $haystack = self::strtocasefold($haystack, true, false, $encoding);
-        $needle = self::strtocasefold($needle, true, false, $encoding);
+        $haystack = self::strtocasefold($haystack);
+        $needle = self::strtocasefold($needle);
 
-        return self::strrpos($haystack, $needle, $offset, $encoding, $clean_utf8);
+        return self::strrpos($haystack, $needle, $offset, 'UTF-8', $clean_utf8);
     }
 
     /**
@@ -11667,26 +11856,14 @@ final class UTF8
         ?int $length = null,
         string $encoding = 'UTF-8'
     ) {
-        if ($encoding !== 'UTF-8' && $encoding !== 'CP850') {
+        if ($encoding !== 'UTF-8') { // the regex below needs UTF-8
             $encoding = self::normalize_encoding($encoding, 'UTF-8');
-
-            if ($encoding !== 'UTF-8') { // the regex below needs UTF-8
-                $str = (string) \mb_convert_encoding($str, 'UTF-8', $encoding);
-                $mask = (string) \mb_convert_encoding($mask, 'UTF-8', $encoding);
-                $encoding = 'UTF-8';
-            }
+            $str = self::convert_string($str, $encoding, 'UTF-8');
+            $mask = self::convert_string($mask, $encoding, 'UTF-8');
         }
 
         if ($offset || $length !== null) {
-            if ($encoding === 'UTF-8') {
-                if ($length === null) {
-                    $str = (string) \mb_substr($str, $offset, null, 'UTF-8');
-                } else {
-                    $str = (string) \mb_substr($str, $offset, $length, 'UTF-8');
-                }
-            } else {
-                $str = (string) self::substr($str, $offset, $length, $encoding);
-            }
+            $str = (string) \mb_substr($str, $offset, $length, 'UTF-8');
         }
 
         if ($str === '' || $mask === '') {
@@ -11695,7 +11872,7 @@ final class UTF8
 
         $matches = [];
 
-        return \preg_match('/^' . self::rxClass($mask) . '+/u', $str, $matches) ? (int) self::strlen($matches[0], $encoding) : 0;
+        return \preg_match('/^' . self::rxClass($mask) . '+/u', $str, $matches) ? (int) self::strlen($matches[0]) : 0;
     }
 
     /**
@@ -11898,9 +12075,9 @@ final class UTF8
             $encoding = self::normalize_encoding($encoding, 'UTF-8');
 
             if ($encoding !== 'UTF-8') { // the replacements below need UTF-8
-                $str = (string) \mb_convert_encoding($str, 'UTF-8', $encoding);
+                $str_utf8 = self::convert_string($str, $encoding, 'UTF-8');
 
-                return (string) \mb_convert_encoding(self::strtocasefold($str, $full, false, 'UTF-8', $lang, $lower), $encoding, 'UTF-8');
+                return self::result_in_encoding(self::strtocasefold($str_utf8, $full, false, 'UTF-8', $lang, $lower), $encoding, $str, $str_utf8);
             }
         }
 
@@ -12311,10 +12488,21 @@ final class UTF8
             return \substr($str, $offset, $length);
         }
 
-        if (self::$SUPPORT['mbstring'] === true) {
+        if ($encoding === 'HTML-ENTITIES') { // mbstring would decode e.g. "&lt;", too
+            return self::convert_string(
+                (string) self::substr(self::convert_string($str, $encoding, 'UTF-8'), $offset, $length),
+                'UTF-8',
+                $encoding
+            );
+        }
+
+        if (self::$SUPPORT['mbstring'] === true && $encoding !== 'BASE64') {
+            // never more characters than bytes: before PHP 8.3, a larger length or null can be a fatal error (out of memory)
+            $length_max = self::strlen_in_byte($str);
+
             try {
                 /** @noinspection PhpUsageOfSilenceOperatorInspection - PHP 7: a warning and false for an unknown encoding */
-                $return_tmp = @\mb_substr($str, $offset, $length, $encoding);
+                $return_tmp = @\mb_substr($str, $offset, $length === null || $length > $length_max ? $length_max : $length, $encoding);
                 /* @phpstan-ignore-next-line | "false" was at least the return type in the past */
                 if ($return_tmp !== false) {
                     return $return_tmp;
@@ -12330,6 +12518,8 @@ final class UTF8
             $offset
             ||
             $length === null /* @phpstan-ignore-line | can be NULL here?! */
+            ||
+            $length < 0
         ) {
             $str_length = self::strlen($str, $encoding);
         }
@@ -12351,6 +12541,12 @@ final class UTF8
 
         $length = $length ?? $str_length;
 
+        // "iconv_substr()" can't handle a negative length
+        if ($length < 0 && $encoding !== 'UTF-8') {
+            $offset = $offset < 0 ? \max(0, $str_length + $offset) : $offset;
+            $length = \max(0, $str_length - $offset + $length);
+        }
+
         if (
             $encoding !== 'UTF-8'
             &&
@@ -12368,8 +12564,6 @@ final class UTF8
 
         if (
             $encoding !== 'UTF-8'
-            &&
-            $length >= 0 // "iconv_substr()" can't handle negative length
             &&
             self::$SUPPORT['iconv'] === true
         ) {
@@ -12660,8 +12854,8 @@ final class UTF8
         }
 
         return self::substr_count_simple(
-            (string) \mb_convert_encoding($str, 'UTF-8', $encoding),
-            (string) \mb_convert_encoding($substring, 'UTF-8', $encoding),
+            self::convert_string($str, $encoding, 'UTF-8'),
+            self::convert_string($substring, $encoding, 'UTF-8'),
             false
         );
     }
@@ -12834,6 +13028,14 @@ final class UTF8
         $length = null,
         string $encoding = 'UTF-8'
     ) {
+        if ($str === []) {
+            return [];
+        }
+
+        if ($encoding !== 'UTF-8') {
+            $encoding = self::normalize_encoding($encoding, 'UTF-8');
+        }
+
         if (\is_array($str)) {
             $num = \count($str);
 
@@ -12897,59 +13099,27 @@ final class UTF8
             return $replacement;
         }
 
-        if (self::$SUPPORT['mbstring'] === true) {
-            $string_length = (int) self::strlen($str, $encoding);
+        $string_length = (int) self::strlen($str, $encoding);
 
-            if ($offset < 0) {
-                $offset = (int) \max(0, $string_length + $offset);
-            } elseif ($offset > $string_length) {
-                $offset = $string_length;
-            }
-
-            if ($length !== null && $length < 0) {
-                $length = (int) \max(0, $string_length - $offset + $length);
-            } elseif ($length === null || $length > $string_length) {
-                $length = $string_length;
-            }
-
-            if (($offset + $length) > $string_length) {
-                $length = $string_length - $offset;
-            }
-
-            return ((string) \mb_substr($str, 0, $offset, $encoding)) .
-                   $replacement .
-                   ((string) \mb_substr($str, $offset + $length, $string_length - $offset - $length, $encoding));
+        if ($offset < 0) {
+            $offset = (int) \max(0, $string_length + $offset);
+        } elseif ($offset > $string_length) {
+            $offset = $string_length;
         }
 
-        //
-        // fallback for ascii only
-        //
-
-        if (ASCII::is_ascii($str)) {
-            return ($length === null) ?
-                \substr_replace($str, $replacement, $offset) :
-                \substr_replace($str, $replacement, $offset, $length);
+        if ($length !== null && $length < 0) {
+            $length = (int) \max(0, $string_length - $offset + $length);
+        } elseif ($length === null || $length > $string_length) {
+            $length = $string_length;
         }
 
-        //
-        // fallback via vanilla php
-        //
-
-        \preg_match_all('/./us', $str, $str_matches);
-        \preg_match_all('/./us', $replacement, $replacement_matches);
-
-        if ($length === null) {
-            $length_tmp = self::strlen($str, $encoding);
-            if ($length_tmp === false) {
-                // e.g.: non mbstring support + invalid chars
-                return '';
-            }
-            $length = $length_tmp;
+        if (($offset + $length) > $string_length) {
+            $length = $string_length - $offset;
         }
 
-        \array_splice($str_matches[0], $offset, $length, $replacement_matches[0]);
-
-        return \implode('', $str_matches[0]);
+        return ((string) self::substr($str, 0, $offset, $encoding)) .
+               $replacement .
+               ((string) self::substr($str, $offset + $length, $string_length - $offset - $length, $encoding));
     }
 
     /**
@@ -13029,37 +13199,52 @@ final class UTF8
         if ($encoding !== 'UTF-8') {
             $encoding = self::normalize_encoding($encoding, 'UTF-8');
             if ($encoding !== 'UTF-8') {
-                return (string) \mb_convert_encoding(
-                    self::swapCase((string) \mb_convert_encoding($str, 'UTF-8', $encoding)),
-                    $encoding,
-                    'UTF-8'
-                );
+                $str_utf8 = self::convert_string($str, $encoding, 'UTF-8');
+
+                return self::result_in_encoding(self::swapCase($str_utf8), $encoding, $str, $str_utf8);
             }
         }
 
+        $lower = self::strtolower($str);
+        $upper = self::strtoupper($str);
+
         // the bytes of the other case: what is the same in two of the three strings cancels itself out
-        if (\preg_match(self::SWAP_CASE_SPECIAL_REGEX, $str) === 0) {
-            return self::strtolower($str) ^ self::strtoupper($str) ^ $str;
+        // (the length: a newer PHP version can have more special characters)
+        if (
+            \preg_match(self::SWAP_CASE_SPECIAL_REGEX, $str) === 0
+            &&
+            \strlen($lower) === \strlen($str)
+            &&
+            \strlen($upper) === \strlen($str)
+        ) {
+            return $lower ^ $upper ^ $str;
         }
 
-        return \preg_replace_callback(
-            self::SWAP_CASE_SPLIT_REGEX,
-            static function (array $match): string {
-                $lower = self::strtolower($match[0]);
-                if (isset($match[1])) {
-                    return $lower !== $match[0] ? $lower : self::strtoupper($match[0]);
-                }
+        // character by character, but the Final Sigma rule needs the whole string
+        $valid = \preg_match('//u', $str) === 1;
+        $return = '';
+        $pos = 0;
+        foreach (self::str_split($str) as $char) {
+            if (!$valid && \preg_match('//u', $char) !== 1) {
+                $return .= $char; // the invalid bytes stay as they are
 
-                return $lower ^ self::strtoupper($match[0]) ^ $match[0];
-            },
-            $str
-        ) ?? \implode('', \array_map(
-            // invalid UTF-8: the invalid bytes stay as they are
-            static function (string $char): string {
-                return \preg_match('//u', $char) === 1 ? self::swapCase($char) : $char;
-            },
-            self::str_split($str)
-        ));
+                continue;
+            }
+
+            $char_lower = self::strtolower($char);
+            if ($char_lower === $char) {
+                $return .= self::strtoupper($char);
+            } else {
+                $return .= $valid ? \substr($lower, $pos, \strlen($char_lower)) : $char_lower;
+            }
+            $pos += \strlen($char_lower);
+        }
+
+        if (!$valid) {
+            self::reset_preg_last_error();
+        }
+
+        return $return;
     }
 
     /**
@@ -13730,19 +13915,22 @@ final class UTF8
             if ($encoding !== 'UTF-8') {
                 // "UTF8::str_to_words()" needs UTF-8
                 foreach ($exceptions as $key => $word) {
-                    $exceptions[$key] = (string) \mb_convert_encoding($word, 'UTF-8', $encoding);
+                    $exceptions[$key] = self::convert_string((string) $word, $encoding, 'UTF-8');
                 }
 
-                return (string) \mb_convert_encoding(
+                $str_utf8 = self::convert_string($str, $encoding, 'UTF-8');
+
+                return self::result_in_encoding(
                     self::ucwords(
-                        (string) \mb_convert_encoding($str, 'UTF-8', $encoding),
+                        $str_utf8,
                         $exceptions,
-                        (string) \mb_convert_encoding($char_list, 'UTF-8', $encoding),
+                        self::convert_string($char_list, $encoding, 'UTF-8'),
                         'UTF-8',
                         $clean_utf8
                     ),
                     $encoding,
-                    'UTF-8'
+                    $str,
+                    $str_utf8
                 );
             }
         }

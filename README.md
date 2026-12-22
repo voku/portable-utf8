@@ -306,9 +306,9 @@ The API from the "UTF8"-Class is written as small static methods that will match
 </td><td><a href="#static-spaces_to_tabsstring-str-int-tab_length-string">spaces_to_tabs</a>
 </td></tr><tr><td><a href="#static-str_camelizestring-str-string-encoding-bool-clean_utf8-stringnull-lang-bool-try_to_keep_the_string_length-string">str_camelize</a>
 </td><td><a href="#static-str_capitalize_namestring-str-string">str_capitalize_name</a>
-</td><td><a href="#static-str_containsstring-haystack-string-needle-bool-case_sensitive-bool">str_contains</a>
-</td><td><a href="#static-str_contains_allstring-haystack-scalar-needles-bool-case_sensitive-bool">str_contains_all</a>
-</td></tr><tr><td><a href="#static-str_contains_anystring-haystack-scalar-needles-bool-case_sensitive-bool">str_contains_any</a>
+</td><td><a href="#static-str_containsstring-haystack-string-needle-bool-case_sensitive-string-encoding-bool">str_contains</a>
+</td><td><a href="#static-str_contains_allstring-haystack-scalar-needles-bool-case_sensitive-string-encoding-bool">str_contains_all</a>
+</td></tr><tr><td><a href="#static-str_contains_anystring-haystack-scalar-needles-bool-case_sensitive-string-encoding-bool">str_contains_any</a>
 </td><td><a href="#static-str_dasherizestring-str-string-encoding-string">str_dasherize</a>
 </td><td><a href="#static-str_delimitstring-str-string-delimiter-string-encoding-bool-clean_utf8-stringnull-lang-bool-try_to_keep_the_string_length-string">str_delimit</a>
 </td><td><a href="#static-str_detect_encodingstring-str-falsestring">str_detect_encoding</a>
@@ -2364,7 +2364,7 @@ except for when the word is a name which shouldn't be capitalized.
 
 --------
 
-## `static str_contains(string $haystack, string $needle, bool $case_sensitive): bool`
+## `static str_contains(string $haystack, string $needle, bool $case_sensitive, string $encoding): bool`
 <a href="#voku-php-readme-class-methods">↑</a>
 Returns true if the string contains $needle, false otherwise. By default
 the comparison is case-sensitive, but can be made insensitive by setting
@@ -2374,13 +2374,14 @@ $case_sensitive to false.
 - `string $haystack <p>The input string.</p>`
 - `string $needle <p>Substring to look for.</p>`
 - `bool $case_sensitive [optional] <p>Whether or not to enforce case-sensitivity. Default: true</p>`
+- `string $encoding [optional] <p>Set the charset, for the case-insensitive search.</p>`
 
 **Return:**
 - `bool <p>Whether or not $haystack contains $needle.</p>`
 
 --------
 
-## `static str_contains_all(string $haystack, scalar[] $needles, bool $case_sensitive): bool`
+## `static str_contains_all(string $haystack, scalar[] $needles, bool $case_sensitive, string $encoding): bool`
 <a href="#voku-php-readme-class-methods">↑</a>
 Returns true if the string contains all $needles, false otherwise. By
 default, the comparison is case-sensitive, but can be made insensitive by
@@ -2390,13 +2391,14 @@ setting $case_sensitive to false.
 - `string $haystack <p>The input string.</p>`
 - `scalar[] $needles <p>SubStrings to look for.</p>`
 - `bool $case_sensitive [optional] <p>Whether or not to enforce case-sensitivity. Default: true</p>`
+- `string $encoding [optional] <p>Set the charset, for the case-insensitive search.</p>`
 
 **Return:**
 - `bool <p>Whether or not $haystack contains $needle.</p>`
 
 --------
 
-## `static str_contains_any(string $haystack, scalar[] $needles, bool $case_sensitive): bool`
+## `static str_contains_any(string $haystack, scalar[] $needles, bool $case_sensitive, string $encoding): bool`
 <a href="#voku-php-readme-class-methods">↑</a>
 Returns true if the string contains any $needles, false otherwise. By
 default the comparison is case-sensitive, but can be made insensitive by
@@ -2406,6 +2408,7 @@ setting $case_sensitive to false.
 - `string $haystack <p>The input string.</p>`
 - `scalar[] $needles <p>SubStrings to look for.</p>`
 - `bool $case_sensitive [optional] <p>Whether or not to enforce case-sensitivity. Default: true</p>`
+- `string $encoding [optional] <p>Set the charset, for the case-insensitive search.</p>`
 
 **Return:**
 - `bool <p>Whether or not $str contains $needle.</p>`
