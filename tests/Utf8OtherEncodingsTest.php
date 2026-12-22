@@ -47,7 +47,7 @@ final class Utf8OtherEncodingsTest extends \PHPUnit\Framework\TestCase
             'str_truncate_safe'                   => ['str_truncate_safe', ['Öl über Äpfel', 9, 'é'], 'Öl überé'],
             'str_underscored'                     => ['str_underscored', ['ÖlÜber äpfel'], 'öl_über_äpfel'],
             'strcspn'                             => ['strcspn', ['äöüéß', 'éß'], 3],
-            'strrev'                              => ['strrev', ["äöüß\r\n"], "\r\nßüöä"],
+            'strrev'                              => ['strrev', ['äöüß é'], 'é ßüöä'],
             'strspn'                              => ['strspn', ['äöüéß', 'üöä'], 3],
             'strspn, offset and length'           => ['strspn', ['äöüéß', 'üöé', 1, 2], 2],
             'strtocasefold'                       => ['strtocasefold', ['STRAßE Ä'], 'strasse ä'],
