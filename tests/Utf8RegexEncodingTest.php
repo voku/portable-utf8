@@ -160,6 +160,26 @@ final class Utf8RegexEncodingTest extends \PHPUnit\Framework\TestCase
     }
 
     /**
+     * PCRE runs out of its stack for a repeated group, e.g. with 10,000 spaces, and then gives no result.
+     */
+    public function testLongRunsOfOneCharacter()
+    {
+        $check = static function () {
+            foreach ([' ', '-', '_', "\u{A0}", "-_ \u{3000}"] as $chars) {
+                $str = 'foo' . \str_repeat($chars, 20000) . 'bar';
+                static::assertSame('foo+bar', UTF8::str_delimit($str, '+'));
+                static::assertSame('foo-bar', UTF8::str_dasherize($str));
+                static::assertSame('foo_bar', UTF8::str_underscored($str));
+                static::assertSame('foo' . $chars . 'bar', UTF8::remove_duplicates($str, $chars));
+            }
+        };
+        $check();
+        $this->withoutMbregex($check);
+
+        static::assertSame('$0 \1', UTF8::remove_duplicates('$0$0 \1\1', ['$0', '\1']));
+    }
+
+    /**
      * Calls it with mbregex switched off in "UTF8::$SUPPORT".
      */
     private function withoutMbregex(callable $call)
