@@ -1,6 +1,6 @@
 # Changelog
 
-### 7.1.5 (2026-12-21)
+### 7.1.5 (2026-12-22)
 
 `UTF8::chr()` and `UTF8::ord()` without a cache, bounded caches everywhere else, and fewer differences between PHP versions, extensions and encodings. `UTF8::is_serialized()` creates no objects.
 
