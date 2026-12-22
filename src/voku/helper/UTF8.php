@@ -10163,7 +10163,8 @@ final class UTF8
 
         // a longer list: all at once, if there is nothing to join or to leave out (for a short list, the checks cost
         // more than they save)
-        if (\count($intOrHex) > 16) {
+        $count = \count($intOrHex);
+        if ($count > 8) {
             $min = \min($intOrHex);
             $max = \max($intOrHex);
             if (
@@ -10182,7 +10183,9 @@ final class UTF8
                 )
             ) {
                 $str = '';
-                foreach (\array_chunk($intOrHex, 4096) as $chunk) { // not too many arguments for "pack()"
+                $intOrHex = \array_values($intOrHex);
+                for ($i = 0; $i < $count; $i += 4096) { // not too many arguments for "pack()"
+                    $chunk = \array_slice($intOrHex, $i, 4096);
                     if ($max < 0x80) {
                         $str .= \pack('C*', ...$chunk);
 
@@ -13332,13 +13335,18 @@ final class UTF8
     /**
      * Convert given string to safe filename (and keep string case).
      *
-     * @param string $str
-     * @param bool   $use_transliterate No transliteration, conversion etc. is done by default - unsafe characters are
-     *                                  simply replaced with hyphen.
-     * @param string $fallback_char
+     * EXAMPLE: <code>UTF8::to_filename('My File/Logo 2026.png'); // 'My-FileLogo-2026.png'</code>
      *
+     * @param string $str               <p>The input string.</p>
+     * @param bool   $use_transliterate [optional] <p>Use ASCII::to_transliterate() first, otherwise (default) characters
+     *                                  outside of ASCII are removed. Forbidden characters, e.g. "/", are removed in both
+     *                                  cases.</p>
+     * @param string $fallback_char     [optional] <p>Replaces whitespace and, with $use_transliterate, characters that
+     *                                  have no ASCII form. It is also allowed in the name, so do not use a forbidden
+     *                                  character such as "/". (default is "-")</p>
      *
      * @return string
+     *                <p>A string that contains only ASCII letters, digits, ".", "-" and $fallback_char.</p>
      */
     public static function to_filename(
         string $str,

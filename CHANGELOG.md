@@ -1,5 +1,19 @@
 # Changelog
 
+### 7.1.6 (unreleased)
+
+- Faster `UTF8::string()` for lists of 9 code points and more, with the same results for integers and numeric strings: they are converted at once now, before this started at 17. [voku/transliterator-polyfill](https://github.com/voku/transliterator-polyfill) calls it for every text (voku/transliterator-polyfill#32). CPU instructions per call, measured on PHP 8.3:
+
+  | code points | ASCII | Cyrillic | CJK |
+  | ---: | ---: | ---: | ---: |
+  | 9 | 4,564 → 4,237 (-7%) | 7,066 → 6,797 (-4%) | 11,216 → 6,887 (-39%) |
+  | 16 | 7,797 → 5,823 (-25%) | 12,548 → 8,768 (-30%) | 19,654 → 8,925 (-55%) |
+  | 24 | 9,799 → 7,637 (-22%) | 13,183 → 11,015 (-16%) | 13,421 → 11,251 (-16%) |
+
+  What costs more: 9 to 16 code points with an emoji (up to 62%) or with surrogate pairs (about 20%). Lists of up to 8 code points take the same as before, lists of 20,000 take 22% (CJK) to 27% (ASCII) less.
+
+- Docs: `UTF8::to_filename()` removes forbidden characters such as "/" and, without `$use_transliterate`, all characters outside of ASCII; it does not replace them with a hyphen. Only `$fallback_char` is always allowed.
+
 ### 7.1.5 (2026-12-22)
 
 `UTF8::chr()` and `UTF8::ord()` without a cache, bounded caches everywhere else, and fewer differences between PHP versions, extensions and encodings. `UTF8::is_serialized()` creates no objects.
