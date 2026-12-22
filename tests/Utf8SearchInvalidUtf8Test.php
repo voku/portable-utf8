@@ -41,4 +41,35 @@ final class Utf8SearchInvalidUtf8Test extends \PHPUnit\Framework\TestCase
         static::assertSame('', UTF8::str_isubstr_before_last_separator('Grüße', "\xBC"));
         static::assertSame(\PREG_NO_ERROR, \preg_last_error());
     }
+
+    public function testPositionAfterAnIncompleteCharacter()
+    {
+        // "\xE2\x82" is one character for "mb_substr()"
+        $str = "\xE2\x82 abc\xFFdef";
+        static::assertSame('abc', \mb_substr($str, (int) UTF8::stripos($str, "abc\xFF"), 3, 'UTF-8'));
+        static::assertSame('abc', \mb_substr($str, (int) UTF8::strripos($str, "abc\xFF"), 3, 'UTF-8'));
+        static::assertSame('def', UTF8::str_isubstr_after_first_separator($str, "c\xFF"));
+        static::assertSame('def', UTF8::str_isubstr_after_last_separator($str, "c\xFF"));
+    }
+
+    /**
+     * mbstring makes "?" of every invalid byte, and of the bytes of a character that is cut.
+     */
+    public function testNoOtherCharacterIsRemoved()
+    {
+        static::assertSame('Café', UTF8::remove_iright('Café', '?'));
+        static::assertSame('Café', UTF8::remove_iright('Café', "\xE9"));
+        static::assertSame('?foo', UTF8::remove_ileft('?foo', "\xFF"));
+        static::assertSame('Hello', UTF8::remove_ileft('Hello', "\xFF"));
+        static::assertFalse(UTF8::str_iends_with('Café', '?'));
+        static::assertFalse(UTF8::str_iends_with('Café', "\xE9"));
+        static::assertFalse(UTF8::str_iends_with('é', "\xA9"));
+        static::assertTrue(UTF8::str_iends_with("CAFÉ\xFF", "fé\xFF"));
+        static::assertTrue(UTF8::str_iends_with('Was?', '?'));
+        static::assertSame('Was', UTF8::remove_iright('Was?', '?'));
+        // letters with another number of bytes, or of characters
+        static::assertSame('a', UTF8::remove_iright("a\u{23A}b", "\u{2C65}B"));
+        static::assertSame('STRASSE', UTF8::remove_iright('STRASSE', 'straße'));
+        static::assertSame(\PREG_NO_ERROR, \preg_last_error());
+    }
 }

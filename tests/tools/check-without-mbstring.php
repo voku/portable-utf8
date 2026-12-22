@@ -93,10 +93,15 @@ $cases = [
     ['strlen', ['&Auml;&lt;b', 'HTML-ENTITIES'], 3],
     ['between', ['&Auml;rger &uuml;ber', '&Auml;', ' ', 0, 'HTML-ENTITIES'], 'rger'],
     ['str_substr_after_last_separator', ['&Auml; &amp; b: c', ': ', 'HTML-ENTITIES'], 'c'],
-    // only the byte that is not defined becomes "?"
-    ['swapCase', ["\xD6\xD0a\xFF", 'GB18030'], "\xD6\xD0A?"],
+    ['strlen', ['a&#1;b', 'HTML-ENTITIES'], 3],
+    ['strpos', ['a &lt; b', '<', 0, 'HTML-ENTITIES'], 2],
+    // only the byte that is not defined becomes "?", or "\u{FFFD}" if the encoding has it
+    ['swapCase', ["\xD6\xD0a\xFF", 'GB18030'], "\xD6\xD0A\x84\x31\xA4\x37"],
     ['str_dasherize', ["\x93\xFA\x96\x7B \xFF foo", 'SJIS'], "\x93\xFA\x96\x7B-?-foo"],
-    ['swapCase', ["a\0b\0\x2D\x4E\x00", 'UTF-16LE'], "A\0B\0\x2D\x4E?\0"],
+    ['swapCase', ["a\0b\0\x2D\x4E\x00", 'UTF-16LE'], "A\0B\0\x2D\x4E\xFD\xFF"],
+    ['remove_ileft', ["\x81foo", '?', 'WINDOWS-1252'], "\x81foo"],
+    ['remove_iright', ["foo\x93\xFA", '?', 'SJIS'], "foo\x93\xFA"],
+    ['remove_iright', ['Café', '?'], 'Café'],
 ];
 foreach ($cases as [$function, $arguments, $expected]) {
     $actual = UTF8::$function(...$arguments);

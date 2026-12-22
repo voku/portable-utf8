@@ -211,4 +211,28 @@ final class Utf8StrIreplaceTest extends \PHPUnit\Framework\TestCase
         static::assertSame(3, $count);
         static::assertSame(\PREG_NO_ERROR, \preg_last_error());
     }
+
+    public function testObjectAsSubject()
+    {
+        if (\PHP_VERSION_ID >= 80000) {
+            $this->expectException(\TypeError::class); // as "preg_replace()"
+        }
+
+        $xml = new \SimpleXMLElement('<a><b id="7">Foo Bär</b></a>');
+        static::assertSame('Foo x', u::str_ireplace('bÄr', 'x', $xml->b, $count));
+        static::assertSame(1, $count);
+    }
+
+    public function testNeedleThatIsTooLongForPcre()
+    {
+        $needle = \str_repeat('a', 40000);
+        static::assertSame(\PHP_VERSION_ID < 70300 ? 'foo bar' : 'x bar', @u::str_ireplace(['foo', $needle], 'x', 'foo bar'));
+        static::assertSame(\PREG_NO_ERROR, \preg_last_error());
+    }
+
+    public function testInvalidNeedleLeavesNoError()
+    {
+        static::assertSame([], u::str_ireplace("\xFF", 'x', []));
+        static::assertSame(\PREG_NO_ERROR, \preg_last_error());
+    }
 }
