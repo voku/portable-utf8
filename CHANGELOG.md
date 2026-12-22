@@ -21,7 +21,8 @@ Fixes that [voku/Stringy](https://github.com/voku/Stringy) and other packages ne
 
 - **First use in a request.** `strtolower()` and `strtoupper()` no longer load the table of case mappings that mbstring lacks for a string that has only ASCII characters, and never with PHP 8.3+, whose mbstring has them all. The first pass of the benchmark's requests (clean, validate, search, shorten, escape and build a slug) takes 23 to 33% less with OPcache.
 - **ASCII text.** `strtolower()` and `strtoupper()` take 25% less for 50 and 64% less for 500 characters, `ucfirst()` and `lcfirst()` 46 to 85% less, `str_titleize()` 80 to 96% less (PHP 8.2+). `codepoints()` takes 2 to 9% less for short strings, also for others than ASCII.
-- **Other encodings.** Most methods above take 30 to 85% less, as they convert the string once instead of detecting encodings in every step. `strrev()` no longer looks for every emoji in an ISO-8859-1 string.
+- **Other encodings.** Most methods above take 30 to 85% less, as they convert the string once instead of detecting encodings in every step. `strrev()` takes 94% less for ISO-8859-1, as it no longer looks for every emoji in such a string.
+- **`str_replace_first()` and `str_replace_last()`** take two thirds less.
 - **What costs more.** Short strings with other characters than ASCII: `ucfirst()` up to 24%, `str_titleize()` 9 to 16%, the case-insensitive `str_ireplace()` and `substr_count_simple()` about 40% (0.1 to 0.2 µs), `swapCase()` about 50%. In ISO-8859-1, `swapCase()`, `str_dasherize()`, `str_snakeize()`, `str_titleize()`, `strspn()` and `strcspn()` cost 1.6 to 2.4 times as much, but have the right result.
 
 ### 7.1.6 (2026-12-22)
