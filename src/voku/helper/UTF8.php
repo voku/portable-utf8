@@ -13342,10 +13342,11 @@ final class UTF8
      *                                  outside of ASCII are removed. Forbidden characters, e.g. "/", are removed in both
      *                                  cases.</p>
      * @param string $fallback_char     [optional] <p>Replaces whitespace and, with $use_transliterate, characters that
-     *                                  have no ASCII form. (default is "-")</p>
+     *                                  have no ASCII form. It is also allowed in the name, so do not use a forbidden
+     *                                  character such as "/". (default is "-")</p>
      *
      * @return string
-     *                <p>A string that contains only safe characters for a filename.</p>
+     *                <p>A string that contains only ASCII letters, digits, ".", "-" and $fallback_char.</p>
      */
     public static function to_filename(
         string $str,

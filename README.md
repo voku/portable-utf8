@@ -4390,10 +4390,10 @@ EXAMPLE: <code>UTF8::to_filename('My File/Logo 2026.png'); // 'My-FileLogo-2026.
 **Parameters:**
 - `string $str <p>The input string.</p>`
 - `bool $use_transliterate [optional] <p>Use ASCII::to_transliterate() first, otherwise (default) characters outside of ASCII are removed. Forbidden characters, e.g. "/", are removed in both cases.</p>`
-- `string $fallback_char [optional] <p>Replaces whitespace and, with $use_transliterate, characters that have no ASCII form. (default is "-")</p>`
+- `string $fallback_char [optional] <p>Replaces whitespace and, with $use_transliterate, characters that have no ASCII form. It is also allowed in the name, so do not use a forbidden character such as "/". (default is "-")</p>`
 
 **Return:**
-- `string <p>A string that contains only safe characters for a filename.</p>`
+- `string <p>A string that contains only ASCII letters, digits, ".", "-" and $fallback_char.</p>`
 
 --------
 
