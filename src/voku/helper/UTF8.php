@@ -10163,7 +10163,8 @@ final class UTF8
 
         // a longer list: all at once, if there is nothing to join or to leave out (for a short list, the checks cost
         // more than they save)
-        if (\count($intOrHex) > 16) {
+        $count = \count($intOrHex);
+        if ($count > 8) {
             $min = \min($intOrHex);
             $max = \max($intOrHex);
             if (
@@ -10182,7 +10183,9 @@ final class UTF8
                 )
             ) {
                 $str = '';
-                foreach (\array_chunk($intOrHex, 4096) as $chunk) { // not too many arguments for "pack()"
+                // not too many arguments for "pack()"
+                $chunks = $count > 4096 ? \array_chunk($intOrHex, 4096) : [\array_values($intOrHex)];
+                foreach ($chunks as $chunk) {
                     if ($max < 0x80) {
                         $str .= \pack('C*', ...$chunk);
 
