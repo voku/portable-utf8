@@ -13335,13 +13335,17 @@ final class UTF8
     /**
      * Convert given string to safe filename (and keep string case).
      *
-     * @param string $str
-     * @param bool   $use_transliterate No transliteration, conversion etc. is done by default - unsafe characters are
-     *                                  simply replaced with hyphen.
-     * @param string $fallback_char
+     * EXAMPLE: <code>UTF8::to_filename('My File/Logo 2026.png'); // 'My-FileLogo-2026.png'</code>
      *
+     * @param string $str               <p>The input string.</p>
+     * @param bool   $use_transliterate [optional] <p>Use ASCII::to_transliterate() first, otherwise (default) characters
+     *                                  outside of ASCII are removed. Forbidden characters, e.g. "/", are removed in both
+     *                                  cases.</p>
+     * @param string $fallback_char     [optional] <p>Replaces whitespace and, with $use_transliterate, characters that
+     *                                  have no ASCII form. (default is "-")</p>
      *
      * @return string
+     *                <p>A string that contains only safe characters for a filename.</p>
      */
     public static function to_filename(
         string $str,

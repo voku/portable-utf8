@@ -4385,13 +4385,15 @@ EXAMPLE: <code>UTF8::to_ascii('déjà σσς iıii'); // 'deja sss iiii'</code>
 <a href="#voku-php-readme-class-methods">↑</a>
 Convert given string to safe filename (and keep string case).
 
+EXAMPLE: <code>UTF8::to_filename('My File/Logo 2026.png'); // 'My-FileLogo-2026.png'</code>
+
 **Parameters:**
-- `string $str`
-- `bool $use_transliterate No transliteration, conversion etc. is done by default - unsafe characters are simply replaced with hyphen.`
-- `string $fallback_char`
+- `string $str <p>The input string.</p>`
+- `bool $use_transliterate [optional] <p>Use ASCII::to_transliterate() first, otherwise (default) characters outside of ASCII are removed. Forbidden characters, e.g. "/", are removed in both cases.</p>`
+- `string $fallback_char [optional] <p>Replaces whitespace and, with $use_transliterate, characters that have no ASCII form. (default is "-")</p>`
 
 **Return:**
-- `string`
+- `string <p>A string that contains only safe characters for a filename.</p>`
 
 --------
 

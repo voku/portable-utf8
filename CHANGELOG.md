@@ -12,6 +12,8 @@
 
   What costs more: 9 to 16 code points with an emoji (up to 62%) or with surrogate pairs (about 20%). Lists of up to 8 code points take the same as before, lists of 20,000 take 22% (CJK) to 27% (ASCII) less.
 
+- Docs: `UTF8::to_filename()` removes forbidden characters such as "/" and, without `$use_transliterate`, all characters outside of ASCII; it does not replace them with a hyphen.
+
 ### 7.1.5 (2026-12-22)
 
 `UTF8::chr()` and `UTF8::ord()` without a cache, bounded caches everywhere else, and fewer differences between PHP versions, extensions and encodings. `UTF8::is_serialized()` creates no objects.
