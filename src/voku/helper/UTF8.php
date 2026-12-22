@@ -1187,7 +1187,19 @@ final class UTF8
     public static function codepoints($arg, bool $use_u_style = false): array
     {
         if (\is_string($arg)) {
-            $code_points = self::codepoints_of_valid_utf8($arg);
+            if ($arg === '') {
+                return [];
+            }
+
+            // valid UTF-8: all at once, "unpack()" gives only false if the format string contains errors
+            $code_points = null;
+            if (\preg_match('/[\x80-\xFF]/', $arg) === 0) {
+                /** @var list<int> $code_points */
+                $code_points = \array_values((array) \unpack('C*', $arg));
+            } elseif (self::$SUPPORT['mbstring'] === true && \preg_match('//u', $arg) === 1) {
+                /** @var list<int> $code_points */
+                $code_points = \array_values((array) \unpack('N*', (string) \mb_convert_encoding($arg, 'UTF-32BE', 'UTF-8')));
+            }
             if ($code_points !== null) {
                 return $use_u_style ? \array_map([self::class, 'int_to_hex'], $code_points) : $code_points;
             }
@@ -1227,35 +1239,6 @@ final class UTF8
 
         /* @phpstan-ignore-next-line | FP? */
         return $arg;
-    }
-
-    /**
-     * The code points of a valid UTF-8 string in one pass, without splitting it into characters first; "null" for
-     * invalid UTF-8 (and without mbstring for non-ASCII), which codepoints() handles character by character as before.
-     *
-     * @return list<int>|null
-     */
-    private static function codepoints_of_valid_utf8(string $str)
-    {
-        if ($str === '') {
-            return [];
-        }
-
-        if (\preg_match('/[\x80-\xFF]/', $str) === 0) {
-            /** @var list<int> $code_points - "unpack": only false if the format string contains errors */
-            $code_points = \array_values((array) \unpack('C*', $str));
-
-            return $code_points;
-        }
-
-        if (self::$SUPPORT['mbstring'] !== true || \preg_match('//u', $str) !== 1) {
-            return null;
-        }
-
-        /** @var list<int> $code_points - "unpack": only false if the format string contains errors */
-        $code_points = \array_values((array) \unpack('N*', (string) \mb_convert_encoding($str, 'UTF-32BE', 'UTF-8')));
-
-        return $code_points;
     }
 
     /**
