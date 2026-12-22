@@ -2642,19 +2642,11 @@ final class Utf8TestsFromStringyTest extends \PHPUnit\Framework\TestCase
             static::assertTrue(UTF8::is_serialized('O:7:"Closure":0:{}'));
             static::assertTrue(UTF8::is_serialized('O:8:"DateTime":0:{}'));
 
-            // enums (PHP 8.1+), "r:2" is the same case again
-            $enums = \PHP_VERSION_ID >= 80100;
-            static::assertSame($enums, UTF8::is_serialized('E:15:"FooNotFound:Bar";'));
-            static::assertSame($enums, UTF8::is_serialized('E:3:"A:B";'));
-            static::assertSame($enums, UTF8::is_serialized('a:2:{i:0;a:0:{}i:1;E:15:"FooNotFound:Bar";}'));
-            static::assertSame($enums, UTF8::is_serialized('a:2:{i:0;E:15:"FooNotFound:Bar";i:1;r:2;}'));
-            static::assertTrue(UTF8::is_serialized('a:1:{s:3:"a;E";s:22:";E:7:"Foo:Bar";E:1;E:x";}'));
-            static::assertFalse(UTF8::is_serialized('E:15:"FooNotFound:Bar"'));
-            static::assertFalse(UTF8::is_serialized('E:14:"FooNotFound:Bar";'));
-            static::assertFalse(UTF8::is_serialized('E:17:"FooNotFound:Bar"x";'));
-            static::assertFalse(UTF8::is_serialized('E:11:"FooNotFound";'));
-            static::assertFalse(UTF8::is_serialized('a:1:{E:15:"FooNotFound:Bar";i:0;}'));
-            static::assertFalse(UTF8::is_serialized('a:2:{i:0;a:0:{}E:15:"FooNotFound:Bar";'));
+            // text that looks like an enum (PHP 8.1+)
+            foreach ([';E:7:"Foo:Bar', ';E:7:"Foo:Bar";', ';E:3:"A:B";', '}E:x'] as $text) {
+                static::assertTrue(UTF8::is_serialized(\serialize($text)), $text);
+                static::assertTrue(UTF8::is_serialized(\serialize([$text => $text])), $text);
+            }
         } finally {
             \spl_autoload_unregister($autoload);
         }

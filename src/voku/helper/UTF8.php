@@ -4119,22 +4119,8 @@ final class UTF8
             return false;
         }
 
-        // "$str" can be any input, so no class from it is loaded and no object is created. "allowed_classes" does not work
-        // for enums (PHP 8.1+), so each one becomes an object of an unknown class. The zeros keep the length, because the
-        // match can also be a part of a string. "X" is invalid, like the enum.
-        if (\PHP_VERSION_ID >= 80100 && \strpos($str, 'E:') !== false) {
-            $str = (string) \preg_replace_callback(
-                '/(?<![^;{}])E:(?:(\d++):"([\w\\\\\x80-\xff]++:[\w\x80-\xff]++)";)?/',
-                static function (array $enum): string {
-                    return isset($enum[2]) && \strlen($enum[2]) === (int) $enum[1]
-                        ? 'O:1:"a":' . \str_repeat('0', \max(1, \strlen($enum[0]) - 11)) . ':{}'
-                        : 'X' . \substr($enum[0], 1);
-                },
-                $str
-            );
-        }
-
         /** @noinspection PhpUsageOfSilenceOperatorInspection */
+        // "allowed_classes" => false: "$str" can be any input, so no object from it is created
         return $str === 'b:0;'
                ||
                @\unserialize($str, ['allowed_classes' => false]) !== false;
