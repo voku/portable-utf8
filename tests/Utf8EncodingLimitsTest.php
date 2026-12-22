@@ -56,12 +56,18 @@ final class Utf8EncodingLimitsTest extends \PHPUnit\Framework\TestCase
 
     public function testUnknownEncoding()
     {
+        // valid UTF-8 stays as it is, without an exception or a warning
+        foreach (['utf8mb4', 'FOO-1'] as $encoding) {
+            static::assertSame('Foo Äpfel', UTF8::ucwords('foo äpfel', [], '', $encoding));
+            static::assertSame('Café Münc', UTF8::substr('Café München', 0, -3, $encoding));
+            static::assertSame('foo_bar', UTF8::str_snakeize('fooBar', $encoding));
+        }
+
+        // otherwise an exception, and on PHP 7 a warning, but the text is not lost
         if (\PHP_VERSION_ID >= 80000) {
             $this->expectException(\ValueError::class);
         }
-
-        // PHP 7: a warning, but the text is not lost
-        static::assertSame('Foo Bar', @UTF8::ucwords('foo bar', [], '', 'FOO-1'));
+        static::assertStringStartsWith('Foo ', @UTF8::ucwords("foo \xE4", [], '', 'FOO-1'));
     }
 
     /**

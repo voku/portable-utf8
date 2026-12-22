@@ -102,13 +102,28 @@ $cases = [
     ['remove_ileft', ["\x81foo", '?', 'WINDOWS-1252'], "\x81foo"],
     ['remove_iright', ["foo\x93\xFA", '?', 'SJIS'], "foo\x93\xFA"],
     ['remove_iright', ['Café', '?'], 'Café'],
+    ['remove_iright', [\str_repeat('Grüße ', 40) . 'ÄB', 'äb'], \str_repeat('Grüße ', 40)],
+    // big-endian without a byte order mark
+    ['strcasecmp', ["\0C\0\xE9", "\0C\0\xC9", 'UTF-16'], 0],
+    ['swapCase', ["\0C\0\xE9", 'UTF-16'], "\0c\0\xC9"],
+    // iconv knows this encoding, so there is no warning (see the error handler)
+    ['str_substr_after_first_separator', ["Caf\xE9 M\xFCnchen", "f\xE9", 'ISO-8859-1'], " M\xFCnchen"],
 ];
+\set_error_handler(static function (int $number, string $message) use (&$failures): bool {
+    if ((\error_reporting() & $number) !== 0) {
+        $failures[] = $message;
+    }
+
+    return true;
+});
 foreach ($cases as [$function, $arguments, $expected]) {
     $actual = UTF8::$function(...$arguments);
     if ($actual !== $expected) {
         $failures[] = $function . '(' . \var_export($arguments, true) . ') => ' . \var_export($actual, true) . ' (expected ' . \var_export($expected, true) . ')';
     }
 }
+
+\restore_error_handler();
 
 if ($failures !== []) {
     \fwrite(\STDERR, \count($failures) . " difference(s) without ext-mbstring:\n" . \implode("\n", \array_slice($failures, 0, 30)) . "\n");

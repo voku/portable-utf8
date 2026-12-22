@@ -62,6 +62,8 @@ final class Utf8HtmlEntitiesEncodingTest extends \PHPUnit\Framework\TestCase
 
         static::assertSame('&Uuml;ber It&#39;s', UTF8::ucwords('über it&#39;s', [], '', $encoding));
         static::assertSame('It&#39;s &Uuml;ber', UTF8::str_titleize_for_humans('it&#39;s über', [], $encoding));
+        static::assertSame('It&#146;s A&#150;b', UTF8::ucwords('it&#146;s a&#150;b', [], '', $encoding));
+        static::assertSame('It&#146;s Nice', UTF8::str_titleize_for_humans('it&#146;s nice', [], $encoding));
         // characters for private use, e.g. of an icon font
         static::assertSame('&#983100;B', UTF8::swapCase('&#xF003C;b', $encoding));
 

@@ -72,4 +72,32 @@ final class Utf8SearchInvalidUtf8Test extends \PHPUnit\Framework\TestCase
         static::assertSame('STRASSE', UTF8::remove_iright('STRASSE', 'straße'));
         static::assertSame(\PREG_NO_ERROR, \preg_last_error());
     }
+
+    /**
+     * Only the start or the end of a long string is compared: it is cut at a character, wherever the cut is.
+     */
+    public function testStartAndEndOfALongString()
+    {
+        foreach (['a', 'ä', '€', '😀', "\xE4", "\x80", "\xF0\x9F"] as $char) {
+            foreach (['', 'b', 'bb', 'bbb'] as $shift) {
+                foreach (['Ω' => 'ω', 'É!' => 'é!', "\xFFX" => "\xFFx", 'ⱥ' => 'Ⱥ'] as $search => $other_case) {
+                    $end = \str_repeat($char, 150) . $shift;
+                    $start = $shift . \str_repeat($char, 150);
+                    $message = \bin2hex($char . '|' . $shift . '|' . $search);
+
+                    if (\strlen($search) === \strlen($other_case)) { // "str_iends_with()" compares the same number of bytes
+                        static::assertTrue(UTF8::str_iends_with($end . $search, $other_case), $message);
+                    }
+                    static::assertFalse(UTF8::str_iends_with($end . $search . '.', $other_case), $message);
+                    static::assertSame($end . $search . '.', UTF8::remove_iright($end . $search . '.', $other_case), $message);
+                    static::assertSame('.' . $search . $start, UTF8::remove_ileft('.' . $search . $start, $other_case), $message);
+                    if (\in_array($char, ['a', 'ä', '€', '😀'], true)) {
+                        static::assertSame($end, UTF8::remove_iright($end . $search, $other_case), $message);
+                        static::assertSame($start, UTF8::remove_ileft($search . $start, $other_case), $message);
+                    }
+                }
+            }
+        }
+        static::assertSame(\PREG_NO_ERROR, \preg_last_error());
+    }
 }

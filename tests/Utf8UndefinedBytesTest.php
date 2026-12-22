@@ -42,6 +42,29 @@ final class Utf8UndefinedBytesTest extends \PHPUnit\Framework\TestCase
         static::assertSame(63, \extension_loaded('mbstring') ? \mb_substitute_character() : 63);
     }
 
+    /**
+     * "entity" and "long" need another character for invalid bytes, which "mb_substitute_character()" does not return.
+     */
+    public function testSubstituteCharacterOfTheApplicationStays()
+    {
+        if (!\extension_loaded('mbstring')) {
+            static::markTestSkipped('needs mbstring');
+        }
+
+        $substitute_character = \mb_substitute_character();
+        foreach (['entity', 'long', 'none', 0x3013] as $character) {
+            \mb_substitute_character(0x3F);
+            \mb_substitute_character($character);
+            $expected = \mb_convert_encoding("a\xFFb", 'UTF-8', 'UTF-8');
+
+            static::assertSame("Caf\xE9", UTF8::ucfirst("caf\xE9", 'ISO-8859-1'));
+            static::assertSame('ab', UTF8::clean("a\xFFb"));
+            static::assertSame($character, \mb_substitute_character());
+            static::assertSame($expected, \mb_convert_encoding("a\xFFb", 'UTF-8', 'UTF-8'));
+        }
+        \mb_substitute_character($substitute_character);
+    }
+
     public function testInvalidBytesInAscii()
     {
         foreach (['ASCII', 'us-ascii'] as $encoding) {

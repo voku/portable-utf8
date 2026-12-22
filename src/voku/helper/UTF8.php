@@ -820,7 +820,7 @@ final class UTF8
             return null;
         }
 
-        if (\PHP_VERSION_ID >= 80000) {
+        if (\PHP_VERSION_ID >= 80000 && $from !== 'HTML' && $to !== 'HTML') {
             try {
                 return (string) \mb_convert_encoding($str, $to, $from);
             } catch (\ValueError $exception) {
@@ -828,7 +828,8 @@ final class UTF8
             }
         }
 
-        // an unknown encoding gives a warning: with "@", the error handler of the application would still get it
+        // an unknown encoding gives a warning, and "HTML" is deprecated since PHP 8.2: with "@", the error handler of the
+        // application would still get it
         \set_error_handler(static function (): bool {
             return true;
         });
@@ -905,14 +906,26 @@ final class UTF8
         }
 
         if ($to === 'HTML-ENTITIES') {
-            $entities = \get_html_translation_table(\HTML_ENTITIES, \ENT_NOQUOTES | \ENT_HTML401, 'UTF-8');
-            unset($entities['&'], $entities['<'], $entities['>']);
-            $special = \get_html_translation_table(\HTML_SPECIALCHARS, \ENT_COMPAT | \ENT_HTML401, 'UTF-8');
-            for ($i = 0; $i < 0x80; ++$i) {
-                $entities[(string) self::chr(0x10FF00 + $i)] = $special[\chr($i)] ?? '&#' . $i . ';';
-            }
+            // "&uuml;" and the like for the characters that have a name, "&#27721;" for the others
+            return self::html_encode(
+                (string) \preg_replace_callback(
+                    '/[^\x00-\x7F]/u',
+                    static function (array $match): string {
+                        $code_point = self::ord($match[0]) - 0x10FF00;
+                        if ($code_point < 0 || $code_point > 0x7F) {
+                            return \htmlentities($match[0], \ENT_NOQUOTES | \ENT_HTML401, 'UTF-8');
+                        }
 
-            return self::html_encode(\strtr($str, $entities), true);
+                        // the entity of an ASCII character, see above
+                        $chr = \chr($code_point);
+                        $entity = \htmlspecialchars($chr, \ENT_COMPAT | \ENT_HTML401, 'UTF-8');
+
+                        return $entity === $chr ? '&#' . $code_point . ';' : $entity;
+                    },
+                    $str
+                ),
+                true
+            );
         }
 
         if ($to === 'UTF-8' && self::$SUPPORT['mbstring'] === true) {
@@ -920,12 +933,23 @@ final class UTF8
             $substitute_character = \mb_substitute_character();
             \mb_substitute_character(0xFFFD);
             $return = self::convert_mbstring($str, $from, $to);
+            if (\is_string($substitute_character)) {
+                // with "long" and "entity", mbstring still takes the last character for invalid bytes: this is the default
+                \mb_substitute_character(0x3F);
+            }
             \mb_substitute_character($substitute_character);
         } else {
             $return = self::convert_mbstring($str, $from, $to);
         }
         if ($return !== null) {
             return $return;
+        }
+
+        // big-endian without a byte order mark, as in mbstring: iconv takes the byte order of the machine
+        if (\in_array($to, ['UTF-16', 'UTF-32'], true)) {
+            $to .= 'BE';
+        } elseif (\in_array($from, ['UTF-16', 'UTF-32'], true) && \strncmp($str, "\xFF\xFE", 2) !== 0) {
+            $from .= 'BE';
         }
 
         /** @noinspection PhpUsageOfSilenceOperatorInspection - a notice for an unknown encoding or character */
@@ -936,7 +960,13 @@ final class UTF8
 
         /** @noinspection PhpUsageOfSilenceOperatorInspection */
         if (@\iconv($from, $to, '') === false) {
-            // an unknown encoding: an exception on PHP 8, and a warning on PHP 7
+            // an unknown encoding, e.g. "utf8mb4": valid UTF-8 stays as it is
+            if (\preg_match('//u', $str) === 1) {
+                return $str;
+            }
+            self::reset_preg_last_error();
+
+            // otherwise an exception on PHP 8, and a warning on PHP 7
             $return = \mb_convert_encoding($str, $to, $from);
 
             /* @phpstan-ignore-next-line | "false" is possible on PHP 7 */
@@ -5942,7 +5972,7 @@ final class UTF8
         }
 
         // in UTF-8: $encoding may not have the uppercase letter
-        [$str_utf8, $substring_utf8] = self::to_comparable_utf8($str, $substring, $encoding);
+        [$str_utf8, $substring_utf8] = self::to_comparable_utf8($str, $substring, $encoding, true);
         $end = (string) \mb_substr($str_utf8, -(int) \mb_strlen($substring_utf8, 'UTF-8'), null, 'UTF-8');
         if ($substring !== '' && self::strtoupper($end) === self::strtoupper($substring_utf8)) {
             if ($encoding === 'UTF-8') {
@@ -5986,7 +6016,7 @@ final class UTF8
         }
 
         // in UTF-8: $encoding may not have the uppercase letter
-        [$str_utf8, $substring_utf8] = self::to_comparable_utf8($str, $substring, $encoding);
+        [$str_utf8, $substring_utf8] = self::to_comparable_utf8($str, $substring, $encoding, false);
         if ($substring !== '' && \strpos(self::strtoupper($str_utf8), self::strtoupper($substring_utf8)) === 0) {
             if ($encoding === 'UTF-8') {
                 return (string) \mb_substr(
@@ -6115,6 +6145,9 @@ final class UTF8
                 $result = \mb_scrub($str, 'UTF-8');
             } finally {
                 // the setting is for the whole request: restore it also if "mb_scrub()" throws (e.g. disabled)
+                if (\is_string($substitute_character)) {
+                    \mb_substitute_character(0x3F); // see "convert_string()"
+                }
                 \mb_substitute_character($substitute_character);
             }
 
@@ -7039,7 +7072,7 @@ final class UTF8
             $encoding = self::normalize_encoding($encoding, 'UTF-8');
         }
 
-        [$haystack, $needle] = self::to_comparable_utf8($haystack, $needle, $encoding);
+        [$haystack, $needle] = self::to_comparable_utf8($haystack, $needle, $encoding, true);
         $end = \substr($haystack, -\strlen($needle));
 
         return \preg_match('/^[\x80-\xBF]/', $end) === 0 // not inside of a character
@@ -9040,14 +9073,25 @@ final class UTF8
      * @param string $str
      * @param string $substring
      * @param string $encoding
+     * @param bool   $at_end    <p>Compare the end of $str, otherwise the start: a long $str is cut to this part.</p>
      *
      * @return string[]
      */
-    private static function to_comparable_utf8(string $str, string $substring, string $encoding): array
+    private static function to_comparable_utf8(string $str, string $substring, string $encoding, bool $at_end): array
     {
         if ($encoding !== 'UTF-8') {
             [$str, $substring] = self::convert_strings($str, $substring, $encoding);
         }
+
+        // a character has at most 4 bytes, and the cut can leave up to 3 bytes of another one; to cut a short string would
+        // cost more than to compare it
+        $length = 4 * \strlen($substring) + 100;
+        if (isset($str[$length])) {
+            $str = $at_end
+                ? (string) \preg_replace('/^[\x80-\xBF]{1,3}/', '', (string) \substr($str, -$length))
+                : (string) \preg_replace('/[\xC0-\xFF][\x80-\xBF]{0,2}$/D', '', (string) \substr($str, 0, $length));
+        }
+
         if (\preg_match('//u', $str . ' ' . $substring) === 1) {
             return [$str, $substring];
         }
@@ -9790,7 +9834,7 @@ final class UTF8
         }
 
         $small_words_rx = \implode('|', $small_words);
-        $apostrophe_rx = '(?x: [\'’\x{10FF27}] [[:lower:]]* )?'; // U+10FF27: "&#39;", see "convert_string()"
+        $apostrophe_rx = '(?x: [\'’\x{92}\x{10FF27}] [[:lower:]]* )?'; // U+0092 and U+10FF27: "&#146;" and "&#39;", see "str_to_words()"
 
         $str = \trim($str);
 
@@ -9806,9 +9850,9 @@ final class UTF8
                         |                                                                   #
                         ( (?i: ' . $small_words_rx . ' ) ' . $apostrophe_rx . ' )           # 3. or small word (case-insensitive)
                         |                                                                   #
-                        ( [[:alpha:]] [[:lower:]\'’\x{10FF27}()\[\]{}]* ' . $apostrophe_rx . ' )      # 4. or word w/o internal caps
+                        ( [[:alpha:]] [[:lower:]\'’\x{92}\x{10FF27}()\[\]{}]* ' . $apostrophe_rx . ' )      # 4. or word w/o internal caps
                         |                                                                   #
-                        ( [[:alpha:]] [[:alpha:]\'’\x{10FF27}()\[\]{}]* ' . $apostrophe_rx . ' )      # 5. or some other word
+                        ( [[:alpha:]] [[:alpha:]\'’\x{92}\x{10FF27}()\[\]{}]* ' . $apostrophe_rx . ' )      # 5. or some other word
                       ) (_*) \\b                                                            # 6. With trailing underscore
                     ~ux',
             /**
@@ -10011,7 +10055,9 @@ final class UTF8
         $char_list = self::rxClass($char_list, '\pL');
 
         // U+10FF27 and U+10FF2D: "&#39;" and "&#45;", see "convert_string()"
-        $return = \preg_split("/({$char_list}+(?:[\p{Pd}’'\x{10FF27}\x{10FF2D}]{$char_list}+)*)/u", $str, -1, \PREG_SPLIT_DELIM_CAPTURE);
+        // U+0092, U+0096 and U+0097: "’", "–" and "—" as "&#146;", "&#150;" and "&#151;", or from WINDOWS-1252 text that
+        // was read as ISO-8859-1; U+10FF27 and U+10FF2D: "&#39;" and "&#45;", see "convert_string()"
+        $return = \preg_split("/({$char_list}+(?:[\p{Pd}’'\x{92}\x{96}\x{97}\x{10FF27}\x{10FF2D}]{$char_list}+)*)/u", $str, -1, \PREG_SPLIT_DELIM_CAPTURE);
         if ($return === false) {
             return $remove_empty_values ? [] : [''];
         }
@@ -12760,6 +12806,8 @@ final class UTF8
             $encoding !== 'UTF-8'
             &&
             self::$SUPPORT['mbstring'] === false
+            &&
+            self::$SUPPORT['iconv'] === false
         ) {
             /**
              * @psalm-suppress ImpureFunctionCall - this is only a warning
@@ -12776,7 +12824,8 @@ final class UTF8
             &&
             self::$SUPPORT['iconv'] === true
         ) {
-            $return_tmp = \iconv_substr($str, $offset, $length, $encoding);
+            /** @noinspection PhpUsageOfSilenceOperatorInspection - a notice for an unknown encoding or character */
+            $return_tmp = @\iconv_substr($str, $offset, $length, $encoding);
             if ($return_tmp !== false) {
                 return $return_tmp;
             }
