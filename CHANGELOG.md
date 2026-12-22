@@ -1,6 +1,6 @@
 # Changelog
 
-### 7.1.6 (unreleased)
+### 7.1.6 (2026-12-22)
 
 - Faster `UTF8::string()` for lists of 9 code points and more, with the same results for integers and numeric strings: they are converted at once now, before this started at 17. [voku/transliterator-polyfill](https://github.com/voku/transliterator-polyfill) calls it for every text (voku/transliterator-polyfill#32). CPU instructions per call, measured on PHP 8.3:
 
