@@ -49,6 +49,8 @@ final class Utf8RangeTest extends \PHPUnit\Framework\TestCase
             'a digit and a hexadecimal letter'    => ['8', 'A', ['8', '9', ':', ';', '<', '=', '>', '?', '@', 'A']],
             'the digit 0 and a character'         => ['0', '-', ['0', '/', '.', '-']],
             'an integer below 10 and a character' => [9, "\x0B", ["\t", "\n", "\x0B"]],
+            'a digit and a negative integer'      => ['1', -1, ["\1", "\0"]],
+            'a negative integer and a digit'      => [-1, '1', ["\0", "\1"]],
             'two digits and a character'          => ['66', 'C', ['B', 'C']],
             'a digit and a hexadecimal number'    => ['9', 'U+000B', ["\t", "\n", "\x0B"]],
             'not above U+10FFFF'                  => [0x10FFFE, 0x110002, ["\u{10FFFE}", "\u{10FFFF}"]],

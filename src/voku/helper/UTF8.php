@@ -4119,9 +4119,20 @@ final class UTF8
             return false;
         }
 
-        // "$str" can be any input, so no class from it is loaded and no object is created: "allowed_classes" does not
-        // work for enums, but 'E:7:"Foo:Bar";' is a valid string with "s:"
-        $str = (string) \preg_replace('/(?<![^;{}])E:(?=\d)/', 's:', $str);
+        // "$str" can be any input, so no class from it is loaded and no object is created. "allowed_classes" does not work
+        // for enums (PHP 8.1+), so each one becomes an object of an unknown class. The zeros keep the length, because the
+        // match can also be a part of a string. "X" is invalid, like the enum.
+        if (\PHP_VERSION_ID >= 80100 && \strpos($str, 'E:') !== false) {
+            $str = (string) \preg_replace_callback(
+                '/(?<![^;{}])E:(?:(\d++):"([\w\\\\\x80-\xff]++:[\w\x80-\xff]++)";)?/',
+                static function (array $enum): string {
+                    return isset($enum[2]) && \strlen($enum[2]) === (int) $enum[1]
+                        ? 'O:1:"a":' . \str_repeat('0', \max(1, \strlen($enum[0]) - 11)) . ':{}'
+                        : 'X' . \substr($enum[0], 1);
+                },
+                $str
+            );
+        }
 
         /** @noinspection PhpUsageOfSilenceOperatorInspection */
         return $str === 'b:0;'
@@ -5294,7 +5305,11 @@ final class UTF8
         // "0050" is hexadecimal next to "004A" or "U+0041", otherwise decimal
         $is_hex = $use_ctype && (self::is_hex_code_point($var1) || self::is_hex_code_point($var2));
         // "1" is the digit next to a character ("z"), otherwise the code point
-        $is_digit = $use_ctype && !$is_hex && !(\ctype_digit((string) $var1) && \ctype_digit((string) $var2));
+        $is_digit = $use_ctype && !$is_hex && !(
+            (\is_int($var1) || \ctype_digit((string) $var1))
+            &&
+            (\is_int($var2) || \ctype_digit((string) $var2))
+        );
         $start = self::range_code_point($var1, $use_ctype, $is_hex, $is_digit);
         $end = self::range_code_point($var2, $use_ctype, $is_hex, $is_digit);
         if ($start === null || $end === null) {
