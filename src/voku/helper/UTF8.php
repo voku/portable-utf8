@@ -576,7 +576,7 @@ final class UTF8
      * Returns the character at $index, with indexes starting at 0.
      *
      * @param string      $str        <p>The input string.</p>
-     * @param int<1, max> $index <p>Position of the character.</p>
+     * @param int         $index      <p>Position of the character, a negative position counts from the end.</p>
      * @param string      $encoding   [optional] <p>Default is UTF-8</p>
      *
      *
@@ -2428,7 +2428,7 @@ final class UTF8
      * Returns the first $n characters of the string.
      *
      * @param string      $str      <p>The input string.</p>
-     * @param int<1, max> $n        <p>Number of characters to retrieve from the start.</p>
+     * @param int         $n        <p>Number of characters to retrieve from the start, 0 or less: an empty string.</p>
      * @param string      $encoding [optional] <p>Set the charset for e.g. "mb_" function</p>
      *
      *
@@ -2446,7 +2446,6 @@ final class UTF8
         if (
             $str === ''
             ||
-            /* @phpstan-ignore-next-line | we do not trust the phpdoc check */
             $n <= 0
         ) {
             return '';
@@ -6177,8 +6176,8 @@ final class UTF8
     }
 
     /**
-     * @param string      $str
-     * @param int<1, max> $tab_length
+     * @param string $str
+     * @param int    $tab_length
      *
      *
      * @return string
@@ -7319,7 +7318,7 @@ final class UTF8
      * Limit the number of characters in a string.
      *
      * @param string      $str        <p>The input string.</p>
-     * @param int<1, max> $length     [optional] <p>Default: 100</p>
+     * @param int         $length     [optional] <p>Default: 100, 0 or less: an empty string</p>
      * @param string      $str_add_on [optional] <p>Default: …</p>
      * @param string      $encoding   [optional] <p>Set the charset for e.g. "mb_" function</p>
      *
@@ -7339,7 +7338,6 @@ final class UTF8
         if (
             $str === ''
             ||
-            /* @phpstan-ignore-next-line | we do not trust the phpdoc check */
             $length <= 0
         ) {
             return '';
@@ -7366,7 +7364,7 @@ final class UTF8
      * Limit the number of characters in a string in bytes.
      *
      * @param string      $str        <p>The input string.</p>
-     * @param int<1, max> $length     [optional] <p>Default: 100</p>
+     * @param int         $length     [optional] <p>Default: 100, 0 or less: an empty string</p>
      * @param string      $str_add_on [optional] <p>Default: ...</p>
      * @param string      $encoding   [optional] <p>Set the charset for e.g. "mb_" function</p>
      *
@@ -7386,7 +7384,6 @@ final class UTF8
         if (
             $str === ''
             ||
-            /* @phpstan-ignore-next-line | we do not trust the phpdoc check */
             $length <= 0
         ) {
             return '';
@@ -7409,7 +7406,7 @@ final class UTF8
      * EXAMPLE: <code>UTF8::str_limit_after_word('fòô bàř fòô', 8, ''); // 'fòô bàř'</code>
      *
      * @param string      $str        <p>The input string.</p>
-     * @param int<1, max> $length     [optional] <p>Default: 100</p>
+     * @param int         $length     [optional] <p>Default: 100, 0 or less: an empty string</p>
      * @param string      $str_add_on [optional] <p>Default: …</p>
      * @param string      $encoding   [optional] <p>Set the charset for e.g. "mb_" function</p>
      *
@@ -7429,7 +7426,6 @@ final class UTF8
         if (
             $str === ''
             ||
-            /* @phpstan-ignore-next-line | we do not trust the phpdoc check */
             $length <= 0
         ) {
             return '';
@@ -7783,7 +7779,7 @@ final class UTF8
      * does not exist.
      *
      * @param string      $str      <p>The input string.</p>
-     * @param int<1, max> $index    <p>The <strong>index</strong> from which to retrieve the char.</p>
+     * @param int         $index    <p>The <strong>index</strong> from which to retrieve the char.</p>
      * @param string      $encoding [optional] <p>Set the charset for e.g. "mb_" function</p>
      *
      * @throws \OutOfBoundsException if the positive or negative offset does not exist
@@ -14032,7 +14028,7 @@ final class UTF8
      * EXAMPLE: <code>UTF8::words_limit('fòô bàř fòô', 2, ''); // 'fòô bàř'</code>
      *
      * @param string      $str        <p>The input string.</p>
-     * @param int<1, max> $limit      <p>The limit of words as integer.</p>
+     * @param int         $limit      <p>The limit of words as integer, 0 or less: an empty string.</p>
      * @param string      $str_add_on <p>Replacement for the stripped string.</p>
      *
      *
@@ -14046,7 +14042,6 @@ final class UTF8
         if (
             $str === ''
             ||
-            /* @phpstan-ignore-next-line | we do not trust the phpdoc check */
             $limit <= 0
         ) {
             return '';

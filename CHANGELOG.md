@@ -15,6 +15,7 @@ Fixes that [voku/Stringy](https://github.com/voku/Stringy) and other packages ne
 - Fix: `UTF8::str_replace_first()` and `str_replace_last()` compare bytes, as `str_replace()` does. Strings in encodings such as ISO-8859-1 keep their other characters, which became "?".
 - New: `UTF8::str_underscored()` has a parameter `$encoding`, as `str_delimit()` and `str_dasherize()` have.
 - Fix: `UTF8::lcfirst()`, `ucfirst()`, `str_camelize()`, `str_delimit()`, `str_snakeize()`, `str_titleize()` and `substr_count_simple()` use `UTF8::strtolower()` / `strtoupper()` and so the case mappings of Unicode 15.1 on every PHP version. Before PHP 8.3 they called `mb_strtolower()` / `mb_strtoupper()` directly. `str_titleize('ΩΣ')` is `'Ως'`, also with PHP 8.3+.
+- Docs: 0 and negative numbers are allowed for `$index` of `char_at()` and `str_offset_get()`, `$n` of `first_char()`, `$length` of `str_limit()`, `str_limit_after_word()` and `str_limit_in_byte()`, and `$limit` of `words_limit()`, as these methods always worked: the type is `int`, no longer `int<1, max>`.
 
 **Faster**, measured in CPU instructions on PHP 8.3 with [voku/portable-utf8-benchmark](https://github.com/voku/portable-utf8-benchmark):
 
