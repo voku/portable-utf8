@@ -34,7 +34,8 @@ final class Utf8CodePointConversionTest extends \PHPUnit\Framework\TestCase
         });
 
         try {
-            $this->checkUnknownEncodings(['NOPE', 'EXTENDED_UNIX_CODE_PACKED_FORMAT_FOR_JAPANESE']);
+            // made-up names only: libiconv (e.g. on Windows) knows more real names than glibc
+            $this->checkUnknownEncodings(['NOPE', \str_repeat('X', 46)]);
         } finally {
             \restore_error_handler();
         }
