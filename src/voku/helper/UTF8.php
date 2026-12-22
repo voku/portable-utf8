@@ -10183,9 +10183,9 @@ final class UTF8
                 )
             ) {
                 $str = '';
-                // not too many arguments for "pack()"
-                $chunks = $count > 4096 ? \array_chunk($intOrHex, 4096) : [\array_values($intOrHex)];
-                foreach ($chunks as $chunk) {
+                $intOrHex = \array_values($intOrHex);
+                for ($i = 0; $i < $count; $i += 4096) { // not too many arguments for "pack()"
+                    $chunk = \array_slice($intOrHex, $i, 4096);
                     if ($max < 0x80) {
                         $str .= \pack('C*', ...$chunk);
 

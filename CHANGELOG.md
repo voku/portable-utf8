@@ -6,11 +6,11 @@
 
   | code points | ASCII | Cyrillic | CJK |
   | ---: | ---: | ---: | ---: |
-  | 9 | 4,559 → 4,104 (-10%) | 7,065 → 6,672 (-6%) | 11,213 → 6,763 (-40%) |
-  | 16 | 7,799 → 5,691 (-27%) | 12,547 → 8,647 (-31%) | 19,648 → 8,797 (-55%) |
-  | 24 | 9,803 → 7,502 (-23%) | 13,182 → 10,891 (-17%) | 13,424 → 11,125 (-17%) |
+  | 9 | 4,564 → 4,237 (-7%) | 7,066 → 6,797 (-4%) | 11,216 → 6,887 (-39%) |
+  | 16 | 7,797 → 5,823 (-25%) | 12,548 → 8,768 (-30%) | 19,654 → 8,925 (-55%) |
+  | 24 | 9,799 → 7,637 (-22%) | 13,183 → 11,015 (-16%) | 13,421 → 11,251 (-16%) |
 
-  What costs more: 9 to 16 code points with an emoji (up to 60%) or with surrogate pairs (about 20%). Lists of up to 8 code points take the same as before.
+  What costs more: 9 to 16 code points with an emoji (up to 62%) or with surrogate pairs (about 20%). Lists of up to 8 code points take the same as before, lists of 20,000 take 22% (CJK) to 27% (ASCII) less.
 
 ### 7.1.5 (2026-12-22)
 
