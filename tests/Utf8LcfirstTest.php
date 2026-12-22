@@ -46,4 +46,12 @@ final class Utf8LcfirstTest extends \PHPUnit\Framework\TestCase
         $lcfirst = "ñTËRN\nâtiônàlizætiøn";
         static::assertSame($lcfirst, u::lcfirst($str));
     }
+
+    public function testAsciiCharacters()
+    {
+        for ($i = 0; $i < 0x80; ++$i) {
+            static::assertSame(u::strtolower(\chr($i)) . "äÄ\xFF", u::lcfirst(\chr($i) . "äÄ\xFF"));
+            static::assertSame(u::strtolower(\chr($i)), u::lcfirst(\chr($i)));
+        }
+    }
 }

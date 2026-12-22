@@ -1,5 +1,26 @@
 # Changelog
 
+### 7.1.7 (unreleased)
+
+Fixes that [voku/Stringy](https://github.com/voku/Stringy) and other packages needed a workaround for, or got wrong results from, are now here: `"0"` is a word, encodings other than UTF-8 work in more methods, and the upper- and lowercase methods share one implementation. They also cost less in a new request.
+
+**Different results:**
+
+- Fix: `"0"` is a string like every other. `UTF8::lcwords('Foo0Bar')` and `ucwords('foo0bar', ['x'])` lost it (`'foobar'`, `'FooBar'`), `str_titleize_for_humans('foo 0 bar', ['0'])` too, `str_contains_any('10', ['0'])` and `str_contains_all('10', ['0'])` were `false`, `remove_left()`, `remove_ileft()`, `remove_right()` and `remove_iright()` did not remove it, `str_titleize()` ignored it as `$word_define_chars`, and `css_identifier('0')` was a random identifier.
+- Fix: `UTF8::swapCase()` of characters whose other case has another number of bytes, and of titlecase letters: `'ıI'` gave `'II'`, now `'Ii'`, and such a character destroyed those after it: `'İstanbul'` gave `'i̧STANBU'`, now `'i̇STANBUL'`. 132 characters were wrong on their own. Invalid bytes stay as they are.
+- Fix: `UTF8::str_ireplace()` and with it `UTF8::replace()` and `replace_all()` (case-insensitive): `$1` or `\1` in the replacement is text, no back reference (`str_ireplace('x', '$10', 'x')` gave `''`), as in `str_replace()`. Invalid UTF-8 in the subject no longer gives `null` (or, in an array, a missing entry): the bytes are compared then. An invalid needle is not found, instead of a PCRE warning and `null`.
+- Fix: `UTF8::str_limit()` and `str_limit_in_byte()` with an add-on that is longer than the limit give only the add-on: `str_limit('this is a test', 2, '...')` gave `'this is a tes...'`, now `'...'`.
+- Fix: `UTF8::strcmp()` compares the bytes of a string with invalid UTF-8, instead of a `TypeError`.
+- Fix: an encoding other than UTF-8 gives the same result as UTF-8 in these methods. Before, they ran regular expressions with `/u` on the string (mostly the result was `''` for a string with other characters than ASCII), counted some arguments as UTF-8, or needed an encoding that is a superset of ASCII: `extract_text()`, `lcwords()`, `str_camelize()`, `str_dasherize()`, `str_delimit()`, `str_isubstr_after_first_separator()`, `str_isubstr_after_last_separator()`, `str_isubstr_before_first_separator()`, `str_limit()`, `str_limit_after_word()`, `str_offset_get()`, `str_snakeize()`, `str_titleize()`, `str_titleize_for_humans()`, `str_truncate_safe()`, `strcspn()`, `strspn()`, `strtocasefold()`, `substr()` (negative length, UTF-16 and UTF-32), `substr_count_simple()`, `substr_replace()` (arrays), `swapCase()` and `ucwords()`.
+- Fix: `UTF8::lcfirst()`, `ucfirst()`, `str_camelize()`, `str_delimit()`, `str_snakeize()`, `str_titleize()` and `substr_count_simple()` use `UTF8::strtolower()` / `strtoupper()` and so the case mappings of Unicode 15.1 on every PHP version. Before PHP 8.3 they called `mb_strtolower()` / `mb_strtoupper()` directly. `str_titleize('ΩΣ')` is `'Ως'`, also with PHP 8.3+.
+
+**Faster**, measured in CPU instructions on PHP 8.3 with [voku/portable-utf8-benchmark](https://github.com/voku/portable-utf8-benchmark):
+
+- **First use in a request.** `strtolower()` and `strtoupper()` no longer load the table of case mappings that mbstring lacks for a string that has only ASCII characters, and never with PHP 8.3+, whose mbstring has them all. The first pass of the benchmark's requests (clean, validate, search, shorten, escape and build a slug) takes 23 to 33% less with OPcache.
+- **ASCII text.** `strtolower()` and `strtoupper()` take 25% less for 50 and 64% less for 500 characters, `ucfirst()` and `lcfirst()` 46 to 85% less, `str_titleize()` 80 to 96% less (PHP 8.2+).
+- **Other encodings.** Most methods above take 30 to 85% less, as they convert the string once instead of detecting encodings in every step.
+- **What costs more.** Short strings with other characters than ASCII: `ucfirst()` up to 24%, `str_titleize()` 9 to 16%, the case-insensitive `str_ireplace()` and `substr_count_simple()` about 40% (0.1 to 0.2 µs), `swapCase()` about 50%. In ISO-8859-1, `swapCase()`, `str_dasherize()`, `str_snakeize()`, `str_titleize()`, `strspn()` and `strcspn()` cost 1.6 to 2.4 times as much, but have the right result.
+
 ### 7.1.6 (2026-12-22)
 
 - Faster `UTF8::string()` for lists of 9 code points and more, with the same results for integers and numeric strings: they are converted at once now, before this started at 17. [voku/transliterator-polyfill](https://github.com/voku/transliterator-polyfill) calls it for every text (voku/transliterator-polyfill#32). CPU instructions per call, measured on PHP 8.3:

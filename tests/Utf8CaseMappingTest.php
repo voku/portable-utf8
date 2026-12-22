@@ -84,6 +84,40 @@ final class Utf8CaseMappingTest extends \PHPUnit\Framework\TestCase
         }
     }
 
+    /**
+     * Long ASCII strings take another path than all others.
+     */
+    public function testAscii()
+    {
+        $ascii = \implode('', \array_map('chr', \range(0, 0x7F)));
+        $lower = \strtr($ascii, 'ABCDEFGHIJKLMNOPQRSTUVWXYZ', 'abcdefghijklmnopqrstuvwxyz');
+        $upper = \strtr($ascii, 'abcdefghijklmnopqrstuvwxyz', 'ABCDEFGHIJKLMNOPQRSTUVWXYZ');
+
+        static::assertSame($lower, u::strtolower($ascii));
+        static::assertSame($upper, u::strtoupper($ascii));
+        static::assertSame($lower . 'ä', u::strtolower($ascii . 'Ä'));
+        static::assertSame($upper . 'Ä', u::strtoupper($ascii . 'ä'));
+        foreach (\str_split($ascii) as $i => $char) {
+            static::assertSame($lower[$i], u::strtolower($char));
+            static::assertSame($upper[$i], u::strtoupper($char));
+        }
+    }
+
+    public function testStrTitleize()
+    {
+        // one mapping for the first letter, not lowercase and then uppercase ("i̇" -> "İ", two characters)
+        static::assertSame("\u{130}stanbul", u::str_titleize("\u{130}STANBUL"));
+        // the Final Sigma rule for a word of two letters
+        static::assertSame('Ως Σς Σ', u::str_titleize('ΩΣ ΣΣ Σ'));
+        static::assertSame('Οδος SSa', u::str_titleize('ΟΔΟΣ ßA'));
+
+        // ASCII takes another path than all others, also than with "$ignore"
+        $ascii = \implode('a', \array_map('chr', \range(1, 0x7F))) . ' foo-BAR o\'NEILL 1ST';
+        static::assertSame(u::str_titleize($ascii, ['-']), u::str_titleize($ascii));
+        static::assertSame(u::str_titleize($ascii . ' ä'), u::str_titleize($ascii) . ' Ä');
+        static::assertSame('Foo-bar O\'neill 1st', u::str_titleize('foo-BAR o\'NEILL 1ST'));
+    }
+
     public function testMappingsInText()
     {
         static::assertSame('straße ⱟꟁ 𐖗', u::strtolower('STRAẞE ⰯꟀ 𐕰'));

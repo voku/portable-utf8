@@ -79,4 +79,12 @@ final class Utf8UcfirstTest extends \PHPUnit\Framework\TestCase
 
         static::assertSame('Öäü', UTF8::ucwords('öäü'));
     }
+
+    public function testAsciiCharacters()
+    {
+        for ($i = 0; $i < 0x80; ++$i) {
+            static::assertSame(u::strtoupper(\chr($i)) . "äÄ\xFF", u::ucfirst(\chr($i) . "äÄ\xFF"));
+            static::assertSame(u::strtoupper(\chr($i)), u::ucfirst(\chr($i)));
+        }
+    }
 }

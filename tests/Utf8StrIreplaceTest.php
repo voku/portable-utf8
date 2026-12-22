@@ -174,4 +174,27 @@ final class Utf8StrIreplaceTest extends \PHPUnit\Framework\TestCase
         $replaced = 'Iñtërnâtiônàlisetiøn';
         static::assertSame($replaced, u::str_ireplace("lI\nzÆ", 'lise', $str));
     }
+
+    public function testReplacementIsNoBackReference()
+    {
+        static::assertSame('Preis: $10, \\1 €', UTF8::str_ireplace('X', '$10, \\1 €', 'Preis: x'));
+        static::assertSame('$0 $1', UTF8::str_ireplace(['Ä', 'Ö'], ['$0', '$1'], 'ä ö'));
+        static::assertSame(['$1'], UTF8::str_ireplace('Ä', '$1', ['ä']));
+    }
+
+    public function testInvalidUtf8()
+    {
+        // an invalid needle is not in a valid string
+        static::assertSame('äöü', UTF8::str_ireplace("\xE4", 'x', 'äöü', $count));
+        static::assertSame(0, $count);
+        static::assertSame('xöü', UTF8::str_ireplace(["\xE4", 'Ä'], 'x', 'äöü', $count));
+        static::assertSame(1, $count);
+
+        // an invalid subject: null before
+        static::assertSame("x\xE4bar", UTF8::str_ireplace('FOO', 'x', "foo\xE4bar", $count));
+        static::assertSame(1, $count);
+        static::assertSame(["x\xE4", 'xx'], UTF8::str_ireplace('F', 'x', ["f\xE4", 'fF'], $count));
+        static::assertSame(3, $count);
+        static::assertSame(\PREG_NO_ERROR, \preg_last_error());
+    }
 }

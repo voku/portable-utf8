@@ -3342,6 +3342,7 @@ final class Utf8GlobalPart1Test extends \PHPUnit\Framework\TestCase
             ['白白 ', '白白 白白', 3, ''],
             ['白白白', '白白白', 100, ''],
             ['', '', 1, ''],
+            ['...', 'this is a test', 2, '...'],
         ];
 
         foreach ($testArray as $test) {
@@ -3361,6 +3362,7 @@ final class Utf8GlobalPart1Test extends \PHPUnit\Framework\TestCase
             ['白', '白白 白白', 3, ''],
             ['白白白', '白白白', 100, ''],
             ['', '', 1, ''],
+            ['...', 'this is a test', 2, '...'],
         ];
 
         foreach ($testArray as $test) {
