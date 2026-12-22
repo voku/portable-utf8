@@ -45,6 +45,7 @@ final class Utf8OtherEncodingsTest extends \PHPUnit\Framework\TestCase
             'str_titleize'                        => ['str_titleize', ['öL über äPFEL', ['über']], 'Öl über Äpfel'],
             'str_titleize_for_humans'             => ['str_titleize_for_humans', ['öl über äpfel', ['über']], 'Öl über Äpfel'],
             'str_truncate_safe'                   => ['str_truncate_safe', ['Öl über Äpfel', 9, 'é'], 'Öl überé'],
+            'str_underscored'                     => ['str_underscored', ['ÖlÜber äpfel'], 'öl_über_äpfel'],
             'strcspn'                             => ['strcspn', ['äöüéß', 'éß'], 3],
             'strspn'                              => ['strspn', ['äöüéß', 'üöä'], 3],
             'strspn, offset and length'           => ['strspn', ['äöüéß', 'üöé', 1, 2], 2],
@@ -97,6 +98,12 @@ final class Utf8OtherEncodingsTest extends \PHPUnit\Framework\TestCase
     {
         $this->expectException(\OutOfBoundsException::class);
         UTF8::str_offset_get((string) \mb_convert_encoding('äö', 'UTF-16BE', 'UTF-8'), 2, 'UTF-16BE');
+    }
+
+    public function testReplaceFirstAndLastKeepTheOtherBytes()
+    {
+        static::assertSame("D\xFCsseldorf \xFCber", UTF8::str_replace_first("\xF6", "\xFC", "D\xF6sseldorf \xFCber"));
+        static::assertSame("\xFCber D\xFCsseldorf", UTF8::str_replace_last("\xF6", "\xFC", "\xFCber D\xF6sseldorf"));
     }
 
     /**

@@ -8234,21 +8234,14 @@ final class UTF8
         string $replace,
         string $subject
     ): string {
-        $pos = self::strpos($subject, $search);
-
-        if ($pos !== false) {
-            /**
-             * @psalm-suppress InvalidReturnStatement
-             */
-            return self::substr_replace(
-                $subject,
-                $replace,
-                $pos,
-                (int) self::strlen($search)
-            );
+        if ($search === '' && \PHP_VERSION_ID < 80000) {
+            return $subject;
         }
 
-        return $subject;
+        // bytes are enough: UTF-8 has no match inside a character, and ISO-8859-1 & Co. work, too
+        $pos = \strpos($subject, $search);
+
+        return $pos === false ? $subject : \substr_replace($subject, $replace, $pos, \strlen($search));
     }
 
     /**
@@ -8268,20 +8261,14 @@ final class UTF8
         string $replace,
         string $subject
     ): string {
-        $pos = self::strrpos($subject, $search);
-        if ($pos !== false) {
-            /**
-             * @psalm-suppress InvalidReturnStatement
-             */
-            return self::substr_replace(
-                $subject,
-                $replace,
-                $pos,
-                (int) self::strlen($search)
-            );
+        if ($search === '' && \PHP_VERSION_ID < 80000) {
+            return $subject;
         }
 
-        return $subject;
+        // bytes are enough: UTF-8 has no match inside a character, and ISO-8859-1 & Co. work, too
+        $pos = \strrpos($subject, $search);
+
+        return $pos === false ? $subject : \substr_replace($subject, $replace, $pos, \strlen($search));
     }
 
     /**
@@ -9822,14 +9809,21 @@ final class UTF8
      * of the first character of the string), and in place of spaces as well as
      * dashes.
      *
-     * @param string $str
+     * @param string $str      <p>The input string.</p>
+     * @param string $encoding [optional] <p>Set the charset for e.g. "mb_" function</p>
      *
      *
      * @return string
      *                <p>The underscored string.</p>
      */
-    public static function str_underscored(string $str): string
+    public static function str_underscored(string $str, string $encoding = 'UTF-8'): string
     {
+        if ($encoding !== 'UTF-8') {
+            $encoding = self::normalize_encoding($encoding, 'UTF-8');
+
+            return self::str_delimit($str, (string) \mb_convert_encoding('_', $encoding, 'UTF-8'), $encoding);
+        }
+
         return self::str_delimit($str, '_');
     }
 

@@ -374,7 +374,7 @@ The API from the "UTF8"-Class is written as small static methods that will match
 </td><td><a href="#static-str_to_wordsstring-str-string-char_list-bool-remove_empty_values-intnull-remove_short_values-liststring">str_to_words</a>
 </td></tr><tr><td><a href="#static-str_truncatestring-str-int-length-string-substring-string-encoding-string">str_truncate</a>
 </td><td><a href="#static-str_truncate_safestring-str-int-length-string-substring-string-encoding-bool-ignore_do_not_split_words_for_one_word-string">str_truncate_safe</a>
-</td><td><a href="#static-str_underscoredstring-str-string">str_underscored</a>
+</td><td><a href="#static-str_underscoredstring-str-string-encoding-string">str_underscored</a>
 </td><td><a href="#static-str_upper_camelizestring-str-string-encoding-bool-clean_utf8-stringnull-lang-bool-try_to_keep_the_string_length-string">str_upper_camelize</a>
 </td></tr><tr><td><a href="#static-str_word_countstring-str-int-format-string-char_list-intstring">str_word_count</a>
 </td><td><a href="#static-strcasecmpstring-str1-string-str2-string-encoding-int">strcasecmp</a>
@@ -3433,7 +3433,7 @@ exceeding the desired length.
 
 --------
 
-## `static str_underscored(string $str): string`
+## `static str_underscored(string $str, string $encoding): string`
 <a href="#voku-php-readme-class-methods">↑</a>
 Returns a lowercase and trimmed string separated by underscores.
 
@@ -3442,7 +3442,8 @@ of the first character of the string), and in place of spaces as well as
 dashes.
 
 **Parameters:**
-- `string $str`
+- `string $str <p>The input string.</p>`
+- `string $encoding [optional] <p>Set the charset for e.g. "mb_" function</p>`
 
 **Return:**
 - `string <p>The underscored string.</p>`
