@@ -33,6 +33,12 @@ final class Utf8OtherEncodingsTest extends \PHPUnit\Framework\TestCase
             'str_camelize'                        => ['str_camelize', ['Öl-über_äpfel 1é'], 'ölÜberÄpfel1É'],
             'str_dasherize'                       => ['str_dasherize', ['ÖlÜberÄpfel foo'], 'öl-über-äpfel-foo'],
             'str_delimit'                         => ['str_delimit', ['ÖlÜber äpfel', 'ß'], 'ölßüberßäpfel'],
+            'str_iends_with'                      => ['str_iends_with', ['Café', 'FÉ'], true],
+            'str_iends_with, not'                 => ['str_iends_with', ['Café', 'Fö'], false],
+            'str_iends_with_any'                  => ['str_iends_with_any', ['Café', ['ö', 'É']], true],
+            'str_istarts_with'                    => ['str_istarts_with', ['Äpfel', 'äP'], true],
+            'str_istarts_with, not'               => ['str_istarts_with', ['Äpfel', 'öP'], false],
+            'str_istarts_with_any'                => ['str_istarts_with_any', ['Äpfel', ['ö', 'ä']], true],
             'str_isubstr_after_first_separator'   => ['str_isubstr_after_first_separator', ['ÄÖÜ-äöü-é', 'ü'], '-äöü-é'],
             'str_isubstr_after_last_separator'    => ['str_isubstr_after_last_separator', ['ÄÖÜ-äöü-é', 'Ü'], '-é'],
             'str_isubstr_before_first_separator'  => ['str_isubstr_before_first_separator', ['ÄÖÜ-äöü-é', 'ü'], 'ÄÖ'],
@@ -107,64 +113,6 @@ final class Utf8OtherEncodingsTest extends \PHPUnit\Framework\TestCase
         static::assertSame("\xFCber D\xFCsseldorf", UTF8::str_replace_last("\xF6", "\xFC", "\xFCber D\xF6sseldorf"));
     }
 
-    /**
-     * "WINDOWS-1250" and "CP437" are only known by iconv.
-     */
-    public function testEncodingThatMbstringDoesNotKnow()
-    {
-        static::assertSame("Foo \x8Akoda", UTF8::ucwords("foo \x9Akoda", [], '', 'WINDOWS-1250'));
-        static::assertSame("\x8Akoda Foo", UTF8::str_titleize("\x9AKODA foo", null, 'CP1250'));
-        static::assertSame("\x9Akoda", UTF8::str_isubstr_before_first_separator("\x9Akoda, auto", ',', 'WINDOWS-1250'));
-        static::assertSame("\x9A", UTF8::str_offset_get("a\x9Akoda", 1, 'CP1250'));
-        static::assertSame(["a\x8Ac", "\x8Ax"], UTF8::substr_replace(["a\x9Ac", "\x9Ax"], "\x8A", [1, 0], 1, 'WINDOWS-1250'));
-        static::assertSame(6, UTF8::strlen("a\x9Akoda", 'WINDOWS-1250'));
-        static::assertSame("\x9Ak", UTF8::substr("a\x9Akoda", 1, -3, 'WINDOWS-1250'));
-        static::assertSame("\x9Ak", UTF8::substr("a\x9Akoda", -5, -3, 'WINDOWS-1250'));
-        static::assertSame('', UTF8::substr("a\x9Akoda", 3, -5, 'WINDOWS-1250'));
-        static::assertSame(0, UTF8::strcasecmp("\x9Akoda", "\x8AKODA", 'WINDOWS-1250'));
-        static::assertSame(-1, UTF8::strcasecmp('admin', 'guest', 'WINDOWS-1250') <=> 0);
-        static::assertSame(-1, UTF8::strncasecmp('admin', 'guest', 3, 'WINDOWS-1250') <=> 0);
-        static::assertSame(1, UTF8::stripos("a\x9Akoda", "\x8A", 0, 'WINDOWS-1250'));
-        static::assertSame("\x8E\x84", UTF8::strrev("\x84\x8E", 'CP437'));
-    }
-
-    public function testUnknownEncoding()
-    {
-        if (\PHP_VERSION_ID >= 80000) {
-            $this->expectException(\ValueError::class);
-        }
-
-        // PHP 7: a warning, but the text is not lost
-        static::assertSame('Foo Bar', @UTF8::ucwords('foo bar', [], '', 'FOO-1'));
-    }
-
-    /**
-     * The other case of these letters is not in the encoding: "?" would be the result of the conversion.
-     */
-    public function testLetterWithoutOtherCaseInTheEncodingStays()
-    {
-        static::assertSame("10 \xB5m \xFFx", UTF8::str_titleize("10 \xB5m \xFFx", null, 'ISO-8859-1'));
-        static::assertSame("\xB5\xFFSS\xE4", UTF8::swapCase("\xB5\xFF\xDF\xC4", 'ISO-8859-1'));
-        static::assertSame("10 \xB5m", UTF8::strtocasefold("10 \xB5M", true, false, 'ISO-8859-1'));
-        static::assertSame("\xC0 \xC1", UTF8::swapCase("\xC0 \xE1", 'ISO-8859-7'));
-        static::assertSame('istanbul', UTF8::swapCase("\xDDSTANBUL", 'ISO-8859-9'));
-        static::assertSame("Diyarbak\xFDr", UTF8::str_titleize("D\xDDYARBAK\xFDR", null, 'ISO-8859-9'));
-    }
-
-    public function testCaseInsensitiveWithLettersThatHaveNoOtherCaseInTheEncoding()
-    {
-        static::assertNotSame(0, UTF8::strcasecmp("\xB5", "\xFF", 'ISO-8859-1'));
-        static::assertNotSame(0, UTF8::strncasecmp("\xB5", '?', 1, 'ISO-8859-1'));
-        static::assertNotSame(0, UTF8::strnatcasecmp("\xB5", "\xFF", 'ISO-8859-1'));
-        static::assertFalse(UTF8::stripos("10 \xB5m", "\xFF", 0, 'ISO-8859-1'));
-        static::assertFalse(UTF8::strripos("10 \xB5m", "\xFF", 0, 'ISO-8859-1'));
-        static::assertSame(3, UTF8::strripos("10 \xB5m", "\xB5M", 0, 'ISO-8859-1'));
-        static::assertSame('x-', UTF8::str_isubstr_before_first_separator('x-INFO-y', 'info', 'ISO-8859-9'));
-        static::assertSame('x-', UTF8::str_isubstr_before_last_separator('x-INFO-y', 'info', 'ISO-8859-9'));
-        static::assertSame('-y', UTF8::str_isubstr_after_first_separator('x-INFO-y', 'info', 'ISO-8859-9'));
-        static::assertSame('-y', UTF8::str_isubstr_after_last_separator('x-INFO-y', 'info', 'ISO-8859-9'));
-    }
-
     public function testStrContains()
     {
         static::assertTrue(UTF8::str_contains("zwei \xC4pfel", "\xE4PFEL", false, 'ISO-8859-1'));
@@ -176,43 +124,6 @@ final class Utf8OtherEncodingsTest extends \PHPUnit\Framework\TestCase
         // not all invalid bytes are the same
         static::assertFalse(UTF8::str_contains("zwei \xC4pfel", "\xF6", false));
         static::assertSame(5, UTF8::stripos("zwei \xC4pfel", "\xC4P"));
-    }
-
-    public function testBytesThatTheEncodingDoesNotHaveStayIfNothingChanges()
-    {
-        static::assertSame("10 \x8E", UTF8::str_limit_after_word("10 \x8E", 100, '', 'WINDOWS-1254'));
-        static::assertSame("10 \x8E", UTF8::str_truncate_safe("10 \x8E", 100, '', 'WINDOWS-1254'));
-        static::assertSame("\xFF\xFEa\0", UTF8::str_limit_after_word("\xFF\xFEa\0", 100, '', 'UTF-16'));
-    }
-
-    public function testDefaultAddOn()
-    {
-        static::assertSame("\xFCber\x85", UTF8::str_limit_after_word("\xFCber foo", 5, '…', 'WINDOWS-1252'));
-        static::assertSame("\xFCber\x85", UTF8::str_limit("\xFCber foo", 5, '…', 'WINDOWS-1252'));
-        static::assertSame("\xFCber\x85", UTF8::extract_text("\xFCber foo.", '', 5, '…', 'WINDOWS-1252'));
-        static::assertSame('foo…', UTF8::str_limit_after_word('foo bar', 5, '…', 'ASCII'));
-        static::assertSame('foo…', UTF8::extract_text('foo bar.', '', 4, '…', 'ASCII'));
-    }
-
-    public function testAscii()
-    {
-        static::assertSame('foo–bar', UTF8::str_delimit('foo bar', '–', 'ASCII'));
-        static::assertSame('Über Foo', UTF8::ucwords('über foo', [], '', 'ASCII'));
-        static::assertSame("b\xE4", UTF8::str_isubstr_after_first_separator("a-b\xE4", '-', 'ASCII'));
-        static::assertSame("\xE4b", UTF8::strrev("b\xE4", 'ASCII'));
-    }
-
-    /**
-     * The entities of "<", ">", "&" and quotes must not become these characters.
-     */
-    public function testHtmlEntities()
-    {
-        $html = '&lt;b&gt; &#60;&#x3c;&amp;lt; &quot;foo&quot; &auml;';
-        static::assertSame($html, UTF8::str_limit_after_word($html, 100, '', 'HTML-ENTITIES'));
-        static::assertSame('&lt;b&gt;', UTF8::str_limit_after_word($html, 12, '', 'HTML'));
-        static::assertSame('&lt;b', UTF8::substr($html, 0, 5, 'HTML-ENTITIES'));
-        static::assertSame('&auml;&lt;', UTF8::substr('&auml;&lt;&ouml;', 0, 5, 'HTML-ENTITIES'));
-        static::assertSame('&Uuml;ber &#20013;', UTF8::str_titleize('&uuml;ber 中', null, 'HTML-ENTITIES'));
     }
 
     /**

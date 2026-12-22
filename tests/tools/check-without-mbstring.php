@@ -80,9 +80,34 @@ foreach ($cases as [$function, $input, $expected]) {
     }
 }
 
+// invalid UTF-8 and other encodings, where the fallbacks have to count like mbstring
+$cases = [
+    // [function, arguments, expected]
+    ['substr', ["abcdef \xFF", 0, -3], 'abcde'],
+    ['strrpos', ["a i\x80b", 'i', -1], 2],
+    ['str_contains', ['Grüße', "\xBC", false], false],
+    ['str_istarts_with', ['@ssΰ<b>', "\xB0<b"], false],
+    ['stripos', ["a\xFFb\xFEc", "\xFEC"], 3],
+    ['strripos', ['abc def', "\xFF"], false],
+    ['str_isubstr_before_last_separator', ['abc def', "\xFF"], ''],
+    ['strlen', ['&Auml;&lt;b', 'HTML-ENTITIES'], 3],
+    ['between', ['&Auml;rger &uuml;ber', '&Auml;', ' ', 0, 'HTML-ENTITIES'], 'rger'],
+    ['str_substr_after_last_separator', ['&Auml; &amp; b: c', ': ', 'HTML-ENTITIES'], 'c'],
+    // only the byte that is not defined becomes "?"
+    ['swapCase', ["\xD6\xD0a\xFF", 'GB18030'], "\xD6\xD0A?"],
+    ['str_dasherize', ["\x93\xFA\x96\x7B \xFF foo", 'SJIS'], "\x93\xFA\x96\x7B-?-foo"],
+    ['swapCase', ["a\0b\0\x2D\x4E\x00", 'UTF-16LE'], "A\0B\0\x2D\x4E?\0"],
+];
+foreach ($cases as [$function, $arguments, $expected]) {
+    $actual = UTF8::$function(...$arguments);
+    if ($actual !== $expected) {
+        $failures[] = $function . '(' . \var_export($arguments, true) . ') => ' . \var_export($actual, true) . ' (expected ' . \var_export($expected, true) . ')';
+    }
+}
+
 if ($failures !== []) {
     \fwrite(\STDERR, \count($failures) . " difference(s) without ext-mbstring:\n" . \implode("\n", \array_slice($failures, 0, 30)) . "\n");
     exit(1);
 }
 
-echo "Case mappings, Final Sigma, str_split(), string() and decimal_to_chr() without ext-mbstring: OK\n";
+echo "Case mappings, Final Sigma, str_split(), string(), decimal_to_chr(), invalid UTF-8 and other encodings without ext-mbstring: OK\n";

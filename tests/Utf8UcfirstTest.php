@@ -87,4 +87,12 @@ final class Utf8UcfirstTest extends \PHPUnit\Framework\TestCase
             static::assertSame(u::strtoupper(\chr($i)), u::ucfirst(\chr($i)));
         }
     }
+
+    public function testInvalidBytesAfterTheFirstCharacter()
+    {
+        // "mb_substr()" replaces them by "?" (PHP 8.3+)
+        static::assertSame("Äb\xFF", u::ucfirst("äb\xFF"));
+        static::assertSame("Äb\xFF", u::ucfirst("äb\xFF", 'utf8'));
+        static::assertSame("Ä b\xFF", u::str_humanize("ä_b\xFF"));
+    }
 }

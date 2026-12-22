@@ -303,7 +303,7 @@ The API from the "UTF8"-Class is written as small static methods that will match
 </td></tr><tr><td><a href="#static-rtrimstring-str-stringnull-chars-string">rtrim</a>
 </td><td><a href="#static-showsupportbool-useecho-string">showSupport</a>
 </td><td><a href="#static-single_chr_html_encodestring-char-bool-keep_ascii_chars-string-encoding-string">single_chr_html_encode</a>
-</td><td><a href="#static-spaces_to_tabsstring-str-int-tab_length-string">spaces_to_tabs</a>
+</td><td><a href="#static-spaces_to_tabsstring-str-int0-max-tab_length-string">spaces_to_tabs</a>
 </td></tr><tr><td><a href="#static-str_camelizestring-str-string-encoding-bool-clean_utf8-stringnull-lang-bool-try_to_keep_the_string_length-string">str_camelize</a>
 </td><td><a href="#static-str_capitalize_namestring-str-string">str_capitalize_name</a>
 </td><td><a href="#static-str_containsstring-haystack-string-needle-bool-case_sensitive-string-encoding-bool">str_contains</a>
@@ -317,14 +317,14 @@ The API from the "UTF8"-Class is written as small static methods that will match
 </td><td><a href="#static-str_ensure_leftstring-str-string-substring-string">str_ensure_left</a>
 </td><td><a href="#static-str_ensure_rightstring-str-string-substring-string">str_ensure_right</a>
 </td></tr><tr><td><a href="#static-str_humanizestring-str-string">str_humanize</a>
-</td><td><a href="#static-str_iends_withstring-haystack-string-needle-bool">str_iends_with</a>
-</td><td><a href="#static-str_iends_with_anystring-str-string-substrings-bool">str_iends_with_any</a>
+</td><td><a href="#static-str_iends_withstring-haystack-string-needle-string-encoding-bool">str_iends_with</a>
+</td><td><a href="#static-str_iends_with_anystring-str-string-substrings-string-encoding-bool">str_iends_with_any</a>
 </td><td><a href="#static-str_insertstring-str-string-substring-int-index-string-encoding-string">str_insert</a>
 </td></tr><tr><td><a href="#static-str_ireplacestringstring-search-stringstring-replacement-stringstring-subject-int-count-stringstring">str_ireplace</a>
 </td><td><a href="#static-str_ireplace_beginningstring-str-string-search-string-replacement-string">str_ireplace_beginning</a>
 </td><td><a href="#static-str_ireplace_endingstring-str-string-search-string-replacement-string">str_ireplace_ending</a>
-</td><td><a href="#static-str_istarts_withstring-haystack-string-needle-bool">str_istarts_with</a>
-</td></tr><tr><td><a href="#static-str_istarts_with_anystring-str-scalar-substrings-bool">str_istarts_with_any</a>
+</td><td><a href="#static-str_istarts_withstring-haystack-string-needle-string-encoding-bool">str_istarts_with</a>
+</td></tr><tr><td><a href="#static-str_istarts_with_anystring-str-scalar-substrings-string-encoding-bool">str_istarts_with_any</a>
 </td><td><a href="#static-str_isubstr_after_first_separatorstring-str-string-separator-string-encoding-string">str_isubstr_after_first_separator</a>
 </td><td><a href="#static-str_isubstr_after_last_separatorstring-str-string-separator-string-encoding-string">str_isubstr_after_last_separator</a>
 </td><td><a href="#static-str_isubstr_before_first_separatorstring-str-string-separator-string-encoding-string">str_isubstr_before_first_separator</a>
@@ -2320,13 +2320,13 @@ EXAMPLE: <code>UTF8::single_chr_html_encode('κ'); // '&#954;'</code>
 
 --------
 
-## `static spaces_to_tabs(string $str, int $tab_length): string`
+## `static spaces_to_tabs(string $str, int<0, max> $tab_length): string`
 <a href="#voku-php-readme-class-methods">↑</a>
 
 
 **Parameters:**
 - `string $str`
-- `int $tab_length`
+- `int<0, max> $tab_length`
 
 **Return:**
 - `string`
@@ -2546,7 +2546,7 @@ spaces, and strips '_id'.
 
 --------
 
-## `static str_iends_with(string $haystack, string $needle): bool`
+## `static str_iends_with(string $haystack, string $needle, string $encoding): bool`
 <a href="#voku-php-readme-class-methods">↑</a>
 Check if the string ends with the given substring, case-insensitive.
 
@@ -2558,13 +2558,14 @@ UTF8::str_iends_with('BeginMiddleΚόσμε', 'κόσμε'); // true
 **Parameters:**
 - `string $haystack <p>The string to search in.</p>`
 - `string $needle <p>The substring to search for.</p>`
+- `string $encoding [optional] <p>Set the charset for e.g. "mb_" function</p>`
 
 **Return:**
 - `bool`
 
 --------
 
-## `static str_iends_with_any(string $str, string[] $substrings): bool`
+## `static str_iends_with_any(string $str, string[] $substrings, string $encoding): bool`
 <a href="#voku-php-readme-class-methods">↑</a>
 Returns true if the string ends with any of $substrings, false otherwise.
 
@@ -2573,6 +2574,7 @@ Returns true if the string ends with any of $substrings, false otherwise.
 **Parameters:**
 - `string $str <p>The input string.</p>`
 - `string[] $substrings <p>Substrings to look for.</p>`
+- `string $encoding [optional] <p>Set the charset for e.g. "mb_" function</p>`
 
 **Return:**
 - `bool <p>Whether or not $str ends with $substring.</p>`
@@ -2641,7 +2643,7 @@ Replaces $search from the ending of string with $replacement.
 
 --------
 
-## `static str_istarts_with(string $haystack, string $needle): bool`
+## `static str_istarts_with(string $haystack, string $needle, string $encoding): bool`
 <a href="#voku-php-readme-class-methods">↑</a>
 Check if the string starts with the given substring, case-insensitive.
 
@@ -2653,13 +2655,14 @@ UTF8::str_istarts_with('ΚόσμεMiddleEnd', 'κόσμε'); // true
 **Parameters:**
 - `string $haystack <p>The string to search in.</p>`
 - `string $needle <p>The substring to search for.</p>`
+- `string $encoding [optional] <p>Set the charset for e.g. "mb_" function</p>`
 
 **Return:**
 - `bool`
 
 --------
 
-## `static str_istarts_with_any(string $str, scalar[] $substrings): bool`
+## `static str_istarts_with_any(string $str, scalar[] $substrings, string $encoding): bool`
 <a href="#voku-php-readme-class-methods">↑</a>
 Returns true if the string begins with any of $substrings, false otherwise.
 
@@ -2668,6 +2671,7 @@ Returns true if the string begins with any of $substrings, false otherwise.
 **Parameters:**
 - `string $str <p>The input string.</p>`
 - `scalar[] $substrings <p>Substrings to look for.</p>`
+- `string $encoding [optional] <p>Set the charset for e.g. "mb_" function</p>`
 
 **Return:**
 - `bool <p>Whether or not $str starts with $substring.</p>`
