@@ -199,6 +199,11 @@ final class Utf8OtherEncodingsTest extends \PHPUnit\Framework\TestCase
         }
         // ASCII is UTF-8
         static::assertSame('ß', UTF8::encode('UTF-8', 'ß', false, 'ASCII', false));
+        static::assertSame("\xE4", UTF8::encode('UTF-8', "\xE4", false, 'US-ASCII', false));
+        static::assertSame('ß', UTF8::encode('ASCII', 'ß', false, 'UTF-8', false));
+        static::assertSame("\xDF", UTF8::encode('ISO-8859-1', 'ß', false, 'ASCII', false));
+        // neither of them is UTF-8
+        static::assertSame("\xA4", UTF8::encode('ISO-8859-15', "\x80", false, 'WINDOWS-1252', false));
         // only iconv knows this encoding
         static::assertSame('š', UTF8::encode('UTF-8', "\x9A", false, 'WINDOWS-1250', false));
         static::assertSame("\x9A", UTF8::encode('WINDOWS-1250', 'š', false, 'UTF-8', false));

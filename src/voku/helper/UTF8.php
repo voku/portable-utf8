@@ -2050,8 +2050,11 @@ final class UTF8
         }
 
         if (!$keep_utf8) {
+            // ASCII is UTF-8 in the other methods, too: nothing is converted, and invalid bytes stay
+            $names = ['ASCII' => 'UTF-8', 'US-ASCII' => 'UTF-8', '7BIT' => 'UTF-8'];
+
             /* @phpstan-ignore-next-line | $str has manybe changed */
-            return self::convert_string($str, $from_encoding, $to_encoding);
+            return self::convert_string($str, $names[$from_encoding] ?? $from_encoding, $names[$to_encoding] ?? $to_encoding);
         }
 
         if (
