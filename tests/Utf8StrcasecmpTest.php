@@ -73,4 +73,15 @@ final class Utf8StrcasecmpTest extends \PHPUnit\Framework\TestCase
         static::assertSame(u::strcasecmp($str_x, $str_y), 0);
         static::assertTrue(u::strcmp($str_x, $str_y) >= 1);
     }
+
+    /**
+     * Invalid UTF-8 is compared, too.
+     */
+    public function testStrcmpWithInvalidUtf8()
+    {
+        // "Normalizer::normalize()" returns false for it: a TypeError before
+        static::assertSame(0, u::strcmp("\xE4", "\xE4"));
+        static::assertTrue(u::strcmp("\xE4", 'a') > 0);
+        static::assertTrue(u::strcmp('a', "\xE4") < 0);
+    }
 }

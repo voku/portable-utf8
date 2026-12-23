@@ -79,4 +79,26 @@ final class Utf8UcfirstTest extends \PHPUnit\Framework\TestCase
 
         static::assertSame('Öäü', UTF8::ucwords('öäü'));
     }
+
+    /**
+     * Every ASCII character, alone and in front of other characters.
+     */
+    public function testAsciiCharacters()
+    {
+        for ($i = 0; $i < 0x80; ++$i) {
+            static::assertSame(u::strtoupper(\chr($i)) . "äÄ\xFF", u::ucfirst(\chr($i) . "äÄ\xFF"));
+            static::assertSame(u::strtoupper(\chr($i)), u::ucfirst(\chr($i)));
+        }
+    }
+
+    /**
+     * Only the first character changes.
+     */
+    public function testInvalidBytesAfterTheFirstCharacter()
+    {
+        // "mb_substr()" replaces them by "?" (PHP 8.3+)
+        static::assertSame("Äb\xFF", u::ucfirst("äb\xFF"));
+        static::assertSame("Äb\xFF", u::ucfirst("äb\xFF", 'utf8'));
+        static::assertSame("Ä b\xFF", u::str_humanize("ä_b\xFF"));
+    }
 }

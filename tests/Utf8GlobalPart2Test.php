@@ -1247,7 +1247,7 @@ final class Utf8GlobalPart2Test extends \PHPUnit\Framework\TestCase
             'abc'                                  => 'ABC',
             'deja vu'                              => 'DEJA VU',
             'déjà vu'                              => 'DÉJÀ VU',
-            'déJÀ σσς iıII'                        => 'DÉjà ΣΣΣ IIIi',
+            'déJÀ σσς iıII'                        => 'DÉjà ΣΣΣ IIii',
             "test\x80-\xBFöäü"                     => 'TEST-ÖÄÜ',
             'Internationalizaetion'                => 'iNTERNATIONALIZAETION',
             "中 - &#20013; - %&? - \xc2\x80"        => '中 - &#20013; - %&? - ',

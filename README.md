@@ -187,7 +187,7 @@ The API from the "UTF8"-Class is written as small static methods that will match
 </td></tr><tr><td><a href="#static-binary_to_strstring-bin-string">binary_to_str</a>
 </td><td><a href="#static-bom-non-empty-string">bom</a>
 </td><td><a href="#static-callbackcallablestring-string-callback-string-str-string">callback</a>
-</td><td><a href="#static-char_atstring-str-int1-max-index-string-encoding-string">char_at</a>
+</td><td><a href="#static-char_atstring-str-int-index-string-encoding-string">char_at</a>
 </td></tr><tr><td><a href="#static-charsstring-str-string">chars</a>
 </td><td><a href="#static-checkforsupport-truenull">checkForSupport</a>
 </td><td><a href="#static-chrint-code_point-string-encoding-stringnull">chr</a>
@@ -220,7 +220,7 @@ The API from the "UTF8"-Class is written as small static methods that will match
 </td><td><a href="#static-filter_varfloatintstringnull-variable-int-filter-intint-options-mixed">filter_var</a>
 </td><td><a href="#static-filter_var_arrayarraystring-mixed-data-arraystring-mixedint-definition-bool-add_empty-arraystring-mixedfalsenull">filter_var_array</a>
 </td><td><a href="#static-finfo_loaded-bool">finfo_loaded</a>
-</td></tr><tr><td><a href="#static-first_charstring-str-int1-max-n-string-encoding-string">first_char</a>
+</td></tr><tr><td><a href="#static-first_charstring-str-int-n-string-encoding-string">first_char</a>
 </td><td><a href="#static-fits_insidestring-str-int-box_size-bool">fits_inside</a>
 </td><td><a href="#static-fix_simple_utf8string-str-string">fix_simple_utf8</a>
 </td><td><a href="#static-fix_utf8mixed-str-mixed">fix_utf8</a>
@@ -303,12 +303,12 @@ The API from the "UTF8"-Class is written as small static methods that will match
 </td></tr><tr><td><a href="#static-rtrimstring-str-stringnull-chars-string">rtrim</a>
 </td><td><a href="#static-showsupportbool-useecho-string">showSupport</a>
 </td><td><a href="#static-single_chr_html_encodestring-char-bool-keep_ascii_chars-string-encoding-string">single_chr_html_encode</a>
-</td><td><a href="#static-spaces_to_tabsstring-str-int1-max-tab_length-string">spaces_to_tabs</a>
+</td><td><a href="#static-spaces_to_tabsstring-str-int0-max-tab_length-string">spaces_to_tabs</a>
 </td></tr><tr><td><a href="#static-str_camelizestring-str-string-encoding-bool-clean_utf8-stringnull-lang-bool-try_to_keep_the_string_length-string">str_camelize</a>
 </td><td><a href="#static-str_capitalize_namestring-str-string">str_capitalize_name</a>
-</td><td><a href="#static-str_containsstring-haystack-string-needle-bool-case_sensitive-bool">str_contains</a>
-</td><td><a href="#static-str_contains_allstring-haystack-scalar-needles-bool-case_sensitive-bool">str_contains_all</a>
-</td></tr><tr><td><a href="#static-str_contains_anystring-haystack-scalar-needles-bool-case_sensitive-bool">str_contains_any</a>
+</td><td><a href="#static-str_containsstring-haystack-string-needle-bool-case_sensitive-string-encoding-bool">str_contains</a>
+</td><td><a href="#static-str_contains_allstring-haystack-scalar-needles-bool-case_sensitive-string-encoding-bool">str_contains_all</a>
+</td></tr><tr><td><a href="#static-str_contains_anystring-haystack-scalar-needles-bool-case_sensitive-string-encoding-bool">str_contains_any</a>
 </td><td><a href="#static-str_dasherizestring-str-string-encoding-string">str_dasherize</a>
 </td><td><a href="#static-str_delimitstring-str-string-delimiter-string-encoding-bool-clean_utf8-stringnull-lang-bool-try_to_keep_the_string_length-string">str_delimit</a>
 </td><td><a href="#static-str_detect_encodingstring-str-falsestring">str_detect_encoding</a>
@@ -317,14 +317,14 @@ The API from the "UTF8"-Class is written as small static methods that will match
 </td><td><a href="#static-str_ensure_leftstring-str-string-substring-string">str_ensure_left</a>
 </td><td><a href="#static-str_ensure_rightstring-str-string-substring-string">str_ensure_right</a>
 </td></tr><tr><td><a href="#static-str_humanizestring-str-string">str_humanize</a>
-</td><td><a href="#static-str_iends_withstring-haystack-string-needle-bool">str_iends_with</a>
-</td><td><a href="#static-str_iends_with_anystring-str-string-substrings-bool">str_iends_with_any</a>
+</td><td><a href="#static-str_iends_withstring-haystack-string-needle-string-encoding-bool">str_iends_with</a>
+</td><td><a href="#static-str_iends_with_anystring-str-string-substrings-string-encoding-bool">str_iends_with_any</a>
 </td><td><a href="#static-str_insertstring-str-string-substring-int-index-string-encoding-string">str_insert</a>
 </td></tr><tr><td><a href="#static-str_ireplacestringstring-search-stringstring-replacement-stringstring-subject-int-count-stringstring">str_ireplace</a>
 </td><td><a href="#static-str_ireplace_beginningstring-str-string-search-string-replacement-string">str_ireplace_beginning</a>
 </td><td><a href="#static-str_ireplace_endingstring-str-string-search-string-replacement-string">str_ireplace_ending</a>
-</td><td><a href="#static-str_istarts_withstring-haystack-string-needle-bool">str_istarts_with</a>
-</td></tr><tr><td><a href="#static-str_istarts_with_anystring-str-scalar-substrings-bool">str_istarts_with_any</a>
+</td><td><a href="#static-str_istarts_withstring-haystack-string-needle-string-encoding-bool">str_istarts_with</a>
+</td></tr><tr><td><a href="#static-str_istarts_with_anystring-str-scalar-substrings-string-encoding-bool">str_istarts_with_any</a>
 </td><td><a href="#static-str_isubstr_after_first_separatorstring-str-string-separator-string-encoding-string">str_isubstr_after_first_separator</a>
 </td><td><a href="#static-str_isubstr_after_last_separatorstring-str-string-separator-string-encoding-string">str_isubstr_after_last_separator</a>
 </td><td><a href="#static-str_isubstr_before_first_separatorstring-str-string-separator-string-encoding-string">str_isubstr_before_first_separator</a>
@@ -332,16 +332,16 @@ The API from the "UTF8"-Class is written as small static methods that will match
 </td><td><a href="#static-str_isubstr_firststring-str-string-needle-bool-before_needle-string-encoding-string">str_isubstr_first</a>
 </td><td><a href="#static-str_isubstr_laststring-str-string-needle-bool-before_needle-string-encoding-string">str_isubstr_last</a>
 </td><td><a href="#static-str_last_charstring-str-int-n-string-encoding-string">str_last_char</a>
-</td></tr><tr><td><a href="#static-str_limitstring-str-int1-max-length-string-str_add_on-string-encoding-string">str_limit</a>
-</td><td><a href="#static-str_limit_after_wordstring-str-int1-max-length-string-str_add_on-string-encoding-string">str_limit_after_word</a>
-</td><td><a href="#static-str_limit_in_bytestring-str-int1-max-length-string-str_add_on-string-encoding-string">str_limit_in_byte</a>
+</td></tr><tr><td><a href="#static-str_limitstring-str-int-length-string-str_add_on-string-encoding-string">str_limit</a>
+</td><td><a href="#static-str_limit_after_wordstring-str-int-length-string-str_add_on-string-encoding-string">str_limit_after_word</a>
+</td><td><a href="#static-str_limit_in_bytestring-str-int-length-string-str_add_on-string-encoding-string">str_limit_in_byte</a>
 </td><td><a href="#static-str_longest_common_prefixstring-str1-string-str2-string-encoding-string">str_longest_common_prefix</a>
 </td></tr><tr><td><a href="#static-str_longest_common_substringstring-str1-string-str2-string-encoding-string">str_longest_common_substring</a>
 </td><td><a href="#static-str_longest_common_suffixstring-str1-string-str2-string-encoding-string">str_longest_common_suffix</a>
 </td><td><a href="#static-str_matches_patternstring-str-string-pattern-bool">str_matches_pattern</a>
 </td><td><a href="#static-str_obfuscatestring-str-float-percent-string-obfuscatechar-string-keepchars-string">str_obfuscate</a>
 </td></tr><tr><td><a href="#static-str_offset_existsstring-str-int-offset-string-encoding-bool">str_offset_exists</a>
-</td><td><a href="#static-str_offset_getstring-str-int1-max-index-string-encoding-string">str_offset_get</a>
+</td><td><a href="#static-str_offset_getstring-str-int-index-string-encoding-string">str_offset_get</a>
 </td><td><a href="#static-str_padstring-str-int-pad_length-string-pad_string-intstring-pad_type-string-encoding-string">str_pad</a>
 </td><td><a href="#static-str_pad_bothstring-str-int-length-string-pad_str-string-encoding-string">str_pad_both</a>
 </td></tr><tr><td><a href="#static-str_pad_leftstring-str-int-length-string-pad_str-string-encoding-string">str_pad_left</a>
@@ -374,7 +374,7 @@ The API from the "UTF8"-Class is written as small static methods that will match
 </td><td><a href="#static-str_to_wordsstring-str-string-char_list-bool-remove_empty_values-intnull-remove_short_values-liststring">str_to_words</a>
 </td></tr><tr><td><a href="#static-str_truncatestring-str-int-length-string-substring-string-encoding-string">str_truncate</a>
 </td><td><a href="#static-str_truncate_safestring-str-int-length-string-substring-string-encoding-bool-ignore_do_not_split_words_for_one_word-string">str_truncate_safe</a>
-</td><td><a href="#static-str_underscoredstring-str-string">str_underscored</a>
+</td><td><a href="#static-str_underscoredstring-str-string-encoding-string">str_underscored</a>
 </td><td><a href="#static-str_upper_camelizestring-str-string-encoding-bool-clean_utf8-stringnull-lang-bool-try_to_keep_the_string_length-string">str_upper_camelize</a>
 </td></tr><tr><td><a href="#static-str_word_countstring-str-int-format-string-char_list-intstring">str_word_count</a>
 </td><td><a href="#static-strcasecmpstring-str1-string-str2-string-encoding-int">strcasecmp</a>
@@ -441,7 +441,7 @@ The API from the "UTF8"-Class is written as small static methods that will match
 </td><td><a href="#static-utf8_decodestring-str-bool-keep_utf8_chars-string">utf8_decode</a>
 </td><td><a href="#static-utf8_encodestring-str-string">utf8_encode</a>
 </td></tr><tr><td><a href="#static-whitespace_table-string">whitespace_table</a>
-</td><td><a href="#static-words_limitstring-str-int1-max-limit-string-str_add_on-string">words_limit</a>
+</td><td><a href="#static-words_limitstring-str-int-limit-string-str_add_on-string">words_limit</a>
 </td><td><a href="#static-wordwrapstring-str-int1-max-width-string-break-bool-cut-string">wordwrap</a>
 </td><td><a href="#static-wordwrap_per_linestring-str-int1-max-width-string-break-bool-cut-bool-add_final_break-non-empty-stringnull-delimiter-string">wordwrap_per_line</a>
 </td></tr><tr><td><a href="#static-ws-string">ws</a>
@@ -552,13 +552,13 @@ __nothing__
 
 --------
 
-## `static char_at(string $str, int<1, max> $index, string $encoding): string`
+## `static char_at(string $str, int $index, string $encoding): string`
 <a href="#voku-php-readme-class-methods">↑</a>
 Returns the character at $index, with indexes starting at 0.
 
 **Parameters:**
 - `string $str <p>The input string.</p>`
-- `int<1, max> $index <p>Position of the character.</p>`
+- `int $index <p>Position of the character, a negative position counts from the end.</p>`
 - `string $encoding [optional] <p>Default is UTF-8</p>`
 
 **Return:**
@@ -1081,13 +1081,13 @@ __nothing__
 
 --------
 
-## `static first_char(string $str, int<1, max> $n, string $encoding): string`
+## `static first_char(string $str, int $n, string $encoding): string`
 <a href="#voku-php-readme-class-methods">↑</a>
 Returns the first $n characters of the string.
 
 **Parameters:**
 - `string $str <p>The input string.</p>`
-- `int<1, max> $n <p>Number of characters to retrieve from the start.</p>`
+- `int $n <p>Number of characters to retrieve from the start, 0 or less: an empty string.</p>`
 - `string $encoding [optional] <p>Set the charset for e.g. "mb_" function</p>`
 
 **Return:**
@@ -2320,13 +2320,13 @@ EXAMPLE: <code>UTF8::single_chr_html_encode('κ'); // '&#954;'</code>
 
 --------
 
-## `static spaces_to_tabs(string $str, int<1, max> $tab_length): string`
+## `static spaces_to_tabs(string $str, int<0, max> $tab_length): string`
 <a href="#voku-php-readme-class-methods">↑</a>
 
 
 **Parameters:**
 - `string $str`
-- `int<1, max> $tab_length`
+- `int<0, max> $tab_length`
 
 **Return:**
 - `string`
@@ -2364,7 +2364,7 @@ except for when the word is a name which shouldn't be capitalized.
 
 --------
 
-## `static str_contains(string $haystack, string $needle, bool $case_sensitive): bool`
+## `static str_contains(string $haystack, string $needle, bool $case_sensitive, string $encoding): bool`
 <a href="#voku-php-readme-class-methods">↑</a>
 Returns true if the string contains $needle, false otherwise. By default
 the comparison is case-sensitive, but can be made insensitive by setting
@@ -2374,13 +2374,14 @@ $case_sensitive to false.
 - `string $haystack <p>The input string.</p>`
 - `string $needle <p>Substring to look for.</p>`
 - `bool $case_sensitive [optional] <p>Whether or not to enforce case-sensitivity. Default: true</p>`
+- `string $encoding [optional] <p>Set the charset, for the case-insensitive search.</p>`
 
 **Return:**
 - `bool <p>Whether or not $haystack contains $needle.</p>`
 
 --------
 
-## `static str_contains_all(string $haystack, scalar[] $needles, bool $case_sensitive): bool`
+## `static str_contains_all(string $haystack, scalar[] $needles, bool $case_sensitive, string $encoding): bool`
 <a href="#voku-php-readme-class-methods">↑</a>
 Returns true if the string contains all $needles, false otherwise. By
 default, the comparison is case-sensitive, but can be made insensitive by
@@ -2390,13 +2391,14 @@ setting $case_sensitive to false.
 - `string $haystack <p>The input string.</p>`
 - `scalar[] $needles <p>SubStrings to look for.</p>`
 - `bool $case_sensitive [optional] <p>Whether or not to enforce case-sensitivity. Default: true</p>`
+- `string $encoding [optional] <p>Set the charset, for the case-insensitive search.</p>`
 
 **Return:**
 - `bool <p>Whether or not $haystack contains $needle.</p>`
 
 --------
 
-## `static str_contains_any(string $haystack, scalar[] $needles, bool $case_sensitive): bool`
+## `static str_contains_any(string $haystack, scalar[] $needles, bool $case_sensitive, string $encoding): bool`
 <a href="#voku-php-readme-class-methods">↑</a>
 Returns true if the string contains any $needles, false otherwise. By
 default the comparison is case-sensitive, but can be made insensitive by
@@ -2406,6 +2408,7 @@ setting $case_sensitive to false.
 - `string $haystack <p>The input string.</p>`
 - `scalar[] $needles <p>SubStrings to look for.</p>`
 - `bool $case_sensitive [optional] <p>Whether or not to enforce case-sensitivity. Default: true</p>`
+- `string $encoding [optional] <p>Set the charset, for the case-insensitive search.</p>`
 
 **Return:**
 - `bool <p>Whether or not $str contains $needle.</p>`
@@ -2543,7 +2546,7 @@ spaces, and strips '_id'.
 
 --------
 
-## `static str_iends_with(string $haystack, string $needle): bool`
+## `static str_iends_with(string $haystack, string $needle, string $encoding): bool`
 <a href="#voku-php-readme-class-methods">↑</a>
 Check if the string ends with the given substring, case-insensitive.
 
@@ -2555,13 +2558,14 @@ UTF8::str_iends_with('BeginMiddleΚόσμε', 'κόσμε'); // true
 **Parameters:**
 - `string $haystack <p>The string to search in.</p>`
 - `string $needle <p>The substring to search for.</p>`
+- `string $encoding [optional] <p>Set the charset for e.g. "mb_" function</p>`
 
 **Return:**
 - `bool`
 
 --------
 
-## `static str_iends_with_any(string $str, string[] $substrings): bool`
+## `static str_iends_with_any(string $str, string[] $substrings, string $encoding): bool`
 <a href="#voku-php-readme-class-methods">↑</a>
 Returns true if the string ends with any of $substrings, false otherwise.
 
@@ -2570,6 +2574,7 @@ Returns true if the string ends with any of $substrings, false otherwise.
 **Parameters:**
 - `string $str <p>The input string.</p>`
 - `string[] $substrings <p>Substrings to look for.</p>`
+- `string $encoding [optional] <p>Set the charset for e.g. "mb_" function</p>`
 
 **Return:**
 - `bool <p>Whether or not $str ends with $substring.</p>`
@@ -2638,7 +2643,7 @@ Replaces $search from the ending of string with $replacement.
 
 --------
 
-## `static str_istarts_with(string $haystack, string $needle): bool`
+## `static str_istarts_with(string $haystack, string $needle, string $encoding): bool`
 <a href="#voku-php-readme-class-methods">↑</a>
 Check if the string starts with the given substring, case-insensitive.
 
@@ -2650,13 +2655,14 @@ UTF8::str_istarts_with('ΚόσμεMiddleEnd', 'κόσμε'); // true
 **Parameters:**
 - `string $haystack <p>The string to search in.</p>`
 - `string $needle <p>The substring to search for.</p>`
+- `string $encoding [optional] <p>Set the charset for e.g. "mb_" function</p>`
 
 **Return:**
 - `bool`
 
 --------
 
-## `static str_istarts_with_any(string $str, scalar[] $substrings): bool`
+## `static str_istarts_with_any(string $str, scalar[] $substrings, string $encoding): bool`
 <a href="#voku-php-readme-class-methods">↑</a>
 Returns true if the string begins with any of $substrings, false otherwise.
 
@@ -2665,6 +2671,7 @@ Returns true if the string begins with any of $substrings, false otherwise.
 **Parameters:**
 - `string $str <p>The input string.</p>`
 - `scalar[] $substrings <p>Substrings to look for.</p>`
+- `string $encoding [optional] <p>Set the charset for e.g. "mb_" function</p>`
 
 **Return:**
 - `bool <p>Whether or not $str starts with $substring.</p>`
@@ -2771,13 +2778,13 @@ Returns the last $n characters of the string.
 
 --------
 
-## `static str_limit(string $str, int<1, max> $length, string $str_add_on, string $encoding): string`
+## `static str_limit(string $str, int $length, string $str_add_on, string $encoding): string`
 <a href="#voku-php-readme-class-methods">↑</a>
 Limit the number of characters in a string.
 
 **Parameters:**
 - `string $str <p>The input string.</p>`
-- `int<1, max> $length [optional] <p>Default: 100</p>`
+- `int $length [optional] <p>Default: 100, 0 or less: an empty string</p>`
 - `string $str_add_on [optional] <p>Default: …</p>`
 - `string $encoding [optional] <p>Set the charset for e.g. "mb_" function</p>`
 
@@ -2786,7 +2793,7 @@ Limit the number of characters in a string.
 
 --------
 
-## `static str_limit_after_word(string $str, int<1, max> $length, string $str_add_on, string $encoding): string`
+## `static str_limit_after_word(string $str, int $length, string $str_add_on, string $encoding): string`
 <a href="#voku-php-readme-class-methods">↑</a>
 Limit the number of characters in a string, but also after the next word.
 
@@ -2794,7 +2801,7 @@ EXAMPLE: <code>UTF8::str_limit_after_word('fòô bàř fòô', 8, ''); // 'fòô
 
 **Parameters:**
 - `string $str <p>The input string.</p>`
-- `int<1, max> $length [optional] <p>Default: 100</p>`
+- `int $length [optional] <p>Default: 100, 0 or less: an empty string</p>`
 - `string $str_add_on [optional] <p>Default: …</p>`
 - `string $encoding [optional] <p>Set the charset for e.g. "mb_" function</p>`
 
@@ -2803,13 +2810,13 @@ EXAMPLE: <code>UTF8::str_limit_after_word('fòô bàř fòô', 8, ''); // 'fòô
 
 --------
 
-## `static str_limit_in_byte(string $str, int<1, max> $length, string $str_add_on, string $encoding): string`
+## `static str_limit_in_byte(string $str, int $length, string $str_add_on, string $encoding): string`
 <a href="#voku-php-readme-class-methods">↑</a>
 Limit the number of characters in a string in bytes.
 
 **Parameters:**
 - `string $str <p>The input string.</p>`
-- `int<1, max> $length [optional] <p>Default: 100</p>`
+- `int $length [optional] <p>Default: 100, 0 or less: an empty string</p>`
 - `string $str_add_on [optional] <p>Default: ...</p>`
 - `string $encoding [optional] <p>Set the charset for e.g. "mb_" function</p>`
 
@@ -2911,7 +2918,7 @@ part of the ArrayAccess interface.
 
 --------
 
-## `static str_offset_get(string $str, int<1, max> $index, string $encoding): string`
+## `static str_offset_get(string $str, int $index, string $encoding): string`
 <a href="#voku-php-readme-class-methods">↑</a>
 Returns the character at the given index. Offsets may be negative to
 count from the last character in the string. Implements part of the
@@ -2920,7 +2927,7 @@ does not exist.
 
 **Parameters:**
 - `string $str <p>The input string.</p>`
-- `int<1, max> $index <p>The <strong>index</strong> from which to retrieve the char.</p>`
+- `int $index <p>The <strong>index</strong> from which to retrieve the char.</p>`
 - `string $encoding [optional] <p>Set the charset for e.g. "mb_" function</p>`
 
 **Return:**
@@ -3433,7 +3440,7 @@ exceeding the desired length.
 
 --------
 
-## `static str_underscored(string $str): string`
+## `static str_underscored(string $str, string $encoding): string`
 <a href="#voku-php-readme-class-methods">↑</a>
 Returns a lowercase and trimmed string separated by underscores.
 
@@ -3442,7 +3449,8 @@ of the first character of the string), and in place of spaces as well as
 dashes.
 
 **Parameters:**
-- `string $str`
+- `string $str <p>The input string.</p>`
+- `string $encoding [optional] <p>Set the charset for e.g. "mb_" function</p>`
 
 **Return:**
 - `string <p>The underscored string.</p>`
@@ -4599,7 +4607,7 @@ __nothing__
 
 --------
 
-## `static words_limit(string $str, int<1, max> $limit, string $str_add_on): string`
+## `static words_limit(string $str, int $limit, string $str_add_on): string`
 <a href="#voku-php-readme-class-methods">↑</a>
 Limit the number of words in a string.
 
@@ -4607,7 +4615,7 @@ EXAMPLE: <code>UTF8::words_limit('fòô bàř fòô', 2, ''); // 'fòô bàř'</
 
 **Parameters:**
 - `string $str <p>The input string.</p>`
-- `int<1, max> $limit <p>The limit of words as integer.</p>`
+- `int $limit <p>The limit of words as integer, 0 or less: an empty string.</p>`
 - `string $str_add_on <p>Replacement for the stripped string.</p>`
 
 **Return:**

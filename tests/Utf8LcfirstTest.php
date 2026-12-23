@@ -46,4 +46,25 @@ final class Utf8LcfirstTest extends \PHPUnit\Framework\TestCase
         $lcfirst = "ñTËRN\nâtiônàlizætiøn";
         static::assertSame($lcfirst, u::lcfirst($str));
     }
+
+    /**
+     * Every ASCII character, alone and in front of other characters.
+     */
+    public function testAsciiCharacters()
+    {
+        for ($i = 0; $i < 0x80; ++$i) {
+            static::assertSame(u::strtolower(\chr($i)) . "äÄ\xFF", u::lcfirst(\chr($i) . "äÄ\xFF"));
+            static::assertSame(u::strtolower(\chr($i)), u::lcfirst(\chr($i)));
+        }
+    }
+
+    /**
+     * Only the first character changes.
+     */
+    public function testInvalidBytesAfterTheFirstCharacter()
+    {
+        // "mb_substr()" replaces them by "?" (PHP 8.3+)
+        static::assertSame("äb\xFF", u::lcfirst("Äb\xFF"));
+        static::assertSame("äb\xFF", u::lcfirst("Äb\xFF", 'utf8'));
+    }
 }

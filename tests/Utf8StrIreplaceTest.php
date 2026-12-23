@@ -174,4 +174,80 @@ final class Utf8StrIreplaceTest extends \PHPUnit\Framework\TestCase
         $replaced = 'Iñtërnâtiônàlisetiøn';
         static::assertSame($replaced, u::str_ireplace("lI\nzÆ", 'lise', $str));
     }
+
+    /**
+     * "$1" and "\1" in the replacement are text.
+     */
+    public function testReplacementIsNoBackReference()
+    {
+        static::assertSame('Preis: $10, \\1 €', UTF8::str_ireplace('X', '$10, \\1 €', 'Preis: x'));
+        static::assertSame('$0 $1', UTF8::str_ireplace(['Ä', 'Ö'], ['$0', '$1'], 'ä ö'));
+        static::assertSame(['$1'], UTF8::str_ireplace('Ä', '$1', ['ä']));
+    }
+
+    /**
+     * Invalid UTF-8 in one of the arguments does not remove the string.
+     */
+    public function testInvalidUtf8()
+    {
+        // an invalid needle is not in a valid string
+        static::assertSame('äöü', UTF8::str_ireplace("\xE4", 'x', 'äöü', $count));
+        static::assertSame(0, $count);
+        static::assertSame('xöü', UTF8::str_ireplace(["\xE4", 'Ä'], 'x', 'äöü', $count));
+        static::assertSame(1, $count);
+
+        // an invalid subject: null before
+        static::assertSame("x\xE4bar", UTF8::str_ireplace('FOO', 'x', "foo\xE4bar", $count));
+        static::assertSame(1, $count);
+        static::assertSame(["x\xE4", 'xx'], UTF8::str_ireplace('F', 'x', ["f\xE4", 'fF'], $count));
+        static::assertSame(3, $count);
+
+        // only the invalid entries of an array are compared byte by byte
+        static::assertSame(['a' => 'x', 'b' => "\xE4x", 'c' => 'x'], UTF8::str_ireplace(['Ä', 'F'], 'x', ['a' => 'ä', 'b' => "\xE4f", 'c' => 'Ä'], $count));
+        static::assertSame(3, $count);
+
+        // an invalid needle in an invalid subject
+        static::assertSame('x', UTF8::str_ireplace("\xE4", 'x', "\xE4", $count));
+        static::assertSame(1, $count);
+
+        // the first replacement makes the subject invalid
+        static::assertSame("\xE4\xE4", UTF8::str_ireplace(['A', 'B'], "\xE4", 'ab', $count));
+        static::assertSame(2, $count);
+        static::assertSame(["\xE4\xE4", "\xE4"], UTF8::str_ireplace(['A', 'B'], "\xE4", ['ab', 'b'], $count));
+        static::assertSame(3, $count);
+        static::assertSame(\PREG_NO_ERROR, \preg_last_error());
+    }
+
+    /**
+     * An object with __toString() as the subject: the string on PHP 7, a TypeError on PHP 8.
+     */
+    public function testObjectAsSubject()
+    {
+        if (\PHP_VERSION_ID >= 80000) {
+            $this->expectException(\TypeError::class); // as "preg_replace()"
+        }
+
+        $xml = new \SimpleXMLElement('<a><b id="7">Foo Bär</b></a>');
+        static::assertSame('Foo x', u::str_ireplace('bÄr', 'x', $xml->b, $count));
+        static::assertSame(1, $count);
+    }
+
+    /**
+     * A needle that PCRE can not compile does not stop the others.
+     */
+    public function testNeedleThatIsTooLongForPcre()
+    {
+        $needle = \str_repeat('a', 40000);
+        static::assertSame(\PHP_VERSION_ID < 70300 ? 'foo bar' : 'x bar', @u::str_ireplace(['foo', $needle], 'x', 'foo bar'));
+        static::assertSame(\PREG_NO_ERROR, \preg_last_error());
+    }
+
+    /**
+     * preg_last_error() is about the calls of the application.
+     */
+    public function testInvalidNeedleLeavesNoError()
+    {
+        static::assertSame([], u::str_ireplace("\xFF", 'x', []));
+        static::assertSame(\PREG_NO_ERROR, \preg_last_error());
+    }
 }
