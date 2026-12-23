@@ -2610,6 +2610,8 @@ final class Utf8GlobalPart1Test extends \PHPUnit\Framework\TestCase
             'Utf-8'        => 'UTF-8',
             'UTF-8'        => 'UTF-8',
             'ISO-8859-5'   => 'ISO-8859-5',
+            'ucs2'         => 'UCS-2',
+            'UCS4'         => 'UCS-4',
         ];
 
         foreach ($tests as $before => $after) {
