@@ -296,8 +296,8 @@ The API from the "UTF8"-Class is written as small static methods that will match
 </td><td><a href="#static-remove_irightstring-str-string-substring-string-encoding-string">remove_iright</a>
 </td><td><a href="#static-remove_leftstring-str-string-substring-string-encoding-string">remove_left</a>
 </td><td><a href="#static-remove_rightstring-str-string-substring-string-encoding-string">remove_right</a>
-</td></tr><tr><td><a href="#static-replacestring-str-string-search-string-replacement-bool-case_sensitive-string">replace</a>
-</td><td><a href="#static-replace_allstring-str-string-search-stringstring-replacement-bool-case_sensitive-string">replace_all</a>
+</td></tr><tr><td><a href="#static-replacestring-str-string-search-string-replacement-bool-case_sensitive-string-encoding-string">replace</a>
+</td><td><a href="#static-replace_allstring-str-string-search-stringstring-replacement-bool-case_sensitive-string-encoding-string">replace_all</a>
 </td><td><a href="#static-replace_diamond_question_markstring-str-string-replacement_char-bool-process_invalid_utf8_chars-string">replace_diamond_question_mark</a>
 </td><td><a href="#static-replace_invalid_utf8string-str-string">replace_invalid_utf8</a>
 </td></tr><tr><td><a href="#static-rtrimstring-str-stringnull-chars-string-encoding-string">rtrim</a>
@@ -887,7 +887,7 @@ UTF8::encode('BASE64', '-ABC-中文空白-'); // 'LUFCQy3kuK3mlofnqbrnmb0t'
 - `string $str <p>The input string</p>`
 - `bool $auto_detect_the_from_encoding [optional] <p>Force the new encoding (we try to fix broken / double encoding for UTF-8)<br> otherwise we auto-detect the current string-encoding</p>`
 - `string $from_encoding [optional] <p>e.g. 'UTF-16', 'UTF-8', 'ISO-8859-1', etc.<br> A empty string will trigger the autodetect anyway.</p>`
-- `bool $keep_utf8 [optional] <p>From ISO-8859-1 or WINDOWS-1252 to UTF-8: keep the bytes that are already UTF-8. Use false if you know that $str is in $from_encoding: "ß«" in ISO-8859-1 has the bytes of one character in UTF-8. The conversion is then the same as in the methods with a parameter $encoding.</p>`
+- `bool $keep_utf8 [optional] <p>From ISO-8859-1 or WINDOWS-1252 to UTF-8: keep the bytes that are already UTF-8. Use false if you know that $str is in $from_encoding: "ß«" in ISO-8859-1 has the bytes of one character in UTF-8. The conversion is then the same as in the methods with a parameter $encoding, but "&lt;" in HTML-ENTITIES becomes "<". It needs $auto_detect_the_from_encoding = false, and has no effect from BASE64, and to BASE64 only from HTML-ENTITIES.</p>`
 
 **Return:**
 - `string`
@@ -2230,7 +2230,7 @@ Returns a new string with the suffix $substring removed, if present.
 
 --------
 
-## `static replace(string $str, string $search, string $replacement, bool $case_sensitive): string`
+## `static replace(string $str, string $search, string $replacement, bool $case_sensitive, string $encoding): string`
 <a href="#voku-php-readme-class-methods">↑</a>
 Replaces all occurrences of $search in $str by $replacement.
 
@@ -2239,13 +2239,14 @@ Replaces all occurrences of $search in $str by $replacement.
 - `string $search <p>The needle to search for.</p>`
 - `string $replacement <p>The string to replace with.</p>`
 - `bool $case_sensitive [optional] <p>Whether or not to enforce case-sensitivity. Default: true</p>`
+- `string $encoding [optional] <p>Set the charset for e.g. "mb_" function: only used to ignore the case</p>`
 
 **Return:**
 - `string <p>A string with replaced parts.</p>`
 
 --------
 
-## `static replace_all(string $str, string[] $search, string|string[] $replacement, bool $case_sensitive): string`
+## `static replace_all(string $str, string[] $search, string|string[] $replacement, bool $case_sensitive, string $encoding): string`
 <a href="#voku-php-readme-class-methods">↑</a>
 Replaces all occurrences of $search in $str by $replacement.
 
@@ -2254,6 +2255,7 @@ Replaces all occurrences of $search in $str by $replacement.
 - `string[] $search <p>The elements to search for.</p>`
 - `string|string[] $replacement <p>The string to replace with.</p>`
 - `bool $case_sensitive [optional] <p>Whether or not to enforce case-sensitivity. Default: true</p>`
+- `string $encoding [optional] <p>Set the charset for e.g. "mb_" function: only used to ignore the case</p>`
 
 **Return:**
 - `string <p>A string with replaced parts.</p>`

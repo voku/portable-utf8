@@ -116,6 +116,15 @@ final class Utf8FallbackCoverageTest extends \PHPUnit\Framework\TestCase
 
         static::assertSame(1, UTF8::stripos('aσσb', 'ΣΣ'));
         static::assertSame(1, UTF8::stripos('Banana', 'A', 1, 'ASCII'));
+
+        // the number of bytes for all names of ASCII, as with mbstring
+        foreach (['ASCII', 'US-ASCII', '7bit'] as $encoding) {
+            static::assertSame(7, UTF8::strlen('über x', $encoding), $encoding);
+            static::assertSame('x', UTF8::strrchr('über x', 'x', false, $encoding), $encoding);
+            static::assertSame('üü', UTF8::str_substr_before_first_separator('üü:ab', ':', $encoding), $encoding);
+            static::assertSame('ab', UTF8::between('ü(ab)', '(', ')', 0, $encoding), $encoding);
+            static::assertSame(2, UTF8::substr_count('üöü', 'ü', 0, null, $encoding), $encoding);
+        }
     }
 
     public function testIsUtf8FallbackHandlesManualParsing()
