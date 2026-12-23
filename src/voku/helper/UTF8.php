@@ -599,7 +599,8 @@ final class UTF8
     /**
      * Returns an array consisting of the characters in the string.
      *
-     * @param string $str <p>The input string.</p>
+     * @param string $str      <p>The input string.</p>
+     * @param string $encoding [optional] <p>The encoding of $str. Default is UTF-8</p>
      *
      *
      * @return string[]
@@ -609,9 +610,9 @@ final class UTF8
      * @phpstan-param T $str
      * @phpstan-return (T is non-empty-string ? non-empty-list<string> : list<string>)
      */
-    public static function chars(string $str): array
+    public static function chars(string $str, string $encoding = 'UTF-8'): array
     {
-        return self::str_split($str);
+        return self::str_split($str, 1, false, true, $encoding);
     }
 
     /**
@@ -877,8 +878,19 @@ final class UTF8
         $from = $names[$from] ?? $from;
         $to = $names[$to] ?? $to;
 
-        if ($str === '' || $from === $to || $to === 'ASCII') {
+        if ($str === '' || $from === $to) {
             return $str;
+        }
+
+        if ($to === 'ASCII') {
+            // the invalid bytes are characters from U+10FF80 to U+10FFFF, see "invalid_bytes_as_characters()"
+            return (string) \preg_replace_callback(
+                '/\xF4\x8F([\xBE\xBF])([\x80-\xBF])/',
+                static function (array $match): string {
+                    return \chr($match[1] === "\xBE" ? \ord($match[2]) : \ord($match[2]) + 0x40);
+                },
+                $str
+            );
         }
 
         if ($from === 'ASCII') {
@@ -953,7 +965,10 @@ final class UTF8
             $return = self::convert_mbstring($str, $from, $to);
         }
         if ($return !== null) {
-            return $return;
+            // UCS-2 and UCS-4: mbstring makes invalid UTF-8 of a surrogate
+            return $to === 'UTF-8' && \strpos($from, 'UCS') === 0
+                ? (string) \preg_replace('/\xED[\xA0-\xBF][\x80-\xBF]/', "\u{FFFD}", $return)
+                : $return;
         }
 
         // big-endian, or what the byte order mark says, as in mbstring: iconv takes the byte order of the machine
@@ -968,6 +983,9 @@ final class UTF8
                 $str = (string) \substr($str, \strlen($mark));
             }
         }
+
+        // the same, but iconv makes invalid UTF-8 of a value above U+10FFFF in UCS-4
+        $from = \str_replace('UCS-4', 'UTF-32', $from);
 
         /** @noinspection PhpUsageOfSilenceOperatorInspection */
         // skipcq: PHP-W1078 - a notice for an unknown encoding (PHP 8: a warning) or character, "false" is handled below
@@ -1062,14 +1080,10 @@ final class UTF8
         }
 
         if (\in_array($encoding, ['ASCII', 'US-ASCII', '7BIT'], true)) {
-            // the invalid bytes are characters from U+10FF80 to U+10FFFF, see "convert_string()"
-            return $input === $input_utf8 ? $result : (string) \preg_replace_callback(
-                '/\xF4\x8F([\xBE\xBF])([\x80-\xBF])/',
-                static function (array $match): string {
-                    return \chr($match[1] === "\xBE" ? \ord($match[2]) : \ord($match[2]) + 0x40);
-                },
-                $result
-            );
+            // the characters that invalid bytes become can be in the text, too (then there were no invalid bytes)
+            return $input === $input_utf8 && \strpos($input, "\xF4\x8F") !== false
+                ? $result
+                : self::convert_string($result, 'UTF-8', $encoding);
         }
 
         $return = self::convert_string($result, 'UTF-8', $encoding);
@@ -1081,11 +1095,17 @@ final class UTF8
         $replace = [];
         \preg_match_all('/[^\x00-\x7F]\p{M}*|[a-z]\p{M}+/iu', $result, $matches);
         foreach (\array_unique($matches[0]) as $char) {
+            // $encoding has it: the normalization below would change e.g. "\u{2126}" and compatibility ideographs
+            if (self::convert_string(self::convert_string($char, 'UTF-8', $encoding), $encoding, 'UTF-8') === $char) {
+                continue;
+            }
+
             $upper = self::strtoupper($char);
             $candidates = [
                 $char,
-                // "i̇" and "İ", "ı" (Turkish), "Μ" and "μ" for "µ"
-                ["i\u{0307}" => 'i', "\u{0130}" => 'i', "\u{0131}" => 'I', "\u{039C}" => "\u{00B5}", "\u{03BC}" => "\u{00B5}"][$char] ?? $char,
+                // "İ", "ı" (Turkish), "Μ" and "μ" for "µ"; "i̇" and with an accent e.g. "i̇́" (Lithuanian) without the dot
+                ["\u{0130}" => 'i', "\u{0131}" => 'I', "\u{039C}" => "\u{00B5}", "\u{03BC}" => "\u{00B5}"][$char]
+                    ?? (string) \preg_replace('/(?<=[ijį])\x{307}+/iu', '', $char),
                 self::strtolower($char),
                 self::strtolower($upper),
                 $upper,
@@ -1111,7 +1131,58 @@ final class UTF8
             }
         }
 
-        return self::convert_string(\strtr($result, $replace), 'UTF-8', $encoding);
+        $result = \strtr($result, $replace);
+
+        return $result === $input_utf8 ? $input : self::convert_string($result, 'UTF-8', $encoding);
+    }
+
+    /**
+     * The parts of a string that a method split in UTF-8, in the encoding of the input.
+     *
+     * @param string[] $parts      the parts in UTF-8
+     * @param string   $encoding
+     * @param string   $input      the input in $encoding
+     * @param string   $input_utf8 the input in UTF-8
+     *
+     * @return string[]
+     *
+     * @phpstan-param list<string> $parts
+     * @phpstan-return list<string>
+     */
+    private static function parts_in_encoding(array $parts, string $encoding, string $input, string $input_utf8): array
+    {
+        // the same bytes in both encodings, e.g. only ASCII characters
+        if ($input === $input_utf8) {
+            return $parts;
+        }
+
+        // nothing was split (other parts are empty): bytes that $encoding does not define stay, too
+        if (\in_array($input_utf8, $parts, true)) {
+            return \str_replace($input_utf8, $input, $parts);
+        }
+
+        // A part has only characters of the input, so "result_in_encoding()" with its search for the other case is not
+        // needed. In one call, if mbstring knows the encoding.
+        if (
+            \PHP_VERSION_ID >= 70200
+            &&
+            !\in_array($encoding, ['ASCII', 'US-ASCII', '7BIT', 'HTML', 'HTML-ENTITIES'], true)
+            &&
+            self::convert_mbstring('', $encoding, 'UTF-8') !== null
+        ) {
+            $return = \mb_convert_encoding($parts, $encoding, 'UTF-8');
+            if ($return !== false) {
+                return $return;
+            }
+        }
+
+        $return = [];
+        $converted = [];
+        foreach ($parts as $part) {
+            $return[] = $converted[$part] = $converted[$part] ?? self::convert_string($part, 'UTF-8', $encoding);
+        }
+
+        return $return;
     }
 
     /**
@@ -1544,14 +1615,24 @@ final class UTF8
      * single space. This includes tabs and newline characters, as well as
      * multibyte whitespace such as the thin space and ideographic space.
      *
-     * @param string $str <p>The input string.</p>
+     * @param string $str      <p>The input string.</p>
+     * @param string $encoding [optional] <p>The encoding of $str. Default is UTF-8</p>
      *
      *
      * @return string
      *                <p>A string with trimmed $str and condensed whitespace.</p>
      */
-    public static function collapse_whitespace(string $str): string
+    public static function collapse_whitespace(string $str, string $encoding = 'UTF-8'): string
     {
+        if ($encoding !== 'UTF-8') {
+            $encoding = self::normalize_encoding($encoding, 'UTF-8');
+            if ($encoding !== 'UTF-8') {
+                $str_utf8 = self::convert_string($str, $encoding, 'UTF-8');
+
+                return self::result_in_encoding(self::collapse_whitespace($str_utf8), $encoding, $str, $str_utf8);
+            }
+        }
+
         if (self::$SUPPORT['mbstring_regex'] === true) {
             return \trim(self::mb_ereg_replace_utf8('[[:space:]]+', ' ', $str));
         }
@@ -1674,12 +1755,22 @@ final class UTF8
      * Remove css media-queries.
      *
      * @param string $str
+     * @param string $encoding [optional] <p>The encoding of $str. Default is UTF-8</p>
      *
      *
      * @return string
      */
-    public static function css_stripe_media_queries(string $str): string
+    public static function css_stripe_media_queries(string $str, string $encoding = 'UTF-8'): string
     {
+        if ($encoding !== 'UTF-8') {
+            $encoding = self::normalize_encoding($encoding, 'UTF-8');
+            if ($encoding !== 'UTF-8') {
+                $str_utf8 = self::convert_string($str, $encoding, 'UTF-8');
+
+                return self::result_in_encoding(self::css_stripe_media_queries($str_utf8), $encoding, $str, $str_utf8);
+            }
+        }
+
         return (string) \preg_replace(
             '#@media\\s+(?:only\\s)?(?:[\\s{(]|screen|all)\\s?[^{]+{.*}\\s*}\\s*#isumU',
             '',
@@ -1873,6 +1964,14 @@ final class UTF8
      *                                              string-encoding</p>
      * @param string $from_encoding                 [optional] <p>e.g. 'UTF-16', 'UTF-8', 'ISO-8859-1', etc.<br>
      *                                              A empty string will trigger the autodetect anyway.</p>
+     * @param bool   $keep_utf8                     [optional] <p>From ISO-8859-1 or WINDOWS-1252 to UTF-8: keep the
+     *                                              bytes that are already UTF-8. Use false if you know that $str is
+     *                                              in $from_encoding: "ß«" in ISO-8859-1 has the bytes of one
+     *                                              character in UTF-8. The conversion is then the same as in the
+     *                                              methods with a parameter $encoding, but "&lt;" in HTML-ENTITIES
+     *                                              becomes "<". It needs $auto_detect_the_from_encoding = false,
+     *                                              and has no effect from BASE64, and to BASE64 only from
+     *                                              HTML-ENTITIES.</p>
      *
      *
      * @return string
@@ -1883,7 +1982,8 @@ final class UTF8
         string $to_encoding,
         string $str,
         bool $auto_detect_the_from_encoding = true,
-        string $from_encoding = ''
+        string $from_encoding = '',
+        bool $keep_utf8 = true
     ): string {
         if ($str === '' || $to_encoding === '') {
             return $str;
@@ -1897,6 +1997,16 @@ final class UTF8
             $from_encoding = self::normalize_encoding($from_encoding);
         }
 
+        // otherwise the encoding is detected
+        $keep_utf8 = $keep_utf8 || $auto_detect_the_from_encoding || $from_encoding === '' || $from_encoding === 'BASE64';
+
+        if (!$keep_utf8) {
+            // the same as in the methods with a parameter "$encoding": ASCII is UTF-8, and invalid bytes stay
+            $names = ['ASCII' => 'UTF-8', 'US-ASCII' => 'UTF-8', '7BIT' => 'UTF-8', 'HTML' => 'HTML-ENTITIES'];
+            $from_encoding = $names[$from_encoding] ?? $from_encoding;
+            $to_encoding = $names[$to_encoding] ?? $to_encoding;
+        }
+
         if (
             $to_encoding
             &&
@@ -1907,9 +2017,12 @@ final class UTF8
             return $str;
         }
 
+        // decoded HTML-ENTITIES and JSON are UTF-8, but by default the encoding is detected
+        $from_encoding_decoded = $keep_utf8 ? '' : 'UTF-8';
+
         if ($from_encoding === 'JSON') {
             $str = self::json_decode($str);
-            $from_encoding = '';
+            $from_encoding = $from_encoding_decoded;
         }
 
         if ($from_encoding === 'BASE64') {
@@ -1923,9 +2036,19 @@ final class UTF8
         }
 
         if ($from_encoding === 'HTML-ENTITIES') {
-            /* @phpstan-ignore-next-line | $str has manybe changed */
-            $str = self::html_entity_decode($str, \ENT_COMPAT);
-            $from_encoding = '';
+            $str = $from_encoding_decoded === ''
+                /* @phpstan-ignore-next-line | $str has manybe changed */
+                ? self::html_entity_decode($str, \ENT_COMPAT)
+                : self::convert_strings($str, '', $from_encoding)[0];
+            $from_encoding = $from_encoding_decoded;
+        }
+
+        if (
+            !$keep_utf8
+            &&
+            ($to_encoding === 'JSON' || $to_encoding === 'HTML-ENTITIES')
+        ) {
+            $str = self::convert_string($str, $from_encoding, 'UTF-8');
         }
 
         if ($to_encoding === 'JSON') {
@@ -1973,6 +2096,21 @@ final class UTF8
             $from_encoding === $to_encoding
         ) {
             return $str;
+        }
+
+        // "convert_string()" is only for from or to UTF-8; an unknown $to_encoding is an error below, as by default
+        if (
+            !$keep_utf8
+            &&
+            (
+                $from_encoding === 'UTF-8'
+                ||
+                $to_encoding === 'UTF-8'
+                ||
+                self::convert_chr('a', 'UTF-8', $to_encoding) !== null
+            )
+        ) {
+            return self::convert_string(self::convert_string($str, $from_encoding, 'UTF-8'), 'UTF-8', $to_encoding);
         }
 
         if (
@@ -3229,14 +3367,19 @@ final class UTF8
     /**
      * Returns true if the string contains a lower case char, false otherwise.
      *
-     * @param string $str <p>The input string.</p>
+     * @param string $str      <p>The input string.</p>
+     * @param string $encoding [optional] <p>The encoding of $str. Default is UTF-8</p>
      *
      *
      * @return bool
      *              <p>Whether or not the string contains a lower case character.</p>
      */
-    public static function has_lowercase(string $str): bool
+    public static function has_lowercase(string $str, string $encoding = 'UTF-8'): bool
     {
+        if ($encoding !== 'UTF-8') {
+            $str = self::convert_string($str, self::normalize_encoding($encoding, 'UTF-8'), 'UTF-8');
+        }
+
         if (self::$SUPPORT['mbstring_regex'] === true) {
             return self::mb_ereg_match_utf8('.*[[:lower:]]', $str);
         }
@@ -3247,14 +3390,19 @@ final class UTF8
     /**
      * Returns true if the string contains whitespace, false otherwise.
      *
-     * @param string $str <p>The input string.</p>
+     * @param string $str      <p>The input string.</p>
+     * @param string $encoding [optional] <p>The encoding of $str. Default is UTF-8</p>
      *
      *
      * @return bool
      *              <p>Whether or not the string contains whitespace.</p>
      */
-    public static function has_whitespace(string $str): bool
+    public static function has_whitespace(string $str, string $encoding = 'UTF-8'): bool
     {
+        if ($encoding !== 'UTF-8') {
+            $str = self::convert_string($str, self::normalize_encoding($encoding, 'UTF-8'), 'UTF-8');
+        }
+
         if (self::$SUPPORT['mbstring_regex'] === true) {
             return self::mb_ereg_match_utf8('.*[[:space:]]', $str);
         }
@@ -3265,14 +3413,19 @@ final class UTF8
     /**
      * Returns true if the string contains an upper case char, false otherwise.
      *
-     * @param string $str <p>The input string.</p>
+     * @param string $str      <p>The input string.</p>
+     * @param string $encoding [optional] <p>The encoding of $str. Default is UTF-8</p>
      *
      *
      * @return bool
      *              <p>Whether or not the string contains an upper case character.</p>
      */
-    public static function has_uppercase(string $str): bool
+    public static function has_uppercase(string $str, string $encoding = 'UTF-8'): bool
     {
+        if ($encoding !== 'UTF-8') {
+            $str = self::convert_string($str, self::normalize_encoding($encoding, 'UTF-8'), 'UTF-8');
+        }
+
         if (self::$SUPPORT['mbstring_regex'] === true) {
             return self::mb_ereg_match_utf8('.*[[:upper:]]', $str);
         }
@@ -3573,12 +3726,22 @@ final class UTF8
      * e.g.: <pre><tag></tag></pre>
      *
      * @param string $str
+     * @param string $encoding [optional] <p>The encoding of $str. Default is UTF-8</p>
      *
      *
      * @return string
      */
-    public static function html_stripe_empty_tags(string $str): string
+    public static function html_stripe_empty_tags(string $str, string $encoding = 'UTF-8'): string
     {
+        if ($encoding !== 'UTF-8') {
+            $encoding = self::normalize_encoding($encoding, 'UTF-8');
+            if ($encoding !== 'UTF-8') {
+                $str_utf8 = self::convert_string($str, $encoding, 'UTF-8');
+
+                return self::result_in_encoding(self::html_stripe_empty_tags($str_utf8), $encoding, $str, $str_utf8);
+            }
+        }
+
         return (string) \preg_replace(
             '/<[^\\/>]*?>\\s*?<\\/[^>]*?>/u',
             '',
@@ -3926,14 +4089,19 @@ final class UTF8
     /**
      * Returns true if the string contains only alphabetic chars, false otherwise.
      *
-     * @param string $str <p>The input string.</p>
+     * @param string $str      <p>The input string.</p>
+     * @param string $encoding [optional] <p>The encoding of $str. Default is UTF-8</p>
      *
      *
      * @return bool
      *              <p>Whether or not $str contains only alphabetic chars.</p>
      */
-    public static function is_alpha(string $str): bool
+    public static function is_alpha(string $str, string $encoding = 'UTF-8'): bool
     {
+        if ($encoding !== 'UTF-8') {
+            $str = self::convert_string($str, self::normalize_encoding($encoding, 'UTF-8'), 'UTF-8');
+        }
+
         if (self::$SUPPORT['mbstring_regex'] === true) {
             return self::mb_ereg_match_utf8('^[[:alpha:]]*$', $str);
         }
@@ -3944,14 +4112,19 @@ final class UTF8
     /**
      * Returns true if the string contains only alphabetic and numeric chars, false otherwise.
      *
-     * @param string $str <p>The input string.</p>
+     * @param string $str      <p>The input string.</p>
+     * @param string $encoding [optional] <p>The encoding of $str. Default is UTF-8</p>
      *
      *
      * @return bool
      *              <p>Whether or not $str contains only alphanumeric chars.</p>
      */
-    public static function is_alphanumeric(string $str): bool
+    public static function is_alphanumeric(string $str, string $encoding = 'UTF-8'): bool
     {
+        if ($encoding !== 'UTF-8') {
+            $str = self::convert_string($str, self::normalize_encoding($encoding, 'UTF-8'), 'UTF-8');
+        }
+
         if (self::$SUPPORT['mbstring_regex'] === true) {
             return self::mb_ereg_match_utf8('^[[:alnum:]]*$', $str);
         }
@@ -3962,14 +4135,22 @@ final class UTF8
     /**
      * Returns true if the string contains only punctuation chars, false otherwise.
      *
-     * @param string $str <p>The input string.</p>
+     * @param string $str      <p>The input string.</p>
+     * @param string $encoding [optional] <p>The encoding of $str. Default is UTF-8</p>
      *
      *
      * @return bool
      *              <p>Whether or not $str contains only punctuation chars.</p>
      */
-    public static function is_punctuation(string $str): bool
+    public static function is_punctuation(string $str, string $encoding = 'UTF-8'): bool
     {
+        if ($encoding !== 'UTF-8') {
+            $encoding = self::normalize_encoding($encoding, 'UTF-8');
+            if (!\in_array($encoding, ['ASCII', 'US-ASCII', '7BIT'], true)) {
+                $str = self::convert_strings($str, '', $encoding)[0];
+            }
+        }
+
         return self::str_matches_pattern($str, '^[[:punct:]]*$');
     }
 
@@ -3978,13 +4159,21 @@ final class UTF8
      *
      * @param string $str                       <p>The input string.</p>
      * @param bool   $ignore_control_characters [optional] <p>Ignore control characters like [LRM] or [LSEP].</p>
+     * @param string $encoding                  [optional] <p>The encoding of $str. Default is UTF-8</p>
      *
      *
      * @return bool
      *              <p>Whether or not $str contains only printable (non-invisible) chars.</p>
      */
-    public static function is_printable(string $str, bool $ignore_control_characters = false): bool
+    public static function is_printable(string $str, bool $ignore_control_characters = false, string $encoding = 'UTF-8'): bool
     {
+        if ($encoding !== 'UTF-8') {
+            $encoding = self::normalize_encoding($encoding, 'UTF-8');
+            if (!\in_array($encoding, ['ASCII', 'US-ASCII', '7BIT'], true)) {
+                $str = self::convert_strings($str, '', $encoding)[0];
+            }
+        }
+
         return self::remove_invisible_characters($str, false, '', $ignore_control_characters) === $str;
     }
 
@@ -4130,14 +4319,19 @@ final class UTF8
     /**
      * Returns true if the string contains only whitespace chars, false otherwise.
      *
-     * @param string $str <p>The input string.</p>
+     * @param string $str      <p>The input string.</p>
+     * @param string $encoding [optional] <p>The encoding of $str. Default is UTF-8</p>
      *
      *
      * @return bool
      *              <p>Whether or not $str contains only whitespace characters.</p>
      */
-    public static function is_blank(string $str): bool
+    public static function is_blank(string $str, string $encoding = 'UTF-8'): bool
     {
+        if ($encoding !== 'UTF-8') {
+            $str = self::convert_string($str, self::normalize_encoding($encoding, 'UTF-8'), 'UTF-8');
+        }
+
         if (self::$SUPPORT['mbstring_regex'] === true) {
             return self::mb_ereg_match_utf8('^[[:space:]]*$', $str);
         }
@@ -4210,14 +4404,19 @@ final class UTF8
      *
      * EXAMPLE: <code>UTF8::is_html('<b>lall</b>'); // true</code>
      *
-     * @param string $str <p>The input string.</p>
+     * @param string $str      <p>The input string.</p>
+     * @param string $encoding [optional] <p>The encoding of $str. Default is UTF-8</p>
      *
      *
      * @return bool
      *              <p>Whether or not $str contains html elements.</p>
      */
-    public static function is_html(string $str): bool
+    public static function is_html(string $str, string $encoding = 'UTF-8'): bool
     {
+        if ($encoding !== 'UTF-8') {
+            $str = self::convert_string($str, self::normalize_encoding($encoding, 'UTF-8'), 'UTF-8');
+        }
+
         if ($str === '') {
             return false;
         }
@@ -4333,14 +4532,19 @@ final class UTF8
     }
 
     /**
-     * @param string $str <p>The input string.</p>
+     * @param string $str      <p>The input string.</p>
+     * @param string $encoding [optional] <p>The encoding of $str. Default is UTF-8</p>
      *
      *
      * @return bool
      *              <p>Whether or not $str contains only lowercase chars.</p>
      */
-    public static function is_lowercase(string $str): bool
+    public static function is_lowercase(string $str, string $encoding = 'UTF-8'): bool
     {
+        if ($encoding !== 'UTF-8') {
+            $str = self::convert_string($str, self::normalize_encoding($encoding, 'UTF-8'), 'UTF-8');
+        }
+
         if (self::$SUPPORT['mbstring_regex'] === true) {
             return self::mb_ereg_match_utf8('^[[:lower:]]*$', $str);
         }
@@ -4374,14 +4578,19 @@ final class UTF8
      * Returns true if the string contains only lower case chars, false
      * otherwise.
      *
-     * @param string $str <p>The input string.</p>
+     * @param string $str      <p>The input string.</p>
+     * @param string $encoding [optional] <p>The encoding of $str. Default is UTF-8</p>
      *
      *
      * @return bool
      *              <p>Whether or not $str contains only lower case characters.</p>
      */
-    public static function is_uppercase(string $str): bool
+    public static function is_uppercase(string $str, string $encoding = 'UTF-8'): bool
     {
+        if ($encoding !== 'UTF-8') {
+            $str = self::convert_string($str, self::normalize_encoding($encoding, 'UTF-8'), 'UTF-8');
+        }
+
         if (self::$SUPPORT['mbstring_regex'] === true) {
             return self::mb_ereg_match_utf8('^[[:upper:]]*$', $str);
         }
@@ -4894,14 +5103,29 @@ final class UTF8
      *
      * EXAMPLE: <code>UTF8::ltrim('　中文空白　 '); // '中文空白　 '</code>
      *
-     * @param string      $str   <p>The string to be trimmed</p>
-     * @param string|null $chars <p>Optional characters to be stripped</p>
+     * @param string      $str      <p>The string to be trimmed</p>
+     * @param string|null $chars    <p>Optional characters to be stripped</p>
+     * @param string      $encoding [optional] <p>The encoding of the strings. Default is UTF-8</p>
      *
      *
      * @return string the string with unwanted characters stripped from the left
      */
-    public static function ltrim(string $str = '', ?string $chars = null): string
+    public static function ltrim(string $str = '', ?string $chars = null, string $encoding = 'UTF-8'): string
     {
+        if ($encoding !== 'UTF-8') {
+            $encoding = self::normalize_encoding($encoding, 'UTF-8');
+            if ($encoding !== 'UTF-8') {
+                $str_utf8 = self::convert_string($str, $encoding, 'UTF-8');
+
+                return self::result_in_encoding(
+                    self::ltrim($str_utf8, $chars === null ? null : self::convert_string($chars, $encoding, 'UTF-8')),
+                    $encoding,
+                    $str,
+                    $str_utf8
+                );
+            }
+        }
+
         if ($str === '') {
             return '';
         }
@@ -5051,7 +5275,7 @@ final class UTF8
     /**
      * "mb_split()" for UTF-8, see "mb_ereg_match_utf8()".
      *
-     * @return false|string[]
+     * @return false|list<string>
      */
     private static function mb_split_utf8(string $pattern, string $str)
     {
@@ -5772,6 +5996,7 @@ final class UTF8
      * @param string $replacement <p>The string to replace with.</p>
      * @param string $options     [optional] <p>Matching conditions to be used.</p>
      * @param string $delimiter   [optional] <p>Delimiter the the regex. Default: '/'</p>
+     * @param string $encoding    [optional] <p>The encoding of $str, $pattern and $replacement. Default is UTF-8</p>
      *
      *
      * @return string
@@ -5781,8 +6006,29 @@ final class UTF8
         string $pattern,
         string $replacement,
         string $options = '',
-        string $delimiter = '/'
+        string $delimiter = '/',
+        string $encoding = 'UTF-8'
     ): string {
+        if ($encoding !== 'UTF-8') {
+            $encoding = self::normalize_encoding($encoding, 'UTF-8');
+            if ($encoding !== 'UTF-8') {
+                $str_utf8 = self::convert_string($str, $encoding, 'UTF-8');
+
+                return self::result_in_encoding(
+                    self::regex_replace(
+                        $str_utf8,
+                        self::convert_string($pattern, $encoding, 'UTF-8'),
+                        self::convert_string($replacement, $encoding, 'UTF-8'),
+                        $options,
+                        $delimiter
+                    ),
+                    $encoding,
+                    $str,
+                    $str_utf8
+                );
+            }
+        }
+
         if ($options === 'msr') {
             $options = 'ms';
         }
@@ -6089,6 +6335,7 @@ final class UTF8
      * @param string $search         <p>The needle to search for.</p>
      * @param string $replacement    <p>The string to replace with.</p>
      * @param bool   $case_sensitive [optional] <p>Whether or not to enforce case-sensitivity. Default: true</p>
+     * @param string $encoding       [optional] <p>Set the charset for e.g. "mb_" function: only used to ignore the case</p>
      *
      *
      * @return string
@@ -6098,13 +6345,14 @@ final class UTF8
         string $str,
         string $search,
         string $replacement,
-        bool $case_sensitive = true
+        bool $case_sensitive = true,
+        string $encoding = 'UTF-8'
     ): string {
         if ($case_sensitive) {
             return \str_replace($search, $replacement, $str);
         }
 
-        return self::str_ireplace($search, $replacement, $str);
+        return self::replace_all($str, [$search], $replacement, false, $encoding);
     }
 
     /**
@@ -6114,6 +6362,7 @@ final class UTF8
      * @param string[]        $search         <p>The elements to search for.</p>
      * @param string|string[] $replacement    <p>The string to replace with.</p>
      * @param bool            $case_sensitive [optional] <p>Whether or not to enforce case-sensitivity. Default: true</p>
+     * @param string          $encoding       [optional] <p>Set the charset for e.g. "mb_" function: only used to ignore the case</p>
      *
      *
      * @return string
@@ -6123,10 +6372,59 @@ final class UTF8
         string $str,
         array $search,
         $replacement,
-        bool $case_sensitive = true
+        bool $case_sensitive = true,
+        string $encoding = 'UTF-8'
     ): string {
         if ($case_sensitive) {
             return \str_replace($search, $replacement, $str);
+        }
+
+        if ($encoding !== 'UTF-8') {
+            $encoding = self::normalize_encoding($encoding, 'UTF-8');
+            if ($encoding !== 'UTF-8') {
+                $to_utf8 = static function ($str) use ($encoding): string {
+                    return self::convert_string((string) $str, $encoding, 'UTF-8');
+                };
+                $str_utf8 = $to_utf8($str);
+                $search_utf8 = \array_map($to_utf8, $search);
+
+                if (
+                    \strpos(\implode('', $search_utf8), "\u{FFFD}") !== false
+                    &&
+                    self::strlen($str_utf8) === \strlen($str)
+                ) {
+                    // one byte for each character: a byte that $encoding does not define gets a character of its own,
+                    // as it is only the same as itself
+                    $characters = [];
+                    foreach (\array_unique(\str_split($str . \implode('', $search) . \implode('', (array) $replacement))) as $byte) {
+                        $chr = $to_utf8($byte);
+                        $characters[$byte] = $chr === '' || $chr === "\u{FFFD}" ? (string) self::chr(0x10FF00 + \ord($byte)) : $chr;
+                    }
+                    $to_characters = static function ($str) use ($characters): string {
+                        return \strtr((string) $str, $characters);
+                    };
+
+                    return \strtr(
+                        self::str_ireplace(
+                            \array_map($to_characters, $search),
+                            \is_array($replacement) ? \array_map($to_characters, $replacement) : $to_characters($replacement),
+                            $to_characters($str)
+                        ),
+                        \array_flip($characters)
+                    );
+                }
+
+                return self::result_in_encoding(
+                    self::str_ireplace(
+                        $search_utf8,
+                        \is_array($replacement) ? \array_map($to_utf8, $replacement) : $to_utf8($replacement),
+                        $str_utf8
+                    ),
+                    $encoding,
+                    $str,
+                    $str_utf8
+                );
+            }
         }
 
         return self::str_ireplace($search, $replacement, $str);
@@ -6377,15 +6675,30 @@ final class UTF8
      *
      * EXAMPLE: <code>UTF8::rtrim('-ABC-中文空白-  '); // '-ABC-中文空白-'</code>
      *
-     * @param string      $str   <p>The string to be trimmed.</p>
-     * @param string|null $chars <p>Optional characters to be stripped.</p>
+     * @param string      $str      <p>The string to be trimmed.</p>
+     * @param string|null $chars    <p>Optional characters to be stripped.</p>
+     * @param string      $encoding [optional] <p>The encoding of the strings. Default is UTF-8</p>
      *
      *
      * @return string
      *                <p>A string with unwanted characters stripped from the right.</p>
      */
-    public static function rtrim(string $str = '', ?string $chars = null): string
+    public static function rtrim(string $str = '', ?string $chars = null, string $encoding = 'UTF-8'): string
     {
+        if ($encoding !== 'UTF-8') {
+            $encoding = self::normalize_encoding($encoding, 'UTF-8');
+            if ($encoding !== 'UTF-8') {
+                $str_utf8 = self::convert_string($str, $encoding, 'UTF-8');
+
+                return self::result_in_encoding(
+                    self::rtrim($str_utf8, $chars === null ? null : self::convert_string($chars, $encoding, 'UTF-8')),
+                    $encoding,
+                    $str,
+                    $str_utf8
+                );
+            }
+        }
+
         if ($str === '') {
             return '';
         }
@@ -6613,13 +6926,23 @@ final class UTF8
      * except for when the word is a name which shouldn't be capitalized.
      *
      * @param string $str
+     * @param string $encoding [optional] <p>The encoding of $str. Default is UTF-8</p>
      *
      *
      * @return string
      *                <p>A string with $str capitalized.</p>
      */
-    public static function str_capitalize_name(string $str): string
+    public static function str_capitalize_name(string $str, string $encoding = 'UTF-8'): string
     {
+        if ($encoding !== 'UTF-8') {
+            $encoding = self::normalize_encoding($encoding, 'UTF-8');
+            if ($encoding !== 'UTF-8') {
+                $str_utf8 = self::convert_string($str, $encoding, 'UTF-8');
+
+                return self::result_in_encoding(self::str_capitalize_name($str_utf8), $encoding, $str, $str_utf8);
+            }
+        }
+
         return self::str_capitalize_name_helper(
             self::str_capitalize_name_helper(
                 self::collapse_whitespace($str),
@@ -7073,12 +7396,22 @@ final class UTF8
      * spaces, and strips '_id'.
      *
      * @param string $str
+     * @param string $encoding [optional] <p>The encoding of $str. Default is UTF-8</p>
      *
      *
      * @return string
      */
-    public static function str_humanize($str): string
+    public static function str_humanize($str, string $encoding = 'UTF-8'): string
     {
+        if ($encoding !== 'UTF-8') {
+            $encoding = self::normalize_encoding($encoding, 'UTF-8');
+            if ($encoding !== 'UTF-8') {
+                $str_utf8 = self::convert_string((string) $str, $encoding, 'UTF-8');
+
+                return self::result_in_encoding(self::str_humanize($str_utf8), $encoding, (string) $str, $str_utf8);
+            }
+        }
+
         $str = \str_replace(
             [
                 '_id',
@@ -8119,15 +8452,22 @@ final class UTF8
     /**
      * Returns true if $str matches the supplied pattern, false otherwise.
      *
-     * @param string $str     <p>The input string.</p>
-     * @param string $pattern <p>Regex pattern to match against.</p>
+     * @param string $str      <p>The input string.</p>
+     * @param string $pattern  <p>Regex pattern to match against.</p>
+     * @param string $encoding [optional] <p>The encoding of the strings. Default is UTF-8</p>
      *
      *
      * @return bool
      *              <p>Whether or not $str matches the pattern.</p>
      */
-    public static function str_matches_pattern(string $str, string $pattern): bool
+    public static function str_matches_pattern(string $str, string $pattern, string $encoding = 'UTF-8'): bool
     {
+        if ($encoding !== 'UTF-8') {
+            $encoding = self::normalize_encoding($encoding, 'UTF-8');
+            $str = self::convert_string($str, $encoding, 'UTF-8');
+            $pattern = self::convert_string($pattern, $encoding, 'UTF-8');
+        }
+
         return (bool) \preg_match('/' . $pattern . '/u', $str);
     }
 
@@ -8869,6 +9209,7 @@ final class UTF8
      *                                                string.</p>
      * @param bool           $try_to_use_mb_functions [optional] <p>Set to false, if you don't want to use
      *                                                "mb_substr"</p>
+     * @param string         $encoding                [optional] <p>The encoding of the strings. Default is UTF-8</p>
      *
      *
      * @return list<list<string>>
@@ -8878,14 +9219,16 @@ final class UTF8
         array $input,
         int $length = 1,
         bool $clean_utf8 = false,
-        bool $try_to_use_mb_functions = true
+        bool $try_to_use_mb_functions = true,
+        string $encoding = 'UTF-8'
     ): array {
         foreach ($input as &$v) {
             $v = self::str_split(
                 $v,
                 $length,
                 $clean_utf8,
-                $try_to_use_mb_functions
+                $try_to_use_mb_functions,
+                $encoding
             );
         }
 
@@ -8905,6 +9248,7 @@ final class UTF8
      *                                            string.</p>
      * @param bool        $try_to_use_mb_functions [optional] <p>Set to false, if you don't want to use
      *                                            "mb_substr"</p>
+     * @param string      $encoding                [optional] <p>The encoding of $str. Default is UTF-8</p>
      *
      *
      * @return list<string>
@@ -8914,7 +9258,8 @@ final class UTF8
         $str,
         int $length = 1,
         bool $clean_utf8 = false,
-        bool $try_to_use_mb_functions = true
+        bool $try_to_use_mb_functions = true,
+        string $encoding = 'UTF-8'
     ): array {
         /* @phpstan-ignore-next-line | we do not trust the phpdoc check */
         if ($length <= 0) {
@@ -8933,12 +9278,27 @@ final class UTF8
                 $str,
                 $length,
                 $clean_utf8,
-                $try_to_use_mb_functions
+                $try_to_use_mb_functions,
+                $encoding
             );
         }
 
         // init
         $str = (string) $str;
+
+        if ($encoding !== 'UTF-8') {
+            $encoding = self::normalize_encoding($encoding, 'UTF-8');
+            if ($encoding !== 'UTF-8') {
+                $str_utf8 = self::convert_string($str, $encoding, 'UTF-8');
+
+                return self::parts_in_encoding(
+                    self::str_split($str_utf8, $length, $clean_utf8, $try_to_use_mb_functions),
+                    $encoding,
+                    $str,
+                    $str_utf8
+                );
+            }
+        }
 
         if ($str === '') {
             return [];
@@ -9212,17 +9572,34 @@ final class UTF8
      * results.
      *
      * @param string $str
-     * @param string $pattern <p>The regex with which to split the string: Oniguruma syntax with mbregex, otherwise (always
-     *                        from PHP 8.6 on) PCRE. Use only what both know, e.g. no intersection in a character class:
-     *                        "[a-z&&[^aeiou]]" means something else in PCRE, "(?![aeiou])[a-z]" means the same in both.</p>
-     * @param int    $limit   [optional] <p>Maximum number of results to return. Default: -1 === no limit</p>
+     * @param string $pattern  <p>The regex with which to split the string: Oniguruma syntax with mbregex, otherwise (always
+     *                         from PHP 8.6 on) PCRE. Use only what both know, e.g. no intersection in a character class:
+     *                         "[a-z&&[^aeiou]]" means something else in PCRE, "(?![aeiou])[a-z]" means the same in both.</p>
+     * @param int    $limit    [optional] <p>Maximum number of results to return. Default: -1 === no limit</p>
+     * @param string $encoding [optional] <p>The encoding of the strings. Default is UTF-8</p>
      *
      *
      * @return string[]
      *                  <p>An array of strings.</p>
+     *
+     * @phpstan-return list<string>
      */
-    public static function str_split_pattern(string $str, string $pattern, int $limit = -1): array
+    public static function str_split_pattern(string $str, string $pattern, int $limit = -1, string $encoding = 'UTF-8'): array
     {
+        if ($encoding !== 'UTF-8') {
+            $encoding = self::normalize_encoding($encoding, 'UTF-8');
+            if ($encoding !== 'UTF-8') {
+                $str_utf8 = self::convert_string($str, $encoding, 'UTF-8');
+
+                return self::parts_in_encoding(
+                    self::str_split_pattern($str_utf8, self::convert_string($pattern, $encoding, 'UTF-8'), $limit),
+                    $encoding,
+                    $str,
+                    $str_utf8
+                );
+            }
+        }
+
         if ($limit === 0) {
             return [];
         }
@@ -10061,12 +10438,33 @@ final class UTF8
      * @param string   $str
      * @param bool     $remove_empty_values <p>Remove empty values.</p>
      * @param int|null $remove_short_values <p>The min. string length or null to disable</p>
+     * @param string   $encoding [optional] <p>The encoding of $str. Default is UTF-8</p>
      *
      *
      * @return string[]
+     *
+     * @phpstan-return list<string>
      */
-    public static function str_to_lines(string $str, bool $remove_empty_values = false, ?int $remove_short_values = null): array
-    {
+    public static function str_to_lines(
+        string $str,
+        bool $remove_empty_values = false,
+        ?int $remove_short_values = null,
+        string $encoding = 'UTF-8'
+    ): array {
+        if ($encoding !== 'UTF-8') {
+            $encoding = self::normalize_encoding($encoding, 'UTF-8');
+            if ($encoding !== 'UTF-8') {
+                $str_utf8 = self::convert_string($str, $encoding, 'UTF-8');
+
+                return self::parts_in_encoding(
+                    self::str_to_lines($str_utf8, $remove_empty_values, $remove_short_values),
+                    $encoding,
+                    $str,
+                    $str_utf8
+                );
+            }
+        }
+
         if ($str === '') {
             return $remove_empty_values ? [] : [''];
         }
@@ -10105,6 +10503,7 @@ final class UTF8
      * @param string   $char_list           <p>Additional chars for the definition of "words".</p>
      * @param bool     $remove_empty_values <p>Remove empty values.</p>
      * @param int|null $remove_short_values <p>The min. string length or null to disable</p>
+     * @param string   $encoding [optional] <p>The encoding of the strings. Default is UTF-8</p>
      *
      *
      * @return list<string>
@@ -10115,15 +10514,34 @@ final class UTF8
         string $str,
         string $char_list = '',
         bool $remove_empty_values = false,
-        ?int $remove_short_values = null
+        ?int $remove_short_values = null,
+        string $encoding = 'UTF-8'
     ): array {
+        if ($encoding !== 'UTF-8') {
+            $encoding = self::normalize_encoding($encoding, 'UTF-8');
+            if ($encoding !== 'UTF-8') {
+                $str_utf8 = self::convert_string($str, $encoding, 'UTF-8');
+
+                return self::parts_in_encoding(
+                    self::str_to_words(
+                        $str_utf8,
+                        self::convert_string($char_list, $encoding, 'UTF-8'),
+                        $remove_empty_values,
+                        $remove_short_values
+                    ),
+                    $encoding,
+                    $str,
+                    $str_utf8
+                );
+            }
+        }
+
         if ($str === '') {
             return $remove_empty_values ? [] : [''];
         }
 
         $char_list = self::rxClass($char_list, '\pL');
 
-        // U+10FF27 and U+10FF2D: "&#39;" and "&#45;", see "convert_string()"
         // U+0092, U+0096 and U+0097: "’", "–" and "—" as "&#146;", "&#150;" and "&#151;", or from WINDOWS-1252 text that
         // was read as ISO-8859-1; U+10FF27 and U+10FF2D: "&#39;" and "&#45;", see "convert_string()"
         $return = \preg_split("/({$char_list}+(?:[\p{Pd}’'\x{92}\x{96}\x{97}\x{10FF27}\x{10FF2D}]{$char_list}+)*)/u", $str, -1, \PREG_SPLIT_DELIM_CAPTURE);
@@ -10139,17 +10557,10 @@ final class UTF8
             return $return;
         }
 
-        $tmp_return = self::reduce_string_array(
-            $return,
-            $remove_empty_values,
-            $remove_short_values
+        return \array_map(
+            'strval',
+            self::reduce_string_array($return, $remove_empty_values, $remove_short_values)
         );
-
-        foreach ($tmp_return as &$item) {
-            $item = (string) $item;
-        }
-
-        return $tmp_return;
     }
 
     /**
@@ -10733,12 +11144,22 @@ final class UTF8
      * EXAMPLE: <code>UTF8::strip_whitespace('   Ο     συγγραφέας  '); // 'Οσυγγραφέας'</code>
      *
      * @param string $str
+     * @param string $encoding [optional] <p>The encoding of $str. Default is UTF-8</p>
      *
      *
      * @return string
      */
-    public static function strip_whitespace(string $str): string
+    public static function strip_whitespace(string $str, string $encoding = 'UTF-8'): string
     {
+        if ($encoding !== 'UTF-8') {
+            $encoding = self::normalize_encoding($encoding, 'UTF-8');
+            if ($encoding !== 'UTF-8') {
+                $str_utf8 = self::convert_string($str, $encoding, 'UTF-8');
+
+                return self::result_in_encoding(self::strip_whitespace($str_utf8), $encoding, $str, $str_utf8);
+            }
+        }
+
         if ($str === '') {
             return '';
         }
@@ -10793,7 +11214,11 @@ final class UTF8
 
         if ($encoding !== 'UTF-8') { // $encoding may not have the other case of a letter
             $encoding = self::normalize_encoding($encoding, 'UTF-8');
-            [$haystack, $needle] = self::convert_strings($haystack, $needle, $encoding);
+            [$haystack, $needle_utf8] = self::convert_strings($haystack, $needle, $encoding);
+            if ($needle_utf8 === '' && $needle !== '') {
+                return false; // no character, e.g. "\n" in UTF-16
+            }
+            $needle = $needle_utf8;
         }
 
         if (self::$SUPPORT['mbstring'] === true) {
@@ -10896,27 +11321,32 @@ final class UTF8
             return false;
         }
 
-        if (self::$SUPPORT['mbstring'] === true) {
-            if ($encoding === 'UTF-8') {
-                return \mb_stristr($haystack, $needle, $before_needle, 'UTF-8');
-            }
-
+        if ($encoding !== 'UTF-8') {
             $encoding = self::normalize_encoding($encoding, 'UTF-8');
-
-            return \mb_stristr($haystack, $needle, $before_needle, $encoding);
         }
 
-        $encoding = self::normalize_encoding($encoding, 'UTF-8');
+        if ($encoding !== 'UTF-8') {
+            if (\in_array($encoding, ['ASCII', 'US-ASCII', '7BIT', 'BASE64', 'QUOTED-PRINTABLE', 'QPRINT', 'UUENCODE', 'SJIS-MAC'], true)) {
+                // "UTF8::substr()" does not count the characters of UTF-8 here
+                $haystack_utf8 = self::convert_string($haystack, $encoding, 'UTF-8');
+                $return = self::stristr($haystack_utf8, self::convert_string($needle, $encoding, 'UTF-8'), $before_needle);
 
-        if (
-            $encoding !== 'UTF-8'
-            &&
-            self::$SUPPORT['mbstring'] === false
-        ) {
-            /**
-             * @psalm-suppress ImpureFunctionCall - this is only a warning
-             */
-            \trigger_error('UTF8::stristr() without mbstring cannot handle "' . $encoding . '" encoding', \E_USER_WARNING);
+                return $return === false ? false : self::parts_in_encoding([$return], $encoding, $haystack, $haystack_utf8)[0];
+            }
+
+            // mbstring makes "<" of "&lt;", and before PHP 8.3 "?" of a letter whose other case $encoding does not have
+            $pos = self::stripos($haystack, $needle, 0, $encoding);
+            if ($pos === false) {
+                return false;
+            }
+
+            return $before_needle
+                ? (string) self::substr($haystack, 0, $pos, $encoding)
+                : (string) self::substr($haystack, $pos, null, $encoding);
+        }
+
+        if (self::$SUPPORT['mbstring'] === true) {
+            return \mb_stristr($haystack, $needle, $before_needle, 'UTF-8');
         }
 
         if (ASCII::is_ascii($needle . $haystack)) {
@@ -11015,11 +11445,7 @@ final class UTF8
         // fallback for binary || ascii only
         //
 
-        if (
-            $encoding === 'CP850'
-            ||
-            $encoding === 'ASCII'
-        ) {
+        if (\in_array($encoding, ['CP850', 'ASCII', 'US-ASCII', '7BIT'], true)) {
             return \strlen($str);
         }
 
@@ -11353,6 +11779,11 @@ final class UTF8
 
         if ($encoding !== 'UTF-8' && $encoding !== 'CP850') {
             $encoding = self::normalize_encoding($encoding, 'UTF-8');
+            if (\in_array($encoding, ['ASCII', 'US-ASCII', '7BIT'], true)) {
+                // mbstring makes the same "?" of all other bytes
+                /** @noinspection PhpUsageOfSilenceOperatorInspection - Offset not contained in string */
+                return @\strpos($haystack, $needle, $offset);
+            }
         }
 
         if ($encoding === 'HTML-ENTITIES' || $encoding === 'HTML') { // deprecated in mbstring, and iconv does not know it
@@ -11375,13 +11806,10 @@ final class UTF8
         }
 
         //
-        // fallback for binary || ascii only
+        // fallback for binary only
         //
-        if (
-            $encoding === 'CP850'
-            ||
-            $encoding === 'ASCII'
-        ) {
+
+        if ($encoding === 'CP850') {
             return \strpos($haystack, $needle, $offset);
         }
 
@@ -11536,7 +11964,10 @@ final class UTF8
                 return \mb_strrchr($haystack, $needle, $before_needle, 'UTF-8');
             }
 
-            return \mb_strrchr($haystack, $needle, $before_needle, $encoding);
+            // it makes "<" of "&lt;", and the same "?" of all other bytes than ASCII
+            if (!\in_array($encoding, ['HTML-ENTITIES', 'HTML', 'ASCII', 'US-ASCII', '7BIT'], true)) {
+                return \mb_strrchr($haystack, $needle, $before_needle, $encoding);
+            }
         }
 
         //
@@ -11717,20 +12148,24 @@ final class UTF8
         // fallback via mbstring
         //
 
-        if (self::$SUPPORT['mbstring'] === true) {
-            if ($encoding === 'UTF-8') {
-                return \mb_strrichr($haystack, $needle, $before_needle, 'UTF-8');
-            }
+        // but not for other encodings, see "stristr()"
+        if (self::$SUPPORT['mbstring'] === true && $encoding === 'UTF-8') {
+            return \mb_strrichr($haystack, $needle, $before_needle, 'UTF-8');
+        }
 
-            return \mb_strrichr($haystack, $needle, $before_needle, $encoding);
+        if (\in_array($encoding, ['ASCII', 'US-ASCII', '7BIT', 'BASE64', 'QUOTED-PRINTABLE', 'QPRINT', 'UUENCODE', 'SJIS-MAC'], true)) {
+            // "UTF8::substr()" does not count the characters of UTF-8 here
+            $haystack_utf8 = self::convert_string($haystack, $encoding, 'UTF-8');
+            $return = self::strrichr($haystack_utf8, self::convert_string($needle, $encoding, 'UTF-8'), $before_needle);
+
+            return $return === false ? false : self::parts_in_encoding([$return], $encoding, $haystack, $haystack_utf8)[0];
         }
 
         //
         // fallback via vanilla php
         //
 
-        // for ASCII, "UTF8::strripos()" counts the characters of valid UTF-8, but "UTF8::substr()" the bytes
-        $pos = $encoding === 'ASCII' ? \strripos($haystack, $needle) : self::strripos($haystack, $needle, 0, $encoding);
+        $pos = self::strripos($haystack, $needle, 0, $encoding);
         if ($pos === false) {
             return false;
         }
@@ -11799,7 +12234,11 @@ final class UTF8
 
         if ($encoding !== 'UTF-8') { // $encoding may not have the other case of a letter
             $encoding = self::normalize_encoding($encoding, 'UTF-8');
-            [$haystack, $needle] = self::convert_strings($haystack, $needle, $encoding);
+            [$haystack, $needle_utf8] = self::convert_strings($haystack, $needle, $encoding);
+            if ($needle_utf8 === '' && $needle !== '') {
+                return false; // no character, e.g. "\n" in UTF-16
+            }
+            $needle = $needle_utf8;
         }
 
         //
@@ -11950,6 +12389,10 @@ final class UTF8
 
         if ($encoding !== 'UTF-8' && $encoding !== 'CP850') {
             $encoding = self::normalize_encoding($encoding, 'UTF-8');
+            if (\in_array($encoding, ['ASCII', 'US-ASCII', '7BIT'], true)) {
+                // mbstring makes the same "?" of all other bytes
+                return \strrpos($haystack, $needle, $offset);
+            }
         }
 
         if ($encoding === 'HTML-ENTITIES' || $encoding === 'HTML') { // deprecated in mbstring, and iconv does not know it
@@ -11970,14 +12413,10 @@ final class UTF8
         }
 
         //
-        // fallback for binary || ascii only
+        // fallback for binary only
         //
 
-        if (
-            $encoding === 'CP850'
-            ||
-            $encoding === 'ASCII'
-        ) {
+        if ($encoding === 'CP850') {
             return \strrpos($haystack, $needle, $offset);
         }
 
@@ -12147,6 +12586,22 @@ final class UTF8
 
         if ($encoding !== 'UTF-8' && $encoding !== 'CP850') {
             $encoding = self::normalize_encoding($encoding, 'UTF-8');
+            if (\in_array($encoding, ['ASCII', 'US-ASCII', '7BIT'], true)) {
+                // mbstring makes the same "?" of all other bytes
+                return \strstr($haystack, $needle, $before_needle);
+            }
+        }
+
+        if ($encoding === 'HTML-ENTITIES' || $encoding === 'HTML') {
+            // mbstring makes "<" of "&lt;"
+            $pos = self::strpos($haystack, $needle, 0, $encoding);
+            if ($pos === false) {
+                return false;
+            }
+
+            return $before_needle
+                ? (string) self::substr($haystack, 0, $pos, $encoding)
+                : (string) self::substr($haystack, $pos, null, $encoding);
         }
 
         //
@@ -12162,14 +12617,10 @@ final class UTF8
         }
 
         //
-        // fallback for binary || ascii only
+        // fallback for binary only
         //
 
-        if (
-            $encoding === 'CP850'
-            ||
-            $encoding === 'ASCII'
-        ) {
+        if ($encoding === 'CP850') {
             return \strstr($haystack, $needle, $before_needle);
         }
 
@@ -12357,7 +12808,7 @@ final class UTF8
         }
 
         // hack for old php version or for the polyfill ...
-        if ($try_to_keep_the_string_length) {
+        if ($try_to_keep_the_string_length && $encoding === 'UTF-8') {
             $str = self::fixStrCaseHelper($str, true);
         }
 
@@ -12374,7 +12825,23 @@ final class UTF8
             return \mb_strtolower($str, 'UTF-8');
         }
 
-        $encoding = self::normalize_encoding($encoding, 'UTF-8');
+        if ($encoding !== 'UTF-8') {
+            $encoding = self::normalize_encoding($encoding, 'UTF-8');
+            if ($encoding === 'UTF-8') {
+                return self::strtolower($str, 'UTF-8', false, $lang, $try_to_keep_the_string_length);
+            }
+
+            if ($lang !== null && self::$SUPPORT['intl'] === true) {
+                $str_utf8 = self::convert_string($str, $encoding, 'UTF-8');
+
+                return self::result_in_encoding(
+                    self::strtolower($str_utf8, 'UTF-8', false, $lang, $try_to_keep_the_string_length),
+                    $encoding,
+                    $str,
+                    $str_utf8
+                );
+            }
+        }
 
         if ($lang !== null) {
             if (self::$SUPPORT['intl'] === true) {
@@ -12405,8 +12872,7 @@ final class UTF8
             return self::strtocase_utf8($str, true);
         }
 
-        // always fallback via symfony polyfill
-        return \mb_strtolower($str, $encoding);
+        return self::strtocase_in_encoding($str, $encoding, \MB_CASE_LOWER, $try_to_keep_the_string_length);
     }
 
     /**
@@ -12449,7 +12915,7 @@ final class UTF8
         }
 
         // hack for old php version or for the polyfill ...
-        if ($try_to_keep_the_string_length) {
+        if ($try_to_keep_the_string_length && $encoding === 'UTF-8') {
             $str = self::fixStrCaseHelper($str);
         }
 
@@ -12466,7 +12932,23 @@ final class UTF8
             return \mb_strtoupper($str, 'UTF-8');
         }
 
-        $encoding = self::normalize_encoding($encoding, 'UTF-8');
+        if ($encoding !== 'UTF-8') {
+            $encoding = self::normalize_encoding($encoding, 'UTF-8');
+            if ($encoding === 'UTF-8') {
+                return self::strtoupper($str, 'UTF-8', false, $lang, $try_to_keep_the_string_length);
+            }
+
+            if ($lang !== null && self::$SUPPORT['intl'] === true) {
+                $str_utf8 = self::convert_string($str, $encoding, 'UTF-8');
+
+                return self::result_in_encoding(
+                    self::strtoupper($str_utf8, 'UTF-8', false, $lang, $try_to_keep_the_string_length),
+                    $encoding,
+                    $str,
+                    $str_utf8
+                );
+            }
+        }
 
         if ($lang !== null) {
             if (self::$SUPPORT['intl'] === true) {
@@ -12497,8 +12979,7 @@ final class UTF8
             return self::strtocase_utf8($str, false);
         }
 
-        // always fallback via symfony polyfill
-        return \mb_strtoupper($str, $encoding);
+        return self::strtocase_in_encoding($str, $encoding, \MB_CASE_UPPER, $try_to_keep_the_string_length);
     }
 
     /**
@@ -12695,11 +13176,7 @@ final class UTF8
         // fallback for binary || ascii only
         //
 
-        if (
-            $encoding === 'CP850'
-            ||
-            $encoding === 'ASCII'
-        ) {
+        if (\in_array($encoding, ['CP850', 'ASCII', 'US-ASCII', '7BIT'], true)) {
             if ($length === null) {
                 return \substr($str, $offset);
             }
@@ -12945,6 +13422,11 @@ final class UTF8
             } else {
                 $haystack = (string) \mb_substr($haystack, $offset, $length, $encoding);
             }
+        }
+
+        if ($encoding !== 'UTF-8' && \in_array($encoding, ['ASCII', 'US-ASCII', '7BIT'], true)) {
+            // mbstring makes the same "?" of all other bytes
+            return \substr_count($haystack, $needle);
         }
 
         if (
@@ -13567,7 +14049,7 @@ final class UTF8
             if ($encoding !== 'UTF-8') {
                 $encoding = self::normalize_encoding($encoding, 'UTF-8');
                 if ($encoding !== 'UTF-8') {
-                    return \mb_convert_case($str, \MB_CASE_TITLE, $encoding);
+                    return self::strtocase_in_encoding($str, $encoding, \MB_CASE_TITLE);
                 }
             }
 
@@ -14034,15 +14516,30 @@ final class UTF8
      *
      * EXAMPLE: <code>UTF8::trim('   -ABC-中文空白-  '); // '-ABC-中文空白-'</code>
      *
-     * @param string      $str   <p>The string to be trimmed</p>
-     * @param string|null $chars [optional] <p>Optional characters to be stripped</p>
+     * @param string      $str      <p>The string to be trimmed</p>
+     * @param string|null $chars    [optional] <p>Optional characters to be stripped</p>
+     * @param string      $encoding [optional] <p>The encoding of the strings. Default is UTF-8</p>
      *
      *
      * @return string
      *                <p>The trimmed string.</p>
      */
-    public static function trim(string $str = '', ?string $chars = null): string
+    public static function trim(string $str = '', ?string $chars = null, string $encoding = 'UTF-8'): string
     {
+        if ($encoding !== 'UTF-8') {
+            $encoding = self::normalize_encoding($encoding, 'UTF-8');
+            if ($encoding !== 'UTF-8') {
+                $str_utf8 = self::convert_string($str, $encoding, 'UTF-8');
+
+                return self::result_in_encoding(
+                    self::trim($str_utf8, $chars === null ? null : self::convert_string($chars, $encoding, 'UTF-8')),
+                    $encoding,
+                    $str,
+                    $str_utf8
+                );
+            }
+        }
+
         if ($str === '') {
             return '';
         }
@@ -14469,14 +14966,15 @@ final class UTF8
      *
      * @see http://php.net/manual/en/function.wordwrap.php
      *
-     * @param string      $str   <p>The input string.</p>
-     * @param int<1, max> $width [optional] <p>The column width.</p>
-     * @param string      $break [optional] <p>The line is broken using the optional break parameter.</p>
-     * @param bool        $cut   [optional] <p>
-     *                      If the cut is set to true, the string is
-     *                      always wrapped at or before the specified width. So if you have
-     *                      a word that is larger than the given width, it is broken apart.
-     *                      </p>
+     * @param string      $str      <p>The input string.</p>
+     * @param int<1, max> $width    [optional] <p>The column width.</p>
+     * @param string      $break    [optional] <p>The line is broken using the optional break parameter.</p>
+     * @param bool        $cut      [optional] <p>
+     *                         If the cut is set to true, the string is
+     *                         always wrapped at or before the specified width. So if you have
+     *                         a word that is larger than the given width, it is broken apart.
+     *                         </p>
+     * @param string      $encoding [optional] <p>The encoding of the strings. Default is UTF-8</p>
      *
      *
      * @return string
@@ -14486,8 +14984,23 @@ final class UTF8
         string $str,
         int $width = 75,
         string $break = "\n",
-        bool $cut = false
+        bool $cut = false,
+        string $encoding = 'UTF-8'
     ): string {
+        if ($encoding !== 'UTF-8') {
+            $encoding = self::normalize_encoding($encoding, 'UTF-8');
+            if ($encoding !== 'UTF-8') {
+                $str_utf8 = self::convert_string($str, $encoding, 'UTF-8');
+
+                return self::result_in_encoding(
+                    self::wordwrap($str_utf8, $width, $break === "\n" ? $break : self::convert_string($break, $encoding, 'UTF-8'), $cut),
+                    $encoding,
+                    $str,
+                    $str_utf8
+                );
+            }
+        }
+
         if ($str === '' || $break === '') {
             return '';
         }
@@ -14578,6 +15091,7 @@ final class UTF8
      * @param non-empty-string|null $delimiter       [optional] <p>
      *                                     You can change the default behavior, where we split the string by newline.
      *                                     </p>
+     * @param string      $encoding        [optional] <p>The encoding of the strings. Default is UTF-8</p>
      *
      *
      * @return string
@@ -14588,8 +15102,37 @@ final class UTF8
         string $break = "\n",
         bool $cut = false,
         bool $add_final_break = true,
-        ?string $delimiter = null
+        ?string $delimiter = null,
+        string $encoding = 'UTF-8'
     ): string {
+        if ($encoding !== 'UTF-8') {
+            $encoding = self::normalize_encoding($encoding, 'UTF-8');
+            if ($encoding !== 'UTF-8') {
+                $str_utf8 = self::convert_string($str, $encoding, 'UTF-8');
+                if ($delimiter !== null) {
+                    $delimiter = self::convert_string($delimiter, $encoding, 'UTF-8');
+                    if ($delimiter === '') {
+                        // no character, e.g. "\n" in UTF-16 on PHP 7: a byte that is not in UTF-8 is not found
+                        $delimiter = "\xFF";
+                    }
+                }
+
+                return self::result_in_encoding(
+                    self::wordwrap_per_line(
+                        $str_utf8,
+                        $width,
+                        $break === "\n" ? $break : self::convert_string($break, $encoding, 'UTF-8'),
+                        $cut,
+                        $add_final_break,
+                        $delimiter
+                    ),
+                    $encoding,
+                    $str,
+                    $str_utf8
+                );
+            }
+        }
+
         if ($delimiter === null) {
             $strings = \preg_split('/\\r\\n|\\r|\\n/', $str);
         } else {
@@ -14769,6 +15312,69 @@ final class UTF8
         }
 
         return $mState === 0;
+    }
+
+    /**
+     * Lower-, upper- or titlecase a string in another encoding than UTF-8.
+     *
+     * @param string $str
+     * @param string $encoding
+     * @param int    $mode     MB_CASE_LOWER, MB_CASE_UPPER or MB_CASE_TITLE
+     *
+     * @return string
+     */
+    private static function strtocase_in_encoding(string $str, string $encoding, int $mode, bool $keep_length = false): string
+    {
+        // mbstring is faster, but it makes "?" of a letter whose other case $encoding does not have, e.g. "ÿ" in ISO-8859-1
+        if (
+            \PHP_VERSION_ID >= 80300 // before, it lacks mappings, see "strtocase_utf8()"
+            &&
+            self::$SUPPORT['mbstring'] === true
+            &&
+            !$keep_length
+            &&
+            // the application can set another character than "?"
+            \mb_substitute_character() === 0x3F
+            &&
+            // "<" for "&lt;", and encodings where the byte of "?" can be a part of another character
+            \preg_match('/^(?:HTML|HZ|ISO-2022-|JIS|CP5022)/', $encoding) !== 1
+        ) {
+            try {
+                // an invalid character can include the byte of "?", so that the number of "?" does not change
+                if (\mb_check_encoding($str, $encoding)) {
+                    $return = \mb_convert_case($str, $mode, $encoding);
+                    if (\substr_count($return, '?') === \substr_count($str, '?')) {
+                        return $return;
+                    }
+                }
+            } catch (\ValueError $exception) {
+                // mbstring does not know the encoding
+            }
+        }
+
+        $str_utf8 = self::convert_string($str, $encoding, 'UTF-8');
+
+        // the Turkish rules for ISO-8859-9, as in mbstring; "İ" in lowercase is "i̇"
+        $is_turkish = \in_array($encoding, ['ISO-8859-9', 'ISO8859-9', 'LATIN5'], true);
+        $result = $is_turkish ? \strtr($str_utf8, ['I' => "\u{0131}", 'i' => "\u{0130}"]) : $str_utf8;
+        if ($keep_length) {
+            $result = self::fixStrCaseHelper($result, $mode === \MB_CASE_LOWER);
+        }
+
+        // no word ends at the entity of an apostrophe, ".", ":", "^" and "`" (see "convert_string()"), as in "don&#039;t":
+        // swapped with tags, which are case-ignorable, too
+        $tags = $encoding === 'HTML-ENTITIES' || $encoding === 'HTML'
+            ? ["\u{10FF27}" => "\u{E0027}", "\u{10FF2E}" => "\u{E002E}", "\u{10FF3A}" => "\u{E003A}", "\u{10FF5E}" => "\u{E005E}", "\u{10FF60}" => "\u{E0060}"]
+            : [];
+        $tags += \array_flip($tags);
+        $result = \strtr($result, $tags);
+        $result = $mode === \MB_CASE_TITLE ? self::titlecase($result) : self::strtocase_utf8($result, $mode === \MB_CASE_LOWER);
+        $result = \strtr($result, $tags);
+        if ($is_turkish) {
+            $result = \str_replace("i\u{0307}", 'i', $result);
+        }
+
+        return self::result_in_encoding($result, $encoding, $str, $str_utf8);
     }
 
     /**
@@ -15209,7 +15815,7 @@ final class UTF8
         /** @noinspection AlterInForeachInspection */
         foreach (self::str_split($s) as &$s) {
             if ($s === '-') {
-                $class_array[0] = '-' . $class_array[0];
+                $class_array[0] = '\-' . $class_array[0];
             } elseif (!isset($s[2])) {
                 $class_array[0] .= \preg_quote($s, '/');
             } elseif (self::strlen($s) === 1) {
