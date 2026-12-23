@@ -56,8 +56,8 @@ final class Utf8UndefinedBytesTest extends \PHPUnit\Framework\TestCase
 
         $substitute_character = \mb_substitute_character();
         foreach (['entity', 'long', 'none', 0x2A] as $character) {
-            foreach ([0x3F, 0x3013] as $characterForInvalidBytes) {
-                \mb_substitute_character($characterForInvalidBytes);
+            foreach ([0x3F, 0x3013] as $last_character) {
+                \mb_substitute_character($last_character);
                 \mb_substitute_character($character);
 
                 static::assertSame("Caf\xE9", UTF8::ucfirst("caf\xE9", 'ISO-8859-1'));
@@ -66,7 +66,7 @@ final class Utf8UndefinedBytesTest extends \PHPUnit\Framework\TestCase
 
                 if (\is_string($character)) {
                     \mb_substitute_character('entity');
-                    $expected = $characterForInvalidBytes === 0x3F ? 'a?b' : 'a〓b';
+                    $expected = $last_character === 0x3F ? 'a?b' : 'a〓b';
                     static::assertSame($expected, \mb_convert_encoding("a\xFFb", 'UTF-8', 'UTF-8'));
                 }
             }
