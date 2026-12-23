@@ -1,6 +1,6 @@
 # Changelog
 
-### 7.1.7 (unreleased)
+### 7.1.7 (2026-12-23)
 
 Fixes that [voku/Stringy](https://github.com/voku/Stringy) and other packages needed a workaround for, or got wrong results from, are now here: `"0"` is a word, encodings other than UTF-8 work in more methods, and the upper- and lowercase methods share one implementation. They also cost less in a new request.
 
