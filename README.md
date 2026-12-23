@@ -188,7 +188,7 @@ The API from the "UTF8"-Class is written as small static methods that will match
 </td><td><a href="#static-bom-non-empty-string">bom</a>
 </td><td><a href="#static-callbackcallablestring-string-callback-string-str-string">callback</a>
 </td><td><a href="#static-char_atstring-str-int-index-string-encoding-string">char_at</a>
-</td></tr><tr><td><a href="#static-charsstring-str-string">chars</a>
+</td></tr><tr><td><a href="#static-charsstring-str-string-encoding-string">chars</a>
 </td><td><a href="#static-checkforsupport-truenull">checkForSupport</a>
 </td><td><a href="#static-chrint-code_point-string-encoding-stringnull">chr</a>
 </td><td><a href="#static-chr_mapcallablestring-string-callback-string-str-string">chr_map</a>
@@ -199,17 +199,17 @@ The API from the "UTF8"-Class is written as small static methods that will match
 </td></tr><tr><td><a href="#static-cleanstring-str-bool-remove_bom-bool-normalize_whitespace-bool-normalize_msword-bool-keep_non_breaking_space-bool-replace_diamond_question_mark-bool-remove_invisible_characters-bool-remove_invisible_characters_url_encoded-string">clean</a>
 </td><td><a href="#static-cleanupstring-str-string">cleanup</a>
 </td><td><a href="#static-codepointsstringstring-arg-bool-use_u_style-intstring">codepoints</a>
-</td><td><a href="#static-collapse_whitespacestring-str-string">collapse_whitespace</a>
+</td><td><a href="#static-collapse_whitespacestring-str-string-encoding-string">collapse_whitespace</a>
 </td></tr><tr><td><a href="#static-count_charsstring-str-bool-clean_utf8-bool-try_to_use_mb_functions-int">count_chars</a>
 </td><td><a href="#static-css_identifierstring-str-string-filter-bool-strip_tags-bool-strtolower-string">css_identifier</a>
-</td><td><a href="#static-css_stripe_media_queriesstring-str-string">css_stripe_media_queries</a>
+</td><td><a href="#static-css_stripe_media_queriesstring-str-string-encoding-string">css_stripe_media_queries</a>
 </td><td><a href="#static-ctype_loaded-bool">ctype_loaded</a>
 </td></tr><tr><td><a href="#static-decimal_to_chrintstring-int-string">decimal_to_chr</a>
 </td><td><a href="#static-decode_mimeheaderstring-str-string-encoding-falsestring">decode_mimeheader</a>
 </td><td><a href="#static-emoji_decodestring-str-bool-use_reversible_string_mappings-string">emoji_decode</a>
 </td><td><a href="#static-emoji_encodestring-str-bool-use_reversible_string_mappings-string">emoji_encode</a>
 </td></tr><tr><td><a href="#static-emoji_from_country_codestring-country_code_iso_3166_1-string">emoji_from_country_code</a>
-</td><td><a href="#static-encodestring-to_encoding-string-str-bool-auto_detect_the_from_encoding-string-from_encoding-string">encode</a>
+</td><td><a href="#static-encodestring-to_encoding-string-str-bool-auto_detect_the_from_encoding-string-from_encoding-bool-keep_utf8-string">encode</a>
 </td><td><a href="#static-encode_mimeheaderstring-str-string-from_charset-string-to_charset-string-transfer_encoding-string-linefeed-int1-max-indent-falsestring">encode_mimeheader</a>
 </td><td><a href="#static-extract_textstring-str-string-search-intnull-length-string-replacer_for_skipped_text-string-encoding-string">extract_text</a>
 </td></tr><tr><td><a href="#static-file_get_contentsstring-filename-bool-use_include_path-resourcenull-context-intnull-offset-int0-maxnull-max_length-int-timeout-bool-convert_to_utf8-string-from_encoding-falsestring">file_get_contents</a>
@@ -230,38 +230,38 @@ The API from the "UTF8"-Class is written as small static methods that will match
 </td><td><a href="#static-get_file_typestring-str-arrayext-nullstring-mime-nullstring-type-nullstring-fallback-arrayext-nullstring-mime-nullstring-type-nullstring">get_file_type</a>
 </td></tr><tr><td><a href="#static-get_random_stringint1-max-length-string-possible_chars-string-encoding-string">get_random_string</a>
 </td><td><a href="#static-get_unique_stringintstring-extra_entropy-bool-use_md5-non-empty-string">get_unique_string</a>
-</td><td><a href="#static-has_lowercasestring-str-bool">has_lowercase</a>
-</td><td><a href="#static-has_uppercasestring-str-bool">has_uppercase</a>
-</td></tr><tr><td><a href="#static-has_whitespacestring-str-bool">has_whitespace</a>
+</td><td><a href="#static-has_lowercasestring-str-string-encoding-bool">has_lowercase</a>
+</td><td><a href="#static-has_uppercasestring-str-string-encoding-bool">has_uppercase</a>
+</td></tr><tr><td><a href="#static-has_whitespacestring-str-string-encoding-bool">has_whitespace</a>
 </td><td><a href="#static-hex_to_chrstring-hexdec-string">hex_to_chr</a>
 </td><td><a href="#static-hex_to_intstring-hexdec-falseint">hex_to_int</a>
 </td><td><a href="#static-html_encodestring-str-bool-keep_ascii_chars-string-encoding-string">html_encode</a>
 </td></tr><tr><td><a href="#static-html_entity_decodestring-str-intnull-flags-string-encoding-string">html_entity_decode</a>
 </td><td><a href="#static-html_escapestring-str-string-encoding-string">html_escape</a>
-</td><td><a href="#static-html_stripe_empty_tagsstring-str-string">html_stripe_empty_tags</a>
+</td><td><a href="#static-html_stripe_empty_tagsstring-str-string-encoding-string">html_stripe_empty_tags</a>
 </td><td><a href="#static-htmlentitiesstring-str-int-flags-string-encoding-bool-double_encode-string">htmlentities</a>
 </td></tr><tr><td><a href="#static-htmlspecialcharsstring-str-int-flags-string-encoding-bool-double_encode-string">htmlspecialchars</a>
 </td><td><a href="#static-iconv_loaded-bool">iconv_loaded</a>
 </td><td><a href="#static-int_to_hexint-int-string-prefix-string">int_to_hex</a>
 </td><td><a href="#static-intlchar_loaded-bool">intlChar_loaded</a>
 </td></tr><tr><td><a href="#static-intl_loaded-bool">intl_loaded</a>
-</td><td><a href="#static-is_alphastring-str-bool">is_alpha</a>
-</td><td><a href="#static-is_alphanumericstring-str-bool">is_alphanumeric</a>
+</td><td><a href="#static-is_alphastring-str-string-encoding-bool">is_alpha</a>
+</td><td><a href="#static-is_alphanumericstring-str-string-encoding-bool">is_alphanumeric</a>
 </td><td><a href="#static-is_asciistring-str-bool">is_ascii</a>
 </td></tr><tr><td><a href="#static-is_base64stringnull-str-bool-empty_string_is_valid-bool">is_base64</a>
 </td><td><a href="#static-is_binaryintstring-input-bool-strict-bool">is_binary</a>
 </td><td><a href="#static-is_binary_filestring-file-bool">is_binary_file</a>
-</td><td><a href="#static-is_blankstring-str-bool">is_blank</a>
+</td><td><a href="#static-is_blankstring-str-string-encoding-bool">is_blank</a>
 </td></tr><tr><td><a href="#static-is_bomstring-str-bool">is_bom</a>
 </td><td><a href="#static-is_emptyarrayarray-key-mixedfloatintstring-str-bool">is_empty</a>
 </td><td><a href="#static-is_hexadecimalstring-str-bool">is_hexadecimal</a>
-</td><td><a href="#static-is_htmlstring-str-bool">is_html</a>
+</td><td><a href="#static-is_htmlstring-str-string-encoding-bool">is_html</a>
 </td></tr><tr><td><a href="#static-is_jsonstring-str-bool-only_array_or_object_results_are_valid-bool">is_json</a>
-</td><td><a href="#static-is_lowercasestring-str-bool">is_lowercase</a>
-</td><td><a href="#static-is_printablestring-str-bool-ignore_control_characters-bool">is_printable</a>
-</td><td><a href="#static-is_punctuationstring-str-bool">is_punctuation</a>
+</td><td><a href="#static-is_lowercasestring-str-string-encoding-bool">is_lowercase</a>
+</td><td><a href="#static-is_printablestring-str-bool-ignore_control_characters-string-encoding-bool">is_printable</a>
+</td><td><a href="#static-is_punctuationstring-str-string-encoding-bool">is_punctuation</a>
 </td></tr><tr><td><a href="#static-is_serializedstring-str-bool">is_serialized</a>
-</td><td><a href="#static-is_uppercasestring-str-bool">is_uppercase</a>
+</td><td><a href="#static-is_uppercasestring-str-string-encoding-bool">is_uppercase</a>
 </td><td><a href="#static-is_urlstring-url-bool-disallow_localhost-bool">is_url</a>
 </td><td><a href="#static-is_utf8intstringstringnull-str-bool-strict-bool">is_utf8</a>
 </td></tr><tr><td><a href="#static-is_utf16string-str-bool-check_if_string_is_binary-falseint">is_utf16</a>
@@ -272,7 +272,7 @@ The API from the "UTF8"-Class is written as small static methods that will match
 </td><td><a href="#static-lcfirststring-str-string-encoding-bool-clean_utf8-stringnull-lang-bool-try_to_keep_the_string_length-string">lcfirst</a>
 </td><td><a href="#static-lcwordsstring-str-string-exceptions-string-char_list-string-encoding-bool-clean_utf8-stringnull-lang-bool-try_to_keep_the_string_length-string">lcwords</a>
 </td><td><a href="#static-levenshteinstring-str1-string-str2-int-insertioncost-int-replacementcost-int-deletioncost-int">levenshtein</a>
-</td></tr><tr><td><a href="#static-ltrimstring-str-stringnull-chars-string">ltrim</a>
+</td></tr><tr><td><a href="#static-ltrimstring-str-stringnull-chars-string-encoding-string">ltrim</a>
 </td><td><a href="#static-maxstringstring-arg-stringnull">max</a>
 </td><td><a href="#static-max_chr_widthstring-str-int">max_chr_width</a>
 </td><td><a href="#static-mbstring_loaded-bool">mbstring_loaded</a>
@@ -286,7 +286,7 @@ The API from the "UTF8"-Class is written as small static methods that will match
 </td><td><a href="#static-pcre_utf8_support-bool">pcre_utf8_support</a>
 </td></tr><tr><td><a href="#static-rangeintstring-var1-intstring-var2-bool-use_ctype-string-encoding-floatint-step-liststring">range</a>
 </td><td><a href="#static-rawurldecodestring-str-bool-multi_decode-string">rawurldecode</a>
-</td><td><a href="#static-regex_replacestring-str-string-pattern-string-replacement-string-options-string-delimiter-string">regex_replace</a>
+</td><td><a href="#static-regex_replacestring-str-string-pattern-string-replacement-string-options-string-delimiter-string-encoding-string">regex_replace</a>
 </td><td><a href="#static-remove_bomstring-str-string">remove_bom</a>
 </td></tr><tr><td><a href="#static-remove_duplicatesstring-str-stringstring-what-string">remove_duplicates</a>
 </td><td><a href="#static-remove_htmlstring-str-string-allowable_tags-string">remove_html</a>
@@ -300,12 +300,12 @@ The API from the "UTF8"-Class is written as small static methods that will match
 </td><td><a href="#static-replace_allstring-str-string-search-stringstring-replacement-bool-case_sensitive-string">replace_all</a>
 </td><td><a href="#static-replace_diamond_question_markstring-str-string-replacement_char-bool-process_invalid_utf8_chars-string">replace_diamond_question_mark</a>
 </td><td><a href="#static-replace_invalid_utf8string-str-string">replace_invalid_utf8</a>
-</td></tr><tr><td><a href="#static-rtrimstring-str-stringnull-chars-string">rtrim</a>
+</td></tr><tr><td><a href="#static-rtrimstring-str-stringnull-chars-string-encoding-string">rtrim</a>
 </td><td><a href="#static-showsupportbool-useecho-string">showSupport</a>
 </td><td><a href="#static-single_chr_html_encodestring-char-bool-keep_ascii_chars-string-encoding-string">single_chr_html_encode</a>
 </td><td><a href="#static-spaces_to_tabsstring-str-int0-max-tab_length-string">spaces_to_tabs</a>
 </td></tr><tr><td><a href="#static-str_camelizestring-str-string-encoding-bool-clean_utf8-stringnull-lang-bool-try_to_keep_the_string_length-string">str_camelize</a>
-</td><td><a href="#static-str_capitalize_namestring-str-string">str_capitalize_name</a>
+</td><td><a href="#static-str_capitalize_namestring-str-string-encoding-string">str_capitalize_name</a>
 </td><td><a href="#static-str_containsstring-haystack-string-needle-bool-case_sensitive-string-encoding-bool">str_contains</a>
 </td><td><a href="#static-str_contains_allstring-haystack-scalar-needles-bool-case_sensitive-string-encoding-bool">str_contains_all</a>
 </td></tr><tr><td><a href="#static-str_contains_anystring-haystack-scalar-needles-bool-case_sensitive-string-encoding-bool">str_contains_any</a>
@@ -316,7 +316,7 @@ The API from the "UTF8"-Class is written as small static methods that will match
 </td><td><a href="#static-str_ends_with_anystring-str-string-substrings-bool">str_ends_with_any</a>
 </td><td><a href="#static-str_ensure_leftstring-str-string-substring-string">str_ensure_left</a>
 </td><td><a href="#static-str_ensure_rightstring-str-string-substring-string">str_ensure_right</a>
-</td></tr><tr><td><a href="#static-str_humanizestring-str-string">str_humanize</a>
+</td></tr><tr><td><a href="#static-str_humanizestring-str-string-encoding-string">str_humanize</a>
 </td><td><a href="#static-str_iends_withstring-haystack-string-needle-string-encoding-bool">str_iends_with</a>
 </td><td><a href="#static-str_iends_with_anystring-str-string-substrings-string-encoding-bool">str_iends_with_any</a>
 </td><td><a href="#static-str_insertstring-str-string-substring-int-index-string-encoding-string">str_insert</a>
@@ -338,7 +338,7 @@ The API from the "UTF8"-Class is written as small static methods that will match
 </td><td><a href="#static-str_longest_common_prefixstring-str1-string-str2-string-encoding-string">str_longest_common_prefix</a>
 </td></tr><tr><td><a href="#static-str_longest_common_substringstring-str1-string-str2-string-encoding-string">str_longest_common_substring</a>
 </td><td><a href="#static-str_longest_common_suffixstring-str1-string-str2-string-encoding-string">str_longest_common_suffix</a>
-</td><td><a href="#static-str_matches_patternstring-str-string-pattern-bool">str_matches_pattern</a>
+</td><td><a href="#static-str_matches_patternstring-str-string-pattern-string-encoding-bool">str_matches_pattern</a>
 </td><td><a href="#static-str_obfuscatestring-str-float-percent-string-obfuscatechar-string-keepchars-string">str_obfuscate</a>
 </td></tr><tr><td><a href="#static-str_offset_existsstring-str-int-offset-string-encoding-bool">str_offset_exists</a>
 </td><td><a href="#static-str_offset_getstring-str-int-index-string-encoding-string">str_offset_get</a>
@@ -355,9 +355,9 @@ The API from the "UTF8"-Class is written as small static methods that will match
 </td></tr><tr><td><a href="#static-str_slicestring-str-int-start-intnull-end-string-encoding-falsestring">str_slice</a>
 </td><td><a href="#static-str_snakeizestring-str-string-encoding-string">str_snakeize</a>
 </td><td><a href="#static-str_sortstring-str-bool-unique-bool-desc-string">str_sort</a>
-</td><td><a href="#static-str_splitintstring-str-int1-max-length-bool-clean_utf8-bool-try_to_use_mb_functions-liststring">str_split</a>
-</td></tr><tr><td><a href="#static-str_split_arrayintstring-input-int1-max-length-bool-clean_utf8-bool-try_to_use_mb_functions-listliststring">str_split_array</a>
-</td><td><a href="#static-str_split_patternstring-str-string-pattern-int-limit-string">str_split_pattern</a>
+</td><td><a href="#static-str_splitintstring-str-int1-max-length-bool-clean_utf8-bool-try_to_use_mb_functions-string-encoding-liststring">str_split</a>
+</td></tr><tr><td><a href="#static-str_split_arrayintstring-input-int1-max-length-bool-clean_utf8-bool-try_to_use_mb_functions-string-encoding-listliststring">str_split_array</a>
+</td><td><a href="#static-str_split_patternstring-str-string-pattern-int-limit-string-encoding-string">str_split_pattern</a>
 </td><td><a href="#static-str_starts_withstring-haystack-string-needle-bool">str_starts_with</a>
 </td><td><a href="#static-str_starts_with_anystring-str-scalar-substrings-bool">str_starts_with_any</a>
 </td></tr><tr><td><a href="#static-str_substr_after_first_separatorstring-str-string-separator-string-encoding-string">str_substr_after_first_separator</a>
@@ -370,8 +370,8 @@ The API from the "UTF8"-Class is written as small static methods that will match
 </td><td><a href="#static-str_titleizestring-str-stringnull-ignore-string-encoding-bool-clean_utf8-stringnull-lang-bool-try_to_keep_the_string_length-bool-use_trim_first-stringnull-word_define_chars-string">str_titleize</a>
 </td></tr><tr><td><a href="#static-str_titleize_for_humansstring-str-string-ignore-string-encoding-string">str_titleize_for_humans</a>
 </td><td><a href="#static-str_to_binarystring-str-falsestring">str_to_binary</a>
-</td><td><a href="#static-str_to_linesstring-str-bool-remove_empty_values-intnull-remove_short_values-string">str_to_lines</a>
-</td><td><a href="#static-str_to_wordsstring-str-string-char_list-bool-remove_empty_values-intnull-remove_short_values-liststring">str_to_words</a>
+</td><td><a href="#static-str_to_linesstring-str-bool-remove_empty_values-intnull-remove_short_values-string-encoding-string">str_to_lines</a>
+</td><td><a href="#static-str_to_wordsstring-str-string-char_list-bool-remove_empty_values-intnull-remove_short_values-string-encoding-liststring">str_to_words</a>
 </td></tr><tr><td><a href="#static-str_truncatestring-str-int-length-string-substring-string-encoding-string">str_truncate</a>
 </td><td><a href="#static-str_truncate_safestring-str-int-length-string-substring-string-encoding-bool-ignore_do_not_split_words_for_one_word-string">str_truncate_safe</a>
 </td><td><a href="#static-str_underscoredstring-str-string-encoding-string">str_underscored</a>
@@ -383,7 +383,7 @@ The API from the "UTF8"-Class is written as small static methods that will match
 </td></tr><tr><td><a href="#static-stringintintstringstring-intorhex-string">string</a>
 </td><td><a href="#static-string_has_bomstring-str-bool">string_has_bom</a>
 </td><td><a href="#static-strip_tagsstring-str-stringnull-allowable_tags-bool-clean_utf8-string">strip_tags</a>
-</td><td><a href="#static-strip_whitespacestring-str-string">strip_whitespace</a>
+</td><td><a href="#static-strip_whitespacestring-str-string-encoding-string">strip_whitespace</a>
 </td></tr><tr><td><a href="#static-striposstring-haystack-string-needle-int-offset-string-encoding-bool-clean_utf8-falseint">stripos</a>
 </td><td><a href="#static-stripos_in_bytestring-haystack-string-needle-int-offset-falseint">stripos_in_byte</a>
 </td><td><a href="#static-stristrstring-haystack-string-needle-bool-before_needle-string-encoding-bool-clean_utf8-falsestring">stristr</a>
@@ -434,7 +434,7 @@ The API from the "UTF8"-Class is written as small static methods that will match
 </td><td><a href="#static-to_stringfloatintobjectstringnull-input-stringnull">to_string</a>
 </td></tr><tr><td><a href="#static-to_utf8stringstring-str-bool-decode_html_entity_to_utf8-stringstring">to_utf8</a>
 </td><td><a href="#static-to_utf8_stringstring-str-bool-decode_html_entity_to_utf8-string">to_utf8_string</a>
-</td><td><a href="#static-trimstring-str-stringnull-chars-string">trim</a>
+</td><td><a href="#static-trimstring-str-stringnull-chars-string-encoding-string">trim</a>
 </td><td><a href="#static-ucfirststring-str-string-encoding-bool-clean_utf8-stringnull-lang-bool-try_to_keep_the_string_length-string">ucfirst</a>
 </td></tr><tr><td><a href="#static-ucwordsstring-str-string-exceptions-string-char_list-string-encoding-bool-clean_utf8-string">ucwords</a>
 </td><td><a href="#static-urldecodestring-str-bool-multi_decode-string">urldecode</a>
@@ -442,8 +442,8 @@ The API from the "UTF8"-Class is written as small static methods that will match
 </td><td><a href="#static-utf8_encodestring-str-string">utf8_encode</a>
 </td></tr><tr><td><a href="#static-whitespace_table-string">whitespace_table</a>
 </td><td><a href="#static-words_limitstring-str-int-limit-string-str_add_on-string">words_limit</a>
-</td><td><a href="#static-wordwrapstring-str-int1-max-width-string-break-bool-cut-string">wordwrap</a>
-</td><td><a href="#static-wordwrap_per_linestring-str-int1-max-width-string-break-bool-cut-bool-add_final_break-non-empty-stringnull-delimiter-string">wordwrap_per_line</a>
+</td><td><a href="#static-wordwrapstring-str-int1-max-width-string-break-bool-cut-string-encoding-string">wordwrap</a>
+</td><td><a href="#static-wordwrap_per_linestring-str-int1-max-width-string-break-bool-cut-bool-add_final_break-non-empty-stringnull-delimiter-string-encoding-string">wordwrap_per_line</a>
 </td></tr><tr><td><a href="#static-ws-string">ws</a>
 </td></tr></table>
 
@@ -566,12 +566,13 @@ Returns the character at $index, with indexes starting at 0.
 
 --------
 
-## `static chars(string $str): string[]`
+## `static chars(string $str, string $encoding): string[]`
 <a href="#voku-php-readme-class-methods">↑</a>
 Returns an array consisting of the characters in the string.
 
 **Parameters:**
 - `string $str <p>The input string.</p>`
+- `string $encoding [optional] <p>The encoding of $str. Default is UTF-8</p>`
 
 **Return:**
 - `string[] <p>An array of chars.</p>`
@@ -726,7 +727,7 @@ Accepts a string or an array of chars and returns an array of Unicode code point
 
 --------
 
-## `static collapse_whitespace(string $str): string`
+## `static collapse_whitespace(string $str, string $encoding): string`
 <a href="#voku-php-readme-class-methods">↑</a>
 Trims the string and replaces consecutive whitespace characters with a
 single space. This includes tabs and newline characters, as well as
@@ -734,6 +735,7 @@ multibyte whitespace such as the thin space and ideographic space.
 
 **Parameters:**
 - `string $str <p>The input string.</p>`
+- `string $encoding [optional] <p>The encoding of $str. Default is UTF-8</p>`
 
 **Return:**
 - `string <p>A string with trimmed $str and condensed whitespace.</p>`
@@ -775,12 +777,13 @@ copy&paste from https://github.com/drupal/core/blob/8.8.x/lib/Drupal/Component/U
 
 --------
 
-## `static css_stripe_media_queries(string $str): string`
+## `static css_stripe_media_queries(string $str, string $encoding): string`
 <a href="#voku-php-readme-class-methods">↑</a>
 Remove css media-queries.
 
 **Parameters:**
 - `string $str`
+- `string $encoding [optional] <p>The encoding of $str. Default is UTF-8</p>`
 
 **Return:**
 - `string`
@@ -862,7 +865,7 @@ Convert any two-letter country code (ISO 3166-1) to the corresponding Emoji.
 
 --------
 
-## `static encode(string $to_encoding, string $str, bool $auto_detect_the_from_encoding, string $from_encoding): string`
+## `static encode(string $to_encoding, string $str, bool $auto_detect_the_from_encoding, string $from_encoding, bool $keep_utf8): string`
 <a href="#voku-php-readme-class-methods">↑</a>
 Encode a string with a new charset-encoding.
 
@@ -884,6 +887,7 @@ UTF8::encode('BASE64', '-ABC-中文空白-'); // 'LUFCQy3kuK3mlofnqbrnmb0t'
 - `string $str <p>The input string</p>`
 - `bool $auto_detect_the_from_encoding [optional] <p>Force the new encoding (we try to fix broken / double encoding for UTF-8)<br> otherwise we auto-detect the current string-encoding</p>`
 - `string $from_encoding [optional] <p>e.g. 'UTF-16', 'UTF-8', 'ISO-8859-1', etc.<br> A empty string will trigger the autodetect anyway.</p>`
+- `bool $keep_utf8 [optional] <p>From ISO-8859-1 or WINDOWS-1252 to UTF-8: keep the bytes that are already UTF-8. Use false if you know that $str is in $from_encoding: "ß«" in ISO-8859-1 has the bytes of one character in UTF-8. The conversion is then the same as in the methods with a parameter $encoding.</p>`
 
 **Return:**
 - `string`
@@ -1226,36 +1230,39 @@ Warning: this method only works for some file-types (png, jpg)
 
 --------
 
-## `static has_lowercase(string $str): bool`
+## `static has_lowercase(string $str, string $encoding): bool`
 <a href="#voku-php-readme-class-methods">↑</a>
 Returns true if the string contains a lower case char, false otherwise.
 
 **Parameters:**
 - `string $str <p>The input string.</p>`
+- `string $encoding [optional] <p>The encoding of $str. Default is UTF-8</p>`
 
 **Return:**
 - `bool <p>Whether or not the string contains a lower case character.</p>`
 
 --------
 
-## `static has_uppercase(string $str): bool`
+## `static has_uppercase(string $str, string $encoding): bool`
 <a href="#voku-php-readme-class-methods">↑</a>
 Returns true if the string contains an upper case char, false otherwise.
 
 **Parameters:**
 - `string $str <p>The input string.</p>`
+- `string $encoding [optional] <p>The encoding of $str. Default is UTF-8</p>`
 
 **Return:**
 - `bool <p>Whether or not the string contains an upper case character.</p>`
 
 --------
 
-## `static has_whitespace(string $str): bool`
+## `static has_whitespace(string $str, string $encoding): bool`
 <a href="#voku-php-readme-class-methods">↑</a>
 Returns true if the string contains whitespace, false otherwise.
 
 **Parameters:**
 - `string $str <p>The input string.</p>`
+- `string $encoding [optional] <p>The encoding of $str. Default is UTF-8</p>`
 
 **Return:**
 - `bool <p>Whether or not the string contains whitespace.</p>`
@@ -1335,7 +1342,7 @@ Create an escaped HTML version of the string via `UTF8::htmlspecialchars()`.
 
 --------
 
-## `static html_stripe_empty_tags(string $str): string`
+## `static html_stripe_empty_tags(string $str, string $encoding): string`
 <a href="#voku-php-readme-class-methods">↑</a>
 Remove empty html-tag.
 
@@ -1343,6 +1350,7 @@ e.g.: <pre><tag></tag></pre>
 
 **Parameters:**
 - `string $str`
+- `string $encoding [optional] <p>The encoding of $str. Default is UTF-8</p>`
 
 **Return:**
 - `string`
@@ -1434,24 +1442,26 @@ __nothing__
 
 --------
 
-## `static is_alpha(string $str): bool`
+## `static is_alpha(string $str, string $encoding): bool`
 <a href="#voku-php-readme-class-methods">↑</a>
 Returns true if the string contains only alphabetic chars, false otherwise.
 
 **Parameters:**
 - `string $str <p>The input string.</p>`
+- `string $encoding [optional] <p>The encoding of $str. Default is UTF-8</p>`
 
 **Return:**
 - `bool <p>Whether or not $str contains only alphabetic chars.</p>`
 
 --------
 
-## `static is_alphanumeric(string $str): bool`
+## `static is_alphanumeric(string $str, string $encoding): bool`
 <a href="#voku-php-readme-class-methods">↑</a>
 Returns true if the string contains only alphabetic and numeric chars, false otherwise.
 
 **Parameters:**
 - `string $str <p>The input string.</p>`
+- `string $encoding [optional] <p>The encoding of $str. Default is UTF-8</p>`
 
 **Return:**
 - `bool <p>Whether or not $str contains only alphanumeric chars.</p>`
@@ -1516,12 +1526,13 @@ EXAMPLE: <code>UTF8::is_binary_file('./utf-16-le.txt'); // true</code>
 
 --------
 
-## `static is_blank(string $str): bool`
+## `static is_blank(string $str, string $encoding): bool`
 <a href="#voku-php-readme-class-methods">↑</a>
 Returns true if the string contains only whitespace chars, false otherwise.
 
 **Parameters:**
 - `string $str <p>The input string.</p>`
+- `string $encoding [optional] <p>The encoding of $str. Default is UTF-8</p>`
 
 **Return:**
 - `bool <p>Whether or not $str contains only whitespace characters.</p>`
@@ -1571,7 +1582,7 @@ Returns true if the string contains only hexadecimal chars, false otherwise.
 
 --------
 
-## `static is_html(string $str): bool`
+## `static is_html(string $str, string $encoding): bool`
 <a href="#voku-php-readme-class-methods">↑</a>
 Check if the string contains any HTML tags.
 
@@ -1579,6 +1590,7 @@ EXAMPLE: <code>UTF8::is_html('<b>lall</b>'); // true</code>
 
 **Parameters:**
 - `string $str <p>The input string.</p>`
+- `string $encoding [optional] <p>The encoding of $str. Default is UTF-8</p>`
 
 **Return:**
 - `bool <p>Whether or not $str contains html elements.</p>`
@@ -1600,37 +1612,40 @@ EXAMPLE: <code>UTF8::is_json('{"array":[1,"¥","ä"]}'); // true</code>
 
 --------
 
-## `static is_lowercase(string $str): bool`
+## `static is_lowercase(string $str, string $encoding): bool`
 <a href="#voku-php-readme-class-methods">↑</a>
 
 
 **Parameters:**
 - `string $str <p>The input string.</p>`
+- `string $encoding [optional] <p>The encoding of $str. Default is UTF-8</p>`
 
 **Return:**
 - `bool <p>Whether or not $str contains only lowercase chars.</p>`
 
 --------
 
-## `static is_printable(string $str, bool $ignore_control_characters): bool`
+## `static is_printable(string $str, bool $ignore_control_characters, string $encoding): bool`
 <a href="#voku-php-readme-class-methods">↑</a>
 Returns true if the string contains only printable (non-invisible) chars, false otherwise.
 
 **Parameters:**
 - `string $str <p>The input string.</p>`
 - `bool $ignore_control_characters [optional] <p>Ignore control characters like [LRM] or [LSEP].</p>`
+- `string $encoding [optional] <p>The encoding of $str. Default is UTF-8</p>`
 
 **Return:**
 - `bool <p>Whether or not $str contains only printable (non-invisible) chars.</p>`
 
 --------
 
-## `static is_punctuation(string $str): bool`
+## `static is_punctuation(string $str, string $encoding): bool`
 <a href="#voku-php-readme-class-methods">↑</a>
 Returns true if the string contains only punctuation chars, false otherwise.
 
 **Parameters:**
 - `string $str <p>The input string.</p>`
+- `string $encoding [optional] <p>The encoding of $str. Default is UTF-8</p>`
 
 **Return:**
 - `bool <p>Whether or not $str contains only punctuation chars.</p>`
@@ -1649,13 +1664,14 @@ Returns true if the string is serialized, false otherwise.
 
 --------
 
-## `static is_uppercase(string $str): bool`
+## `static is_uppercase(string $str, string $encoding): bool`
 <a href="#voku-php-readme-class-methods">↑</a>
 Returns true if the string contains only lower case chars, false
 otherwise.
 
 **Parameters:**
 - `string $str <p>The input string.</p>`
+- `string $encoding [optional] <p>The encoding of $str. Default is UTF-8</p>`
 
 **Return:**
 - `bool <p>Whether or not $str contains only lower case characters.</p>`
@@ -1841,7 +1857,7 @@ Source: https://github.com/KEINOS/mb_levenshtein
 
 --------
 
-## `static ltrim(string $str, string|null $chars): string`
+## `static ltrim(string $str, string|null $chars, string $encoding): string`
 <a href="#voku-php-readme-class-methods">↑</a>
 Strip whitespace or other characters from the beginning of a UTF-8 string.
 
@@ -1850,6 +1866,7 @@ EXAMPLE: <code>UTF8::ltrim('　中文空白　 '); // '中文空白　 '</code>
 **Parameters:**
 - `string $str <p>The string to be trimmed</p>`
 - `string|null $chars <p>Optional characters to be stripped</p>`
+- `string $encoding [optional] <p>The encoding of the strings. Default is UTF-8</p>`
 
 **Return:**
 - `string the string with unwanted characters stripped from the left`
@@ -2061,7 +2078,7 @@ e.g:
 
 --------
 
-## `static regex_replace(string $str, string $pattern, string $replacement, string $options, string $delimiter): string`
+## `static regex_replace(string $str, string $pattern, string $replacement, string $options, string $delimiter, string $encoding): string`
 <a href="#voku-php-readme-class-methods">↑</a>
 Replaces all occurrences of $pattern in $str by $replacement.
 
@@ -2071,6 +2088,7 @@ Replaces all occurrences of $pattern in $str by $replacement.
 - `string $replacement <p>The string to replace with.</p>`
 - `string $options [optional] <p>Matching conditions to be used.</p>`
 - `string $delimiter [optional] <p>Delimiter the the regex. Default: '/'</p>`
+- `string $encoding [optional] <p>The encoding of $str, $pattern and $replacement. Default is UTF-8</p>`
 
 **Return:**
 - `string`
@@ -2277,7 +2295,7 @@ EXAMPLE: <code>UTF8::replace_invalid_utf8("a\xE4b"); // 'a�b'</code>
 
 --------
 
-## `static rtrim(string $str, string|null $chars): string`
+## `static rtrim(string $str, string|null $chars, string $encoding): string`
 <a href="#voku-php-readme-class-methods">↑</a>
 Strip whitespace or other characters from the end of a UTF-8 string.
 
@@ -2286,6 +2304,7 @@ EXAMPLE: <code>UTF8::rtrim('-ABC-中文空白-  '); // '-ABC-中文空白-'</cod
 **Parameters:**
 - `string $str <p>The string to be trimmed.</p>`
 - `string|null $chars <p>Optional characters to be stripped.</p>`
+- `string $encoding [optional] <p>The encoding of the strings. Default is UTF-8</p>`
 
 **Return:**
 - `string <p>A string with unwanted characters stripped from the right.</p>`
@@ -2351,13 +2370,14 @@ and removes spaces, dashes, as well as underscores.
 
 --------
 
-## `static str_capitalize_name(string $str): string`
+## `static str_capitalize_name(string $str, string $encoding): string`
 <a href="#voku-php-readme-class-methods">↑</a>
 Returns the string with the first letter of each word capitalized,
 except for when the word is a name which shouldn't be capitalized.
 
 **Parameters:**
 - `string $str`
+- `string $encoding [optional] <p>The encoding of $str. Default is UTF-8</p>`
 
 **Return:**
 - `string <p>A string with $str capitalized.</p>`
@@ -2533,13 +2553,14 @@ Ensures that the string ends with $substring. If it doesn't, it's appended.
 
 --------
 
-## `static str_humanize(string $str): string`
+## `static str_humanize(string $str, string $encoding): string`
 <a href="#voku-php-readme-class-methods">↑</a>
 Capitalizes the first word of the string, replaces underscores with
 spaces, and strips '_id'.
 
 **Parameters:**
 - `string $str`
+- `string $encoding [optional] <p>The encoding of $str. Default is UTF-8</p>`
 
 **Return:**
 - `string`
@@ -2869,13 +2890,14 @@ Returns the longest common suffix between the $str1 and $str2.
 
 --------
 
-## `static str_matches_pattern(string $str, string $pattern): bool`
+## `static str_matches_pattern(string $str, string $pattern, string $encoding): bool`
 <a href="#voku-php-readme-class-methods">↑</a>
 Returns true if $str matches the supplied pattern, false otherwise.
 
 **Parameters:**
 - `string $str <p>The input string.</p>`
 - `string $pattern <p>Regex pattern to match against.</p>`
+- `string $encoding [optional] <p>The encoding of the strings. Default is UTF-8</p>`
 
 **Return:**
 - `bool <p>Whether or not $str matches the pattern.</p>`
@@ -3136,7 +3158,7 @@ EXAMPLE: <code>UTF8::str_sort('  -ABC-中文空白-  '); // '    ---ABC中文白
 
 --------
 
-## `static str_split(int|string $str, int<1, max> $length, bool $clean_utf8, bool $try_to_use_mb_functions): list<string>`
+## `static str_split(int|string $str, int<1, max> $length, bool $clean_utf8, bool $try_to_use_mb_functions, string $encoding): list<string>`
 <a href="#voku-php-readme-class-methods">↑</a>
 Convert a string to an array of unicode characters.
 
@@ -3147,13 +3169,14 @@ EXAMPLE: <code>UTF8::str_split('中文空白'); // array('中', '文', '空', '�
 - `int<1, max> $length [optional] <p>Max character length of each array element.</p>`
 - `bool $clean_utf8 [optional] <p>Remove non UTF-8 chars from the string.</p>`
 - `bool $try_to_use_mb_functions [optional] <p>Set to false, if you don't want to use "mb_substr"</p>`
+- `string $encoding [optional] <p>The encoding of $str. Default is UTF-8</p>`
 
 **Return:**
 - `list<string> <p>An array containing chunks of chars from the input.</p>`
 
 --------
 
-## `static str_split_array(int[]|string[] $input, int<1, max> $length, bool $clean_utf8, bool $try_to_use_mb_functions): list<list<string>>`
+## `static str_split_array(int[]|string[] $input, int<1, max> $length, bool $clean_utf8, bool $try_to_use_mb_functions, string $encoding): list<list<string>>`
 <a href="#voku-php-readme-class-methods">↑</a>
 Convert a string to an array of Unicode characters.
 
@@ -3166,13 +3189,14 @@ UTF8::str_split_array(['中文空白', 'test'], 2); // [['中文', '空白'], ['
 - `int<1, max> $length [optional] <p>Max character length of each array element.</p>`
 - `bool $clean_utf8 [optional] <p>Remove non UTF-8 chars from the string.</p>`
 - `bool $try_to_use_mb_functions [optional] <p>Set to false, if you don't want to use "mb_substr"</p>`
+- `string $encoding [optional] <p>The encoding of the strings. Default is UTF-8</p>`
 
 **Return:**
 - `list<list<string>> <p>An array containing chunks of the input.</p>`
 
 --------
 
-## `static str_split_pattern(string $str, string $pattern, int $limit): string[]`
+## `static str_split_pattern(string $str, string $pattern, int $limit, string $encoding): string[]`
 <a href="#voku-php-readme-class-methods">↑</a>
 Splits the string with the provided regular expression, returning an
 array of strings. An optional integer $limit will truncate the
@@ -3182,6 +3206,7 @@ results.
 - `string $str`
 - `string $pattern <p>The regex with which to split the string: Oniguruma syntax with mbregex, otherwise (always from PHP 8.6 on) PCRE. Use only what both know, e.g. no intersection in a character class: "[a-z&&[^aeiou]]" means something else in PCRE, "(?![aeiou])[a-z]" means the same in both.</p>`
 - `int $limit [optional] <p>Maximum number of results to return. Default: -1 === no limit</p>`
+- `string $encoding [optional] <p>The encoding of the strings. Default is UTF-8</p>`
 
 **Return:**
 - `string[] <p>An array of strings.</p>`
@@ -3373,7 +3398,7 @@ Get a binary representation of a specific string.
 
 --------
 
-## `static str_to_lines(string $str, bool $remove_empty_values, int|null $remove_short_values): string[]`
+## `static str_to_lines(string $str, bool $remove_empty_values, int|null $remove_short_values, string $encoding): string[]`
 <a href="#voku-php-readme-class-methods">↑</a>
 
 
@@ -3381,13 +3406,14 @@ Get a binary representation of a specific string.
 - `string $str`
 - `bool $remove_empty_values <p>Remove empty values.</p>`
 - `int|null $remove_short_values <p>The min. string length or null to disable</p>`
+- `string $encoding [optional] <p>The encoding of $str. Default is UTF-8</p>`
 
 **Return:**
 - `string[]`
 
 --------
 
-## `static str_to_words(string $str, string $char_list, bool $remove_empty_values, int|null $remove_short_values): list<string>`
+## `static str_to_words(string $str, string $char_list, bool $remove_empty_values, int|null $remove_short_values, string $encoding): list<string>`
 <a href="#voku-php-readme-class-methods">↑</a>
 Convert a string into an array of words.
 
@@ -3398,6 +3424,7 @@ EXAMPLE: <code>UTF8::str_to_words('中文空白 oöäü#s', '#') // array('', '�
 - `string $char_list <p>Additional chars for the definition of "words".</p>`
 - `bool $remove_empty_values <p>Remove empty values.</p>`
 - `int|null $remove_short_values <p>The min. string length or null to disable</p>`
+- `string $encoding [optional] <p>The encoding of the strings. Default is UTF-8</p>`
 
 **Return:**
 - `list<string>`
@@ -3597,7 +3624,7 @@ EXAMPLE: <code>UTF8::strip_tags("<span>κόσμε\xa0\xa1</span>"); // 'κόσ
 
 --------
 
-## `static strip_whitespace(string $str): string`
+## `static strip_whitespace(string $str, string $encoding): string`
 <a href="#voku-php-readme-class-methods">↑</a>
 Strip all whitespace characters. This includes tabs and newline
 characters, as well as multibyte whitespace such as the thin space
@@ -3607,6 +3634,7 @@ EXAMPLE: <code>UTF8::strip_whitespace('   Ο     συγγραφέας  '); // '�
 
 **Parameters:**
 - `string $str`
+- `string $encoding [optional] <p>The encoding of $str. Default is UTF-8</p>`
 
 **Return:**
 - `string`
@@ -4488,7 +4516,7 @@ EXAMPLE: <code>UTF8::to_utf8_string("\u0063\u0061\u0074"); // 'cat'</code>
 
 --------
 
-## `static trim(string $str, string|null $chars): string`
+## `static trim(string $str, string|null $chars, string $encoding): string`
 <a href="#voku-php-readme-class-methods">↑</a>
 Strip whitespace or other characters from the beginning and end of a UTF-8 string.
 
@@ -4502,6 +4530,7 @@ EXAMPLE: <code>UTF8::trim('   -ABC-中文空白-  '); // '-ABC-中文空白-'</c
 **Parameters:**
 - `string $str <p>The string to be trimmed</p>`
 - `string|null $chars [optional] <p>Optional characters to be stripped</p>`
+- `string $encoding [optional] <p>The encoding of the strings. Default is UTF-8</p>`
 
 **Return:**
 - `string <p>The trimmed string.</p>`
@@ -4623,7 +4652,7 @@ EXAMPLE: <code>UTF8::words_limit('fòô bàř fòô', 2, ''); // 'fòô bàř'</
 
 --------
 
-## `static wordwrap(string $str, int<1, max> $width, string $break, bool $cut): string`
+## `static wordwrap(string $str, int<1, max> $width, string $break, bool $cut, string $encoding): string`
 <a href="#voku-php-readme-class-methods">↑</a>
 Wraps a string to a given number of characters
 
@@ -4634,13 +4663,14 @@ EXAMPLE: <code>UTF8::wordwrap('Iñtërnâtiônàlizætiøn', 2, '<br>', true); /
 - `int<1, max> $width [optional] <p>The column width.</p>`
 - `string $break [optional] <p>The line is broken using the optional break parameter.</p>`
 - `bool $cut [optional] <p> If the cut is set to true, the string is always wrapped at or before the specified width. So if you have a word that is larger than the given width, it is broken apart. </p>`
+- `string $encoding [optional] <p>The encoding of the strings. Default is UTF-8</p>`
 
 **Return:**
 - `string <p>The given string wrapped at the specified column.</p>`
 
 --------
 
-## `static wordwrap_per_line(string $str, int<1, max> $width, string $break, bool $cut, bool $add_final_break, non-empty-string|null $delimiter): string`
+## `static wordwrap_per_line(string $str, int<1, max> $width, string $break, bool $cut, bool $add_final_break, non-empty-string|null $delimiter, string $encoding): string`
 <a href="#voku-php-readme-class-methods">↑</a>
 Line-Wrap the string after $limit, but split the string by "$delimiter" before ...
    ... so that we wrap the per line.
@@ -4652,6 +4682,7 @@ Line-Wrap the string after $limit, but split the string by "$delimiter" before .
 - `bool $cut [optional] <p> If the cut is set to true, the string is always wrapped at or before the specified width. So if you have a word that is larger than the given width, it is broken apart. </p>`
 - `bool $add_final_break [optional] <p> If this flag is true, then the method will add a $break at the end of the result string. </p>`
 - `non-empty-string|null $delimiter [optional] <p> You can change the default behavior, where we split the string by newline. </p>`
+- `string $encoding [optional] <p>The encoding of the strings. Default is UTF-8</p>`
 
 **Return:**
 - `string`
