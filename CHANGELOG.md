@@ -1,6 +1,6 @@
 # Changelog
 
-### 7.2.0 (unreleased)
+### 7.2.0 (2026-12-24)
 
 32 methods get an optional parameter `$encoding`, the last one, as the others have it. Without it, nothing changes, except for the fix of more than one `-` below.
 
