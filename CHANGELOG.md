@@ -18,6 +18,7 @@
   - In HTML-ENTITIES, `&lt;` stays an entity in the result.
   - In ASCII, bytes such as those of `ü` are only the same as themselves, also in `strpos()`, `strrpos()` and `substr_count()`: `strstr('äöü x', 'ü', false, 'ASCII')` was the whole string with PHP 8.2+. Without mbstring, `strlen()` and `substr()` count the bytes for the names US-ASCII and 7BIT, too, as with it.
   - `stristr()` and `strrichr()` find the same as `stripos()` and `strripos()`: before PHP 8.3, `stristr("10 \xB5m", '?', false, 'ISO-8859-1')` found the `µ`. ISO-8859-9 has no Turkish rules here, and encodings that only iconv knows no longer throw a `ValueError`.
+  - `stripos()`, `strripos()`, `stristr()` and `strrichr()` do not find a string without a character, such as a byte order mark in UTF-16 with PHP 8, or half of a character in SJIS with PHP 8.0 (`stristr()` gave the whole string).
 - Fix: more than one `-` in the characters of `UTF8::str_to_words()`, `strspn()`, `strcspn()` and `strpbrk()` is no range: `str_to_words('a-b c', '--')` gave a warning and `['']`.
 - Fix: the methods that convert the string to UTF-8 and the result back (see 7.1.7), e.g. `swapCase()`:
   - One letter whose other case the encoding does not have no longer changes other characters, such as compatibility ideographs in CP932 or EUC-KR, to their normalized form.

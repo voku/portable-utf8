@@ -327,6 +327,9 @@ final class Utf8OtherEncodingsTest extends \PHPUnit\Framework\TestCase
         static::assertSame('abc', @UTF8::strrichr('=C3=9Cber abc', 'ABC', false, 'QUOTED-PRINTABLE'));
         // half of a character is no character
         static::assertFalse(UTF8::stristr("\x82\x60\x82\x61", "\x82", false, 'SJIS'));
+        static::assertFalse(UTF8::strrichr("\x82\x60\x82\x61", "\x82", false, 'SJIS'));
+        static::assertFalse(UTF8::stripos("\0a\0b", "\xFE\xFF", 0, 'UTF-16'));
+        static::assertFalse(UTF8::strripos("\0a\0b", "\xFE\xFF", 0, 'UTF-16'));
     }
 
     /**

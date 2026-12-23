@@ -11213,10 +11213,11 @@ final class UTF8
 
         if ($encoding !== 'UTF-8') { // $encoding may not have the other case of a letter
             $encoding = self::normalize_encoding($encoding, 'UTF-8');
-            [$haystack, $needle] = self::convert_strings($haystack, $needle, $encoding);
-            if ($needle === '' && \PHP_VERSION_ID < 80000) {
+            [$haystack, $needle_utf8] = self::convert_strings($haystack, $needle, $encoding);
+            if ($needle_utf8 === '' && $needle !== '') {
                 return false; // no character, e.g. "\n" in UTF-16
             }
+            $needle = $needle_utf8;
         }
 
         if (self::$SUPPORT['mbstring'] === true) {
@@ -12238,7 +12239,11 @@ final class UTF8
 
         if ($encoding !== 'UTF-8') { // $encoding may not have the other case of a letter
             $encoding = self::normalize_encoding($encoding, 'UTF-8');
-            [$haystack, $needle] = self::convert_strings($haystack, $needle, $encoding);
+            [$haystack, $needle_utf8] = self::convert_strings($haystack, $needle, $encoding);
+            if ($needle_utf8 === '' && $needle !== '') {
+                return false; // no character, e.g. "\n" in UTF-16
+            }
+            $needle = $needle_utf8;
         }
 
         //
