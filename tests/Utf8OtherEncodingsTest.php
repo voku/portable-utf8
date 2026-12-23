@@ -68,6 +68,8 @@ final class Utf8OtherEncodingsTest extends \PHPUnit\Framework\TestCase
     }
 
     /**
+     * The result in another encoding is the result in UTF-8, converted.
+     *
      * @dataProvider methodProvider
      *
      * @param string            $method
@@ -101,18 +103,27 @@ final class Utf8OtherEncodingsTest extends \PHPUnit\Framework\TestCase
         }
     }
 
+    /**
+     * The length is the number of characters, not of bytes.
+     */
     public function testStrOffsetGetThrowsForTheLengthInTheEncoding()
     {
         $this->expectException(\OutOfBoundsException::class);
         UTF8::str_offset_get((string) \mb_convert_encoding('äö', 'UTF-16BE', 'UTF-8'), 2, 'UTF-16BE');
     }
 
+    /**
+     * Bytes that are no UTF-8 stay as they are.
+     */
     public function testReplaceFirstAndLastKeepTheOtherBytes()
     {
         static::assertSame("D\xFCsseldorf \xFCber", UTF8::str_replace_first("\xF6", "\xFC", "D\xF6sseldorf \xFCber"));
         static::assertSame("\xFCber D\xFCsseldorf", UTF8::str_replace_last("\xF6", "\xFC", "\xFCber D\xF6sseldorf"));
     }
 
+    /**
+     * str_contains() and its variants ignore the case in the encoding of the string.
+     */
     public function testStrContains()
     {
         static::assertTrue(UTF8::str_contains("zwei \xC4pfel", "\xE4PFEL", false, 'ISO-8859-1'));
@@ -140,6 +151,9 @@ final class Utf8OtherEncodingsTest extends \PHPUnit\Framework\TestCase
         }
     }
 
+    /**
+     * Other names of an encoding work for arrays, too.
+     */
     public function testSubstrReplaceNormalizesTheEncoding()
     {
         foreach (['', 'latin-1', 'ISO'] as $encoding) {

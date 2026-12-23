@@ -13,6 +13,9 @@ use voku\helper\UTF8;
  */
 final class Utf8UndefinedBytesTest extends \PHPUnit\Framework\TestCase
 {
+    /**
+     * A string that is short enough is returned as it is.
+     */
     public function testBytesThatTheEncodingDoesNotHaveStayIfNothingChanges()
     {
         static::assertSame("10 \x8E", UTF8::str_limit_after_word("10 \x8E", 100, '', 'WINDOWS-1254'));
@@ -52,19 +55,28 @@ final class Utf8UndefinedBytesTest extends \PHPUnit\Framework\TestCase
         }
 
         $substitute_character = \mb_substitute_character();
-        foreach (['entity', 'long', 'none', 0x3013] as $character) {
-            \mb_substitute_character(0x3F);
-            \mb_substitute_character($character);
-            $expected = \mb_convert_encoding("a\xFFb", 'UTF-8', 'UTF-8');
+        foreach (['entity', 'long', 'none', 0x2A] as $character) {
+            foreach ([0x3F, 0x3013] as $characterForInvalidBytes) {
+                \mb_substitute_character($characterForInvalidBytes);
+                \mb_substitute_character($character);
 
-            static::assertSame("Caf\xE9", UTF8::ucfirst("caf\xE9", 'ISO-8859-1'));
-            static::assertSame('ab', UTF8::clean("a\xFFb"));
-            static::assertSame($character, \mb_substitute_character());
-            static::assertSame($expected, \mb_convert_encoding("a\xFFb", 'UTF-8', 'UTF-8'));
+                static::assertSame("Caf\xE9", UTF8::ucfirst("caf\xE9", 'ISO-8859-1'));
+                static::assertSame('ab', UTF8::clean("a\xFFb"));
+                static::assertSame($character, \mb_substitute_character());
+
+                if (\is_string($character)) {
+                    \mb_substitute_character('entity');
+                    $expected = $characterForInvalidBytes === 0x3F ? 'a?b' : 'a〓b';
+                    static::assertSame($expected, \mb_convert_encoding("a\xFFb", 'UTF-8', 'UTF-8'));
+                }
+            }
         }
         \mb_substitute_character($substitute_character);
     }
 
+    /**
+     * With ASCII as the encoding, bytes that are no UTF-8 stay as they are.
+     */
     public function testInvalidBytesInAscii()
     {
         foreach (['ASCII', 'us-ascii'] as $encoding) {

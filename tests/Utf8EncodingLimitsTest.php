@@ -54,6 +54,9 @@ final class Utf8EncodingLimitsTest extends \PHPUnit\Framework\TestCase
         static::assertSame('IIi', UTF8::str_titleize('IIi', null, 'ISO-8859-1', false, 'tr'));
     }
 
+    /**
+     * An encoding that neither mbstring nor iconv knows does not matter for valid UTF-8.
+     */
     public function testUnknownEncoding()
     {
         // valid UTF-8 stays as it is, without an exception or a warning
@@ -86,6 +89,9 @@ final class Utf8EncodingLimitsTest extends \PHPUnit\Framework\TestCase
         static::assertSame("fOO \x81\xF0", UTF8::swapCase("Foo \x81\xF0", 'SJIS'));
     }
 
+    /**
+     * A letter whose other case is missing in the encoding is not the same as "?" or as another letter like that.
+     */
     public function testCaseInsensitiveWithLettersThatHaveNoOtherCaseInTheEncoding()
     {
         static::assertNotSame(0, UTF8::strcasecmp("\xB5", "\xFF", 'ISO-8859-1'));
@@ -109,6 +115,9 @@ final class Utf8EncodingLimitsTest extends \PHPUnit\Framework\TestCase
         static::assertSame('-y', UTF8::str_isubstr_after_last_separator('x-INFO-y', 'info', 'ISO-8859-9'));
     }
 
+    /**
+     * The default "…" is used in the encoding of the string, or stays UTF-8.
+     */
     public function testDefaultAddOn()
     {
         static::assertSame("\xFCber\x85", UTF8::str_limit_after_word("\xFCber foo", 5, '…', 'WINDOWS-1252'));
@@ -123,6 +132,9 @@ final class Utf8EncodingLimitsTest extends \PHPUnit\Framework\TestCase
         }
     }
 
+    /**
+     * With ASCII as the encoding, UTF-8 and invalid bytes in the arguments are not lost.
+     */
     public function testAscii()
     {
         static::assertSame('foo–bar', UTF8::str_delimit('foo bar', '–', 'ASCII'));
@@ -131,6 +143,9 @@ final class Utf8EncodingLimitsTest extends \PHPUnit\Framework\TestCase
         static::assertSame("\xE4b", UTF8::strrev("b\xE4", 'ASCII'));
     }
 
+    /**
+     * The names "html" and "us-ascii" are normalized as before.
+     */
     public function testNamesOfEncodingsStay()
     {
         static::assertSame('HTML', UTF8::normalize_encoding('html'));

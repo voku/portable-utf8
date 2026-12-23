@@ -14,6 +14,9 @@ use voku\helper\UTF8;
  */
 final class Utf8SearchInvalidUtf8Test extends \PHPUnit\Framework\TestCase
 {
+    /**
+     * Two different invalid bytes are not the same.
+     */
     public function testAnotherInvalidByteIsNotFound()
     {
         static::assertFalse(UTF8::str_contains("a\xFC", "\xF6", false));
@@ -22,6 +25,9 @@ final class Utf8SearchInvalidUtf8Test extends \PHPUnit\Framework\TestCase
         static::assertFalse(UTF8::str_istarts_with("\xFCa", "\xF6"));
     }
 
+    /**
+     * The case is still ignored if there are invalid bytes in the string.
+     */
     public function testOtherCaseNextToAnInvalidByte()
     {
         static::assertTrue(UTF8::str_contains("GRÜN \xFF", "grün \xFF", false));
@@ -33,6 +39,9 @@ final class Utf8SearchInvalidUtf8Test extends \PHPUnit\Framework\TestCase
         static::assertSame(\PREG_NO_ERROR, \preg_last_error());
     }
 
+    /**
+     * A byte of a character is no match.
+     */
     public function testBytesInsideOfACharacterAreNotFound()
     {
         static::assertFalse(UTF8::str_contains('Grüße', "\xBC", false));
@@ -42,6 +51,9 @@ final class Utf8SearchInvalidUtf8Test extends \PHPUnit\Framework\TestCase
         static::assertSame(\PREG_NO_ERROR, \preg_last_error());
     }
 
+    /**
+     * The position fits to "mb_substr()".
+     */
     public function testPositionAfterAnIncompleteCharacter()
     {
         // "\xE2\x82" is one character for "mb_substr()"

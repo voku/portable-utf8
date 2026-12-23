@@ -106,6 +106,70 @@ $cases = [
     // big-endian without a byte order mark
     ['strcasecmp', ["\0C\0\xE9", "\0C\0\xC9", 'UTF-16'], 0],
     ['swapCase', ["\0C\0\xE9", 'UTF-16'], "\0c\0\xC9"],
+    // the byte order mark is no part of the text, also if there is an invalid byte
+    ['strrev', ["\xFE\xFF\0a\0b", 'UTF-16'], "\0b\0a"],
+    ['strrev', ["\xFF\xFEa\0b\0", 'UTF-16'], "\0b\0a"],
+    ['swapCase', ["\xFE\xFF\0a\0b\0", 'UTF-16'], "\0A\0B\xFF\xFD"],
+    ['swapCase', ["\xFF\xFEa\0b\0\0", 'UTF-16'], "\0A\0B\xFF\xFD"],
+    ['strrev', ["\0\0\xFE\xFF\0\0\0a\0\0\0b", 'UTF-32'], "\0\0\0b\0\0\0a"],
+    ['strrev', ["\xFF\xFE\0\0a\0\0\0b\0\0\0", 'UTF-32'], "\0\0\0b\0\0\0a"],
+    ['swapCase', ["\0C\0\xE9", 'UCS-2'], "\0c\0\xC9"],
+    // iconv would take the byte order of the machine: "\x00\xDF" ("ß") was invalid, and the text was lost
+    ['strlen', ["\0a\0\xDF\0e", 'UTF-16'], 3],
+    ['strlen', ["\xFF\xFEa\0\xDF\0e\0", 'UTF-16'], 3],
+    ['strlen', ["\0\0\0a\0\0\0\xDF", 'UTF-32'], 2],
+    ['strpos', ["\0a\0\xDF\0e", "\0e", 0, 'UTF-16'], 2],
+    ['strpos', ["\xFF\xFEa\0\xDF\0e\0", "\0e", 0, 'UTF-16'], 2],
+    ['substr', ["\0a\0\xDF\0e", 1, 1, 'UTF-16'], "\0\xDF"],
+    ['substr', ["\xFF\xFEa\0\xDF\0e\0", 1, null, 'UTF-16'], "\0\xDF\0e"],
+    // mbstring counts and cuts the bytes of these encodings, also a byte order mark or a part of a character
+    ['strlen', ["\0\0\xFE\xFF\0\0\0a\0", 'UTF-32'], 2],
+    ['substr', ["\xFF\xFEa\0\xDF\0", 1, null, 'UCS-2'], "a\0\xDF\0"],
+    ['substr', ["\0a\0\xDF\0e", -2, -1, 'UCS-2BE'], "\0\xDF"],
+    ['substr', ["\0\0\0a\0\0\xD8\0\0\0\0b", 1, 9, 'UTF-32BE'], "\0\0\xD8\0\0\0\0b"],
+    ['substr', ["\0\0\0a\0\0\0b", 7, null, 'UCS-4'], ''],
+    ['strrpos', ["\0b\0\xDF\0b\0e", "\0b", 0, 'UTF-16'], 2],
+    ['strrpos', ["\0\0\0b\0\0\0\xDF\0\0\0b", "\0\0\0b", 0, 'UTF-32'], 2],
+    ['strrpos', ["b\0\xDF\0b\0", "b\0", 0, 'UTF-16LE'], 2],
+    ['strrpos', ["\xE4b\xDFb", 'b', 0, 'ISO-8859-1'], 3],
+    ['ucfirst', ["\0a\0\xDF\0e", 'UTF-16'], "\0A\0\xDF\0e"],
+    ['remove_iright', ["\0a\0\xDF\0e", "\0E", 'UTF-16'], "\0a\0\xDF"],
+    ['remove_ileft', ["\0\0\0a\0\0\0\xDF", "\0\0\0A", 'UTF-32'], "\0\0\0\xDF"],
+    ['remove_ileft', ["a\0\0\0\xDF\0\0\0", "A\0\0\0", 'UTF-32LE'], "\xDF\0\0\0"],
+    // the whole needle, not only its first character
+    ['strrchr', ['fooBärBaz', 'Bär'], 'BärBaz'],
+    ['strrichr', ['fooBärBaz', 'BÄR'], 'BärBaz'],
+    ['str_isubstr_last', ["foo\xE4Bb\xE4", "\xC4b", true, 'ISO-8859-1'], 'foo'],
+    ['strrchr', ['fooBarBaz', 'Bar', false, 'ASCII'], 'BarBaz'],
+    ['strrichr', ['ä1b1c', '1', false, 'ASCII'], '1c'],
+    // the bytes of the needle inside of another character: not found
+    ['strpos', ["\0a\0b", "a\0", 0, 'UTF-16BE'], false],
+    ['strpos', ["C:\x94\x5C", '\\', 0, 'SJIS'], false],
+    ['between', ["{{\x94\x5C", '\\', '\\', 0, 'SJIS'], ''],
+    // negative offsets
+    ['strpos', ['äöüab', 'b', -2], 4],
+    ['strpos', ["\0\xE4\0a\0b", "\0b", -2, 'UTF-16'], 2],
+    ['strrpos', ['äbcäbc', 'bc', -1], 4],
+    ['strrpos', ['äbcäbc', 'bc', -3], 1],
+    // a code point as needle
+    ['strpos', ["\x93\xFAa", 0x65E5, 0, 'SJIS'], 0],
+    ['strrpos', ["\xE4b\xE4", 0xE4, 0, 'ISO-8859-1'], 2],
+    ['strrpos', ["\0a\0b\0c", 0x62, 0, 'UTF-16'], 1],
+    ['strpos', ['abc', 0x20AC, 0, 'ISO-8859-1'], false],
+    // the largest numbers
+    ['substr', ["\0\0\0a\0\0\0b", 1, \PHP_INT_MAX, 'UTF-32'], "\0\0\0b"],
+    ['substr', ["\0a\0b", \PHP_INT_MAX, 1, 'UCS-2'], ''],
+    ['strlen', ["\0a\0\xDF", 'UCS2'], 2],
+    // one invalid byte after an escape sequence
+    ['strlen', ["\x1B\$BF|K\\8l\x1B(B\xFF", 'ISO-2022-JP'], 4],
+    ['str_truncate', ["\x1B\$BF|K\\8l\x1B(B abc\xFF", 6, '', 'ISO-2022-JP'], "\x1B\$BF|K\\8l\x1B(B ab"],
+    // a part of a character is U+FFFD, and the other characters stay
+    ['strlen', ["\0a\0b\xD8\x3D", 'UTF-16BE'], 3],
+    ['substr', ["\0a\0b\xD8\x3D", 0, 2, 'UTF-16BE'], "\0a\0b"],
+    ['substr', ["\xE4\x81\xDF", 1, null, 'WINDOWS-1252'], "\x81\xDF"],
+    ['ucfirst', ["\xE4\x81\xDF", 'WINDOWS-1252'], "\xC4\x81\xDF"],
+    ['strrichr', ["\0a\0b", "\xFE\xFF\0c", true, 'UCS-2'], false],
+    ['strrichr', ["\0a\0b\0c", "\xFE\xFF\0B", true, 'UCS-2'], "\0a"],
     // iconv knows this encoding, so there is no warning (see the error handler)
     ['str_substr_after_first_separator', ["Caf\xE9 M\xFCnchen", "f\xE9", 'ISO-8859-1'], " M\xFCnchen"],
 ];

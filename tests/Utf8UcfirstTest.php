@@ -80,6 +80,9 @@ final class Utf8UcfirstTest extends \PHPUnit\Framework\TestCase
         static::assertSame('Öäü', UTF8::ucwords('öäü'));
     }
 
+    /**
+     * Every ASCII character, alone and in front of other characters.
+     */
     public function testAsciiCharacters()
     {
         for ($i = 0; $i < 0x80; ++$i) {
@@ -88,6 +91,9 @@ final class Utf8UcfirstTest extends \PHPUnit\Framework\TestCase
         }
     }
 
+    /**
+     * Only the first character changes.
+     */
     public function testInvalidBytesAfterTheFirstCharacter()
     {
         // "mb_substr()" replaces them by "?" (PHP 8.3+)

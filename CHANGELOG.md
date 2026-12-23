@@ -26,7 +26,12 @@ Fixes that [voku/Stringy](https://github.com/voku/Stringy) and other packages ne
 - Fix: `UTF8::lcfirst()`, `ucfirst()`, `str_camelize()`, `str_delimit()`, `str_snakeize()`, `str_titleize()` and `substr_count_simple()` use `UTF8::strtolower()` / `strtoupper()` and so at least the case mappings of Unicode 15.1 on every PHP version. Before PHP 8.3 they called `mb_strtolower()` / `mb_strtoupper()` directly. `str_titleize('ΩΣ')` is `'Ως'`, also with PHP 8.3+.
 - Fix: `UTF8::ucfirst()`, `lcfirst()`, `str_humanize()`, `remove_left()` and `remove_right()` keep invalid bytes after a valid first character with PHP 8.3+, too, instead of replacing them by "?".
 - Fix: `UTF8::str_camelize()` and `str_upper_camelize()` of invalid UTF-8 give "?" for the invalid bytes on every PHP version. Before PHP 8.3 the result was mostly `''`.
-- Fix: `UTF8::substr()` without mbstring gives a warning only for an encoding that iconv does not know, either.
+- Fix: `UTF8::substr()` without mbstring no longer gives a warning for an encoding that iconv knows.
+- Fix: without mbstring, `strlen()`, `substr()`, `strpos()`, `strrpos()`, `strrchr()` and `strrichr()`, and with them many other methods, give the same results as with it in these cases:
+  - **UTF-16, UTF-32, UCS-2 and UCS-4** are big-endian if there is no byte order mark. Before, it was the byte order of the machine: `ucfirst()` of `straße` in UTF-16 gave only `S`. A part of a character in such a string no longer makes the whole result empty.
+  - **The position in another encoding than UTF-8** counts the characters of this encoding: `strrpos()` in UTF-16 gave 0 or the number of bytes. `strpos()` does not find the bytes of the needle inside of another character: in SJIS, `\` was found in `能`. A code point as `$needle` works in every encoding.
+  - **A negative `$offset`** of `strpos()` and `strrpos()`: `strpos('äöüab', 'b', -2)` was 1, now 4, and `strrpos('äbcäbc', 'bc', -1)` was 1, now 4.
+  - **`strrchr()` and `strrichr()`** search the whole needle, not only its first character: `strrchr('fooBärBaz', 'Bär')` was `'Baz'`, now `'BärBaz'`. So `str_isubstr_last()` finds the right place, too.
 - Docs: 0 and negative numbers are allowed for `$index` of `char_at()` and `str_offset_get()`, `$n` of `first_char()`, `$length` of `str_limit()`, `str_limit_after_word()` and `str_limit_in_byte()`, and `$limit` of `words_limit()`, as these methods always worked: the type is `int`, no longer `int<1, max>`. `$tab_length` of `spaces_to_tabs()` can be 0. `str_delimit()` can give `''` for a string that is not empty, e.g. for `' '`.
 
 **Faster**, measured in CPU instructions on PHP 8.3 with [voku/portable-utf8-benchmark](https://github.com/voku/portable-utf8-benchmark):

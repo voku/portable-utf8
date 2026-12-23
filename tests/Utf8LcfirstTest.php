@@ -47,6 +47,9 @@ final class Utf8LcfirstTest extends \PHPUnit\Framework\TestCase
         static::assertSame($lcfirst, u::lcfirst($str));
     }
 
+    /**
+     * Every ASCII character, alone and in front of other characters.
+     */
     public function testAsciiCharacters()
     {
         for ($i = 0; $i < 0x80; ++$i) {
@@ -55,6 +58,9 @@ final class Utf8LcfirstTest extends \PHPUnit\Framework\TestCase
         }
     }
 
+    /**
+     * Only the first character changes.
+     */
     public function testInvalidBytesAfterTheFirstCharacter()
     {
         // "mb_substr()" replaces them by "?" (PHP 8.3+)

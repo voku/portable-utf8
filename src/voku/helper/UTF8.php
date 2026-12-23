@@ -41,6 +41,17 @@ final class UTF8
     private const ASCII_UPPER = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
 
     /**
+     * The encodings with a fixed number of bytes: mbstring counts and cuts these bytes, also a byte order mark.
+     *
+     * @var array<string, int>
+     */
+    private const BYTES_PER_CHARACTER = [
+        'UCS-2' => 2, 'UCS-2BE' => 2, 'UCS-2LE' => 2,
+        'UCS-4' => 4, 'UCS-4BE' => 4, 'UCS-4LE' => 4,
+        'UTF-32' => 4, 'UTF-32BE' => 4, 'UTF-32LE' => 4,
+    ];
+
+    /**
      * For UTF8::swapCase(): blocks and single characters with letters whose other case has another number of bytes
      * (e.g. "ı" -> "I", "ﬁ" -> "FI", "Ⱥ" -> "ⱥ") or that have both a lower- and an uppercase (the titlecase "ǅ").
      */
@@ -931,11 +942,11 @@ final class UTF8
         if ($to === 'UTF-8' && self::$SUPPORT['mbstring'] === true) {
             // bytes that $from does not define are no "?" of the text
             $substitute_character = \mb_substitute_character();
+            $last_substitute_character = \is_string($substitute_character) ? self::last_substitute_character() : null;
             \mb_substitute_character(0xFFFD);
             $return = self::convert_mbstring($str, $from, $to);
-            if (\is_string($substitute_character)) {
-                // with "long" and "entity", mbstring still takes the last character for invalid bytes: this is the default
-                \mb_substitute_character(0x3F);
+            if ($last_substitute_character !== null) {
+                \mb_substitute_character($last_substitute_character);
             }
             \mb_substitute_character($substitute_character);
         } else {
@@ -945,26 +956,46 @@ final class UTF8
             return $return;
         }
 
-        // big-endian without a byte order mark, as in mbstring: iconv takes the byte order of the machine
-        if (\in_array($to, ['UTF-16', 'UTF-32'], true)) {
+        // big-endian, or what the byte order mark says, as in mbstring: iconv takes the byte order of the machine
+        $marks = ['UTF-16' => "\xFE\xFF", 'UCS-2' => "\xFE\xFF", 'UTF-32' => "\0\0\xFE\xFF", 'UCS-4' => "\0\0\xFE\xFF"];
+        if (isset($marks[$to])) {
             $to .= 'BE';
-        } elseif (\in_array($from, ['UTF-16', 'UTF-32'], true) && \strncmp($str, "\xFF\xFE", 2) !== 0) {
-            $from .= 'BE';
+        } elseif (isset($marks[$from])) {
+            $mark = $marks[$from];
+            $start = (string) \substr($str, 0, \strlen($mark));
+            $from .= $start === \strrev($mark) ? 'LE' : 'BE';
+            if ($start === $mark || $start === \strrev($mark)) {
+                $str = (string) \substr($str, \strlen($mark));
+            }
         }
 
-        /** @noinspection PhpUsageOfSilenceOperatorInspection - a notice for an unknown encoding or character */
+        /** @noinspection PhpUsageOfSilenceOperatorInspection */
+        // skipcq: PHP-W1078 - a notice for an unknown encoding (PHP 8: a warning) or character, "false" is handled below
         $return = @\iconv($from, $to, $str);
         if ($return !== false) {
             return $return;
         }
 
+        // the bytes of the shortest character
+        $unit = \preg_match('/^(?:UTF-|UCS-)(16|32|2|4)/', $from, $match) === 1 ? ['16' => 2, '2' => 2, '32' => 4, '4' => 4][$match[1]] : 1;
+
         /** @noinspection PhpUsageOfSilenceOperatorInspection */
-        if (@\iconv($from, $to, '') === false) {
+        // skipcq: PHP-W1078 - the same for an unknown encoding (the polyfill of iconv accepts every encoding for '')
+        if (@\iconv($from, $to, $unit === 1 ? 'a' : "\0\0\0\0") === false) {
             // an unknown encoding, e.g. "utf8mb4": valid UTF-8 stays as it is
             if (\preg_match('//u', $str) === 1) {
                 return $str;
             }
             self::reset_preg_last_error();
+
+            if (self::$SUPPORT['mbstring'] === false) {
+                /**
+                 * @psalm-suppress ImpureFunctionCall - this is only a warning
+                 */
+                \trigger_error('UTF8 without mbstring cannot handle "' . $from . '" encoding', \E_USER_WARNING);
+
+                return $str;
+            }
 
             // otherwise an exception on PHP 8, and a warning on PHP 7
             $return = \mb_convert_encoding($str, $to, $from);
@@ -983,10 +1014,20 @@ final class UTF8
             return $return;
         }
 
+        // these encodings have only 7-bit bytes, and an escape sequence is for all characters after it
+        if (\preg_match('/^(?:UTF-7|ISO-2022-|HZ)/', $from) === 1) {
+            /** @noinspection PhpUsageOfSilenceOperatorInspection */
+            // skipcq: PHP-W1078 - the same for the whole string
+            $return_tmp = @\iconv($from, $to, (string) \preg_replace('/[\x80-\xFF]/', '?', $str));
+            if ($return_tmp !== false) {
+                return $return_tmp;
+            }
+        }
+
         // the shortest sequence of bytes that is a character, otherwise one byte (UTF-16: two, UTF-32: four) is invalid
-        $unit = \preg_match('/^(?:UTF-|UCS-)(16|32|2|4)/', $from, $match) === 1 ? ['16' => 2, '2' => 2, '32' => 4, '4' => 4][$match[1]] : 1;
         for ($i = 0, $length = \strlen($str); $i < $length; $i += $bytes) {
             for ($bytes = $unit; $bytes <= 4; $bytes += $unit) {
+                // skipcq: PHP-W1078 - the same for a character
                 $chr = @\iconv($from, $to, \substr($str, $i, $bytes));
                 if ($chr !== false) {
                     $return .= $chr;
@@ -1132,17 +1173,18 @@ final class UTF8
     {
         $utf8 = self::chr($code_point);
 
-        // without mbstring, the needle stays UTF-8: the searches do not use $encoding then (or warn about it)
-        if ($utf8 === null || self::$SUPPORT['mbstring'] !== true) {
-            return $utf8;
-        }
-
-        if ($encoding !== 'UTF-8' && $encoding !== 'CP850') {
+        if ($utf8 !== null && $encoding !== 'UTF-8' && $encoding !== 'CP850') {
             $encoding = self::normalize_encoding($encoding, 'UTF-8');
         }
 
-        if ($encoding === 'UTF-8') {
+        if ($utf8 === null || $encoding === 'UTF-8') {
             return $utf8;
+        }
+
+        if (self::$SUPPORT['mbstring'] === false) {
+            $chr = self::convert_string($utf8, 'UTF-8', $encoding);
+
+            return self::convert_string($chr, $encoding, 'UTF-8') === $utf8 ? $chr : null;
         }
 
         $chr = (string) \mb_convert_encoding($utf8, $encoding, 'UTF-8');
@@ -5219,6 +5261,8 @@ final class UTF8
             'CP1258'      => 'WINDOWS-1258',
             'WIN1258'     => 'WINDOWS-1258',
             'WINDOWS1258' => 'WINDOWS-1258',
+            'UCS2'        => 'UCS-2',
+            'UCS4'        => 'UCS-4',
             'UTF16'       => 'UTF-16',
             'UTF32'       => 'UTF-32',
             'UTF8'        => 'UTF-8',
@@ -6140,13 +6184,20 @@ final class UTF8
             \function_exists('mb_scrub') // e.g. "disable_functions" without the polyfill: PCRE below
         ) {
             $substitute_character = \mb_substitute_character();
-            \mb_substitute_character($replacement === '' ? 'none' : 0xFFFD);
+            $last_substitute_character = null;
+            if ($replacement === '') {
+                \mb_substitute_character('none');
+            } else {
+                $last_substitute_character = \is_string($substitute_character) ? self::last_substitute_character() : null;
+                \mb_substitute_character(0xFFFD);
+            }
+
             try {
                 $result = \mb_scrub($str, 'UTF-8');
             } finally {
                 // the setting is for the whole request: restore it also if "mb_scrub()" throws (e.g. disabled)
-                if (\is_string($substitute_character)) {
-                    \mb_substitute_character(0x3F); // see "convert_string()"
+                if ($last_substitute_character !== null) {
+                    \mb_substitute_character($last_substitute_character);
                 }
                 \mb_substitute_character($substitute_character);
             }
@@ -7691,7 +7742,7 @@ final class UTF8
         // the default "…" is one character, also if it stays UTF-8
         $length -= $str_add_on === '…' ? 1 : (int) self::strlen($str_add_on, $encoding);
 
-        return ((string) self::substr($str, 0, \max(0, $length), $encoding)) . self::add_on_in_encoding($str_add_on, $encoding);
+        return self::substr($str, 0, \max(0, $length), $encoding) . self::add_on_in_encoding($str_add_on, $encoding);
     }
 
     /**
@@ -7785,7 +7836,7 @@ final class UTF8
         }
 
         if (\mb_substr($str, $length - 1, 1, 'UTF-8') === ' ') {
-            return ((string) \mb_substr($str, 0, $length - 1, 'UTF-8')) . $str_add_on;
+            return \mb_substr($str, 0, $length - 1, 'UTF-8') . $str_add_on;
         }
 
         $str = \mb_substr($str, 0, $length, 'UTF-8');
@@ -7794,7 +7845,7 @@ final class UTF8
         $new_str = \implode(' ', $array);
 
         if ($new_str === '') {
-            return ((string) \mb_substr($str, 0, $length - 1, 'UTF-8')) . $str_add_on;
+            return \mb_substr($str, 0, $length - 1, 'UTF-8') . $str_add_on;
         }
 
         return $new_str . $str_add_on;
@@ -9097,6 +9148,24 @@ final class UTF8
         }
 
         return [self::invalid_bytes_as_characters($str), self::invalid_bytes_as_characters($substring)];
+    }
+
+    /**
+     * The character that mbstring takes for invalid bytes if the application has set "entity" (PHP 8: also "long"): the
+     * last one that was set before, which "mb_substitute_character()" does not tell.
+     *
+     * Call it only to restore this character: the setting is "entity" afterwards.
+     *
+     * @return int
+     */
+    private static function last_substitute_character(): int
+    {
+        \mb_substitute_character('entity');
+        $chr = (string) \mb_convert_encoding("\xFF", 'UTF-8', 'UTF-8');
+        $code_point = $chr === '' ? 0x3F : (int) self::ord($chr);
+
+        // the ini setting can have a surrogate, and on PHP 7 also 0: "mb_substitute_character()" refuses them
+        return ($code_point >= 0xD800 && $code_point <= 0xDFFF) || ($code_point === 0 && \PHP_VERSION_ID < 80000) ? 0x3F : $code_point;
     }
 
     /**
@@ -10929,7 +10998,8 @@ final class UTF8
             }
 
             try {
-                /** @noinspection PhpUsageOfSilenceOperatorInspection - PHP 7: a warning and false for an unknown encoding */
+                /** @noinspection PhpUsageOfSilenceOperatorInspection */
+                // skipcq: PHP-W1078 - PHP 7 gives a warning for an unknown encoding, "false" is handled below
                 $return_tmp = @\mb_strlen($str, $encoding);
             } catch (\ValueError $exception) {
                 $return_tmp = false;
@@ -10975,10 +11045,18 @@ final class UTF8
             &&
             self::$SUPPORT['iconv'] === true
         ) {
-            $return_tmp = \iconv_strlen($str, $encoding);
+            if (isset(self::BYTES_PER_CHARACTER[$encoding])) {
+                return \intdiv(\strlen($str), self::BYTES_PER_CHARACTER[$encoding]); // as in mbstring
+            }
+
+            /** @noinspection PhpUsageOfSilenceOperatorInspection - a notice for an unknown encoding or character */
+            // skipcq: PHP-W1078 - "false" is handled below (UTF-16: iconv would take the byte order of the machine)
+            $return_tmp = $encoding === 'UTF-16' ? false : @\iconv_strlen($str, $encoding);
             if ($return_tmp !== false) {
                 return $return_tmp;
             }
+
+            $str = self::convert_string($str, $encoding, 'UTF-8'); // with a replacement for each invalid character
         }
 
         //
@@ -11307,36 +11385,8 @@ final class UTF8
             return \strpos($haystack, $needle, $offset);
         }
 
-        if (
-            $encoding !== 'UTF-8'
-            &&
-            self::$SUPPORT['iconv'] === false
-            &&
-            self::$SUPPORT['mbstring'] === false
-        ) {
-            /**
-             * @psalm-suppress ImpureFunctionCall - this is only a warning
-             */
-            \trigger_error('UTF8::strpos() without mbstring / iconv cannot handle "' . $encoding . '" encoding', \E_USER_WARNING);
-        }
-
-        //
-        // fallback via iconv (not for UTF-8: the vanilla code below is much faster than "iconv_*()" with glibc)
-        //
-
-        if (
-            $encoding !== 'UTF-8'
-            &&
-            $offset >= 0 // iconv_strpos() can't handle negative offset
-            &&
-            self::$SUPPORT['iconv'] === true
-        ) {
-            // ignore invalid negative offset to keep compatibility
-            // with php < 5.5.35, < 5.6.21, < 7.0.6
-            $return_tmp = \iconv_strpos($haystack, $needle, $offset > 0 ? $offset : 0, $encoding);
-            if ($return_tmp !== false) {
-                return $return_tmp;
-            }
+        if ($encoding !== 'UTF-8') {
+            [$haystack, $needle] = self::convert_strings($haystack, $needle, $encoding);
         }
 
         //
@@ -11352,26 +11402,18 @@ final class UTF8
         // fallback via vanilla php
         //
 
-        $haystack_tmp = self::substr($haystack, $offset, null, $encoding);
-        if ($haystack_tmp === false) {
-            $haystack_tmp = '';
-        }
-        $haystack = (string) $haystack_tmp;
-
         if ($offset < 0) {
-            $offset = 0;
+            $offset = \max(0, (int) self::strlen($haystack) + $offset);
         }
+
+        $haystack = (string) self::substr($haystack, $offset);
 
         $pos = \strpos($haystack, $needle);
         if ($pos === false) {
             return false;
         }
 
-        if ($pos) {
-            return $offset + (int) self::strlen(\substr($haystack, 0, $pos), $encoding);
-        }
-
-        return $offset + 0;
+        return $offset + (int) self::strlen(\substr($haystack, 0, $pos));
     }
 
     /**
@@ -11498,68 +11540,8 @@ final class UTF8
         }
 
         //
-        // fallback for binary || ascii only
-        //
-
-        if (
-            !$before_needle
-            &&
-            (
-                $encoding === 'CP850'
-                ||
-                $encoding === 'ASCII'
-            )
-        ) {
-            return \strrchr($haystack, $needle);
-        }
-
-        if (
-            $encoding !== 'UTF-8'
-            &&
-            self::$SUPPORT['mbstring'] === false
-        ) {
-            /**
-             * @psalm-suppress ImpureFunctionCall - this is only a warning
-             */
-            \trigger_error('UTF8::strrchr() without mbstring cannot handle "' . $encoding . '" encoding', \E_USER_WARNING);
-        }
-
-        //
-        // fallback via iconv (not for UTF-8: the vanilla code below is much faster than "iconv_*()" with glibc)
-        //
-
-        if (
-            $encoding !== 'UTF-8'
-            &&
-            self::$SUPPORT['iconv'] === true
-        ) {
-            $needle_tmp = self::substr($needle, 0, 1, $encoding);
-            if ($needle_tmp === false) {
-                return false;
-            }
-            $needle = $needle_tmp;
-
-            $pos = \iconv_strrpos($haystack, $needle, $encoding);
-            if ($pos === false) {
-                return false;
-            }
-
-            if ($before_needle) {
-                return self::substr($haystack, 0, $pos, $encoding);
-            }
-
-            return self::substr($haystack, $pos, null, $encoding);
-        }
-
-        //
         // fallback via vanilla php
         //
-
-        $needle_tmp = self::substr($needle, 0, 1, $encoding);
-        if ($needle_tmp === false) {
-            return false;
-        }
-        $needle = $needle_tmp;
 
         $pos = self::strrpos($haystack, $needle, 0, $encoding);
         if ($pos === false) {
@@ -11747,13 +11729,8 @@ final class UTF8
         // fallback via vanilla php
         //
 
-        $needle_tmp = self::substr($needle, 0, 1, $encoding);
-        if ($needle_tmp === false) {
-            return false;
-        }
-        $needle = $needle_tmp;
-
-        $pos = self::strripos($haystack, $needle, 0, $encoding);
+        // for ASCII, "UTF8::strripos()" counts the characters of valid UTF-8, but "UTF8::substr()" the bytes
+        $pos = $encoding === 'ASCII' ? \strripos($haystack, $needle) : self::strripos($haystack, $needle, 0, $encoding);
         if ($pos === false) {
             return false;
         }
@@ -12004,15 +11981,8 @@ final class UTF8
             return \strrpos($haystack, $needle, $offset);
         }
 
-        if (
-            $encoding !== 'UTF-8'
-            &&
-            self::$SUPPORT['mbstring'] === false
-        ) {
-            /**
-             * @psalm-suppress ImpureFunctionCall - this is only a warning
-             */
-            \trigger_error('UTF8::strrpos() without mbstring cannot handle "' . $encoding . '" encoding', \E_USER_WARNING);
+        if ($encoding !== 'UTF-8') {
+            [$haystack, $needle] = self::convert_strings($haystack, $needle, $encoding);
         }
 
         //
@@ -12027,19 +11997,13 @@ final class UTF8
         // fallback via vanilla php
         //
 
-        $haystack_tmp = null;
         if ($offset > 0) {
-            $haystack_tmp = self::substr($haystack, $offset);
+            $haystack = (string) self::substr($haystack, $offset);
         } elseif ($offset < 0) {
-            $haystack_tmp = self::substr($haystack, 0, $offset);
+            // the needle must start at this position or before it
+            $length = $offset + (int) self::strlen($needle);
+            $haystack = $length < 0 ? (string) self::substr($haystack, 0, $length) : $haystack;
             $offset = 0;
-        }
-
-        if ($haystack_tmp !== null) {
-            if ($haystack_tmp === false) {
-                $haystack_tmp = '';
-            }
-            $haystack = (string) $haystack_tmp;
         }
 
         $pos = \strrpos($haystack, $needle);
@@ -12767,6 +12731,16 @@ final class UTF8
             }
         }
 
+        if (self::$SUPPORT['iconv'] === true && isset(self::BYTES_PER_CHARACTER[$encoding])) { // as in mbstring
+            $bytes = self::BYTES_PER_CHARACTER[$encoding];
+            $str_length = \intdiv(\strlen($str), $bytes);
+            $offset = $offset < 0 ? \max(0, $str_length + $offset) : \min($offset, $str_length + 1);
+            $length = $length ?? $str_length + 1; // also a part of a character at the end
+            $length = $length < 0 ? \max(0, $str_length - $offset + $length) : \min($length, $str_length + 1);
+
+            return (string) \substr($str, $offset * $bytes, $length * $bytes);
+        }
+
         // otherwise we need the string-length
         $str_length = 0;
         if (
@@ -12825,9 +12799,19 @@ final class UTF8
             self::$SUPPORT['iconv'] === true
         ) {
             /** @noinspection PhpUsageOfSilenceOperatorInspection - a notice for an unknown encoding or character */
-            $return_tmp = @\iconv_substr($str, $offset, $length, $encoding);
+            $return_tmp = $encoding === 'UTF-16' ? false : @\iconv_substr($str, $offset, $length, $encoding); // see "strlen()"
             if ($return_tmp !== false) {
                 return $return_tmp;
+            }
+
+            if (self::$SUPPORT['mbstring'] === false) {
+                $str_utf8 = self::convert_string($str, $encoding, 'UTF-8');
+                if (self::strlen($str_utf8) === \strlen($str)) { // one byte for each character: also the undefined ones stay
+                    return (string) \substr($str, $offset, $length);
+                }
+
+                // with a replacement for each invalid character
+                return self::convert_string((string) self::substr($str_utf8, $offset, $length), 'UTF-8', $encoding);
             }
         }
 

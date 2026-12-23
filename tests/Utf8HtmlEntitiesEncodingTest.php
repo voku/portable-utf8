@@ -90,6 +90,9 @@ final class Utf8HtmlEntitiesEncodingTest extends \PHPUnit\Framework\TestCase
         static::assertSame('c&yuml;ba', UTF8::strrev("ab\xFFc", $encoding));
     }
 
+    /**
+     * All names of the encoding.
+     */
     public function htmlEncodingProvider(): array
     {
         return [['HTML-ENTITIES'], ['HTML'], ['html']];

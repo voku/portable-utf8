@@ -33,6 +33,9 @@ final class Utf8SwapCaseTest extends \PHPUnit\Framework\TestCase
         static::assertSame([], $wrong);
     }
 
+    /**
+     * Mappings to more than one character, title case and the Final Sigma.
+     */
     public function testTextWithSpecialCharacters()
     {
         static::assertSame('sTRASSE i̇STANBUL ǆUNGLA IX', UTF8::swapCase('Straße İstanbul ǅungla ıx'));
@@ -40,6 +43,9 @@ final class Utf8SwapCaseTest extends \PHPUnit\Framework\TestCase
         static::assertSame("προσ\u{1F7D}που το\u{1F7A}ς ασS", UTF8::swapCase("ΠΡΟΣ\u{1FFB}ΠΟΥ ΤΟ\u{1FEA}Σ ΑΣſ"));
     }
 
+    /**
+     * Invalid bytes stay where they are, unless $clean_utf8 is set.
+     */
     public function testInvalidUtf8StaysAsItIs()
     {
         static::assertSame("FOO\xFFbar\xC3", UTF8::swapCase("foo\xFFBAR\xC3"));

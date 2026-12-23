@@ -103,6 +103,9 @@ final class Utf8CaseMappingTest extends \PHPUnit\Framework\TestCase
         }
     }
 
+    /**
+     * The first letter and the rest of each word have their own mappings, and ASCII gives the same result on its own path.
+     */
     public function testStrTitleize()
     {
         // one mapping for the first letter, not lowercase and then uppercase ("i̇" -> "İ", two characters)

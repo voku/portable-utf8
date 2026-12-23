@@ -13,6 +13,9 @@ use voku\helper\UTF8;
  */
 final class Utf8StringZeroTest extends \PHPUnit\Framework\TestCase
 {
+    /**
+     * "0" is a word like every other.
+     */
     public function testZeroAsWord()
     {
         static::assertSame('0 foo 0', UTF8::lcwords('0 Foo 0'));
@@ -24,6 +27,9 @@ final class Utf8StringZeroTest extends \PHPUnit\Framework\TestCase
         static::assertSame('Foo0Bar', UTF8::str_titleize('foo0bar', null, 'UTF-8', false, null, false, true, '0'));
     }
 
+    /**
+     * "0" is searched, and only an empty string is never found.
+     */
     public function testZeroAsNeedle()
     {
         static::assertTrue(UTF8::str_contains_all('10', ['1', '0']));
@@ -35,6 +41,9 @@ final class Utf8StringZeroTest extends \PHPUnit\Framework\TestCase
         static::assertFalse(UTF8::str_contains_any('1', ['', '0']));
     }
 
+    /**
+     * "0" is removed, and an empty string removes nothing.
+     */
     public function testZeroAsPrefixAndSuffix()
     {
         static::assertSame('1 0', UTF8::remove_left('01 0', '0'));
@@ -48,6 +57,9 @@ final class Utf8StringZeroTest extends \PHPUnit\Framework\TestCase
         }
     }
 
+    /**
+     * "0" always gives the same identifier.
+     */
     public function testZeroAsCssIdentifier()
     {
         // before, "0" gave a new random identifier on every call, like an empty string

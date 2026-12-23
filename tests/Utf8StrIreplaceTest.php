@@ -175,6 +175,9 @@ final class Utf8StrIreplaceTest extends \PHPUnit\Framework\TestCase
         static::assertSame($replaced, u::str_ireplace("lI\nzÆ", 'lise', $str));
     }
 
+    /**
+     * "$1" and "\1" in the replacement are text.
+     */
     public function testReplacementIsNoBackReference()
     {
         static::assertSame('Preis: $10, \\1 €', UTF8::str_ireplace('X', '$10, \\1 €', 'Preis: x'));
@@ -182,6 +185,9 @@ final class Utf8StrIreplaceTest extends \PHPUnit\Framework\TestCase
         static::assertSame(['$1'], UTF8::str_ireplace('Ä', '$1', ['ä']));
     }
 
+    /**
+     * Invalid UTF-8 in one of the arguments does not remove the string.
+     */
     public function testInvalidUtf8()
     {
         // an invalid needle is not in a valid string
@@ -212,6 +218,9 @@ final class Utf8StrIreplaceTest extends \PHPUnit\Framework\TestCase
         static::assertSame(\PREG_NO_ERROR, \preg_last_error());
     }
 
+    /**
+     * An object with __toString() as the subject: the string on PHP 7, a TypeError on PHP 8.
+     */
     public function testObjectAsSubject()
     {
         if (\PHP_VERSION_ID >= 80000) {
@@ -223,6 +232,9 @@ final class Utf8StrIreplaceTest extends \PHPUnit\Framework\TestCase
         static::assertSame(1, $count);
     }
 
+    /**
+     * A needle that PCRE can not compile does not stop the others.
+     */
     public function testNeedleThatIsTooLongForPcre()
     {
         $needle = \str_repeat('a', 40000);
@@ -230,6 +242,9 @@ final class Utf8StrIreplaceTest extends \PHPUnit\Framework\TestCase
         static::assertSame(\PREG_NO_ERROR, \preg_last_error());
     }
 
+    /**
+     * preg_last_error() is about the calls of the application.
+     */
     public function testInvalidNeedleLeavesNoError()
     {
         static::assertSame([], u::str_ireplace("\xFF", 'x', []));
