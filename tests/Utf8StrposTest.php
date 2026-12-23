@@ -34,6 +34,39 @@ final class Utf8StrposTest extends \PHPUnit\Framework\TestCase
         static::assertSame(15, u::stripos($str, 'æ', 0, 'UTF-8', true));
     }
 
+    /**
+     * PHP 8.0 - 8.3 read the memory behind the string, if the last character is not complete: a random position, or a
+     * crash.
+     */
+    public function testOffsetAtTheEndOfAnIncompleteLastCharacter()
+    {
+        foreach (["\xC3", "\xE4", "\xE4\xB8", "\xF0", "\xF0\x9F", "\xF0\x9F\x98"] as $incomplete) {
+            foreach (['a', 'aaaa', 'Ein Text ', '日本語'] as $text) {
+                $str = $text . $incomplete;
+                $length = (int) \mb_strlen($text, 'UTF-8');
+                $message = \bin2hex($str);
+
+                foreach (['z', 'a', ' ', "\0", 'zz'] as $needle) {
+                    static::assertFalse(u::strpos($str, $needle, $length + 1), $message);
+                    static::assertFalse(u::strrpos($str, $needle, $length + 1), $message);
+                }
+                static::assertFalse(u::strpos($str, 'z', $length), $message);
+                static::assertFalse(u::strrpos($str, 'z', -1), $message);
+
+                // the part of the character is still found
+                static::assertSame($length, u::strpos($str, $incomplete, $length), $message);
+                static::assertSame($length, u::strrpos($str, $incomplete, $length), $message);
+                static::assertSame($length - 1, u::strrpos($str, (string) \mb_substr($text, -1, 1, 'UTF-8'), -2), $message);
+
+                static::assertSame('', u::between($str, (string) \mb_substr($text, -1, 1, 'UTF-8') . $incomplete, 'z'), $message);
+                static::assertSame('', u::between($str, $incomplete, ' ', $length), $message);
+            }
+        }
+
+        static::assertSame('b', u::between("(a) (b) \xF0\x9F", '(', ')', 2));
+        static::assertSame("Ein Text\xE4", u::str_truncate_safe("Ein Text\xE4", 9));
+    }
+
     public function testAscii()
     {
         $str = 'ABC 123';
