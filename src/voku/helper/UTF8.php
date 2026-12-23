@@ -10448,8 +10448,7 @@ final class UTF8
         bool $remove_empty_values = false,
         ?int $remove_short_values = null,
         string $encoding = 'UTF-8'
-    ): array
-    {
+    ): array {
         if ($encoding !== 'UTF-8') {
             $encoding = self::normalize_encoding($encoding, 'UTF-8');
             if ($encoding !== 'UTF-8') {

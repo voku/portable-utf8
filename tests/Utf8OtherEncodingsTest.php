@@ -406,7 +406,7 @@ final class Utf8OtherEncodingsTest extends \PHPUnit\Framework\TestCase
         // only iconv knows this encoding
         static::assertSame('š', UTF8::encode('UTF-8', "\x9A", false, 'WINDOWS-1250', false));
         static::assertSame("\x9A", UTF8::encode('WINDOWS-1250', 'š', false, 'UTF-8', false));
-        static::assertSame("S?o", UTF8::encode('WINDOWS-1250', "S\xE3o", false, 'ISO-8859-1', false));
+        static::assertSame('S?o', UTF8::encode('WINDOWS-1250', "S\xE3o", false, 'ISO-8859-1', false));
         static::assertSame("\x01\x61\xFF\xFD\x00a", UTF8::encode('UTF-16BE', "\x9A\x81a", false, 'WINDOWS-1250', false));
         static::assertSame('ß', UTF8::encode('ASCII', "\xDF", false, 'ISO-8859-1', false));
         // the bytes in this encoding, also for JSON and HTML
