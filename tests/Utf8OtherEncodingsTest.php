@@ -104,8 +104,9 @@ final class Utf8OtherEncodingsTest extends \PHPUnit\Framework\TestCase
             'strspn'                             => ['strspn', ['äöüéß', 'üöä'], 3],
             'strspn, offset and length'          => ['strspn', ['äöüéß', 'üöé', 1, 2], 2],
             'strtocasefold'                      => ['strtocasefold', ['STRAßE Ä'], 'strasse ä'],
-            'strtolower, keep the length'        => ['strtolower', ['KÖLN', false, null, true], 'köln'],
-            'strtoupper, keep the length'        => ['strtoupper', ['user@köln', false, null, true], 'USER@KÖLN'],
+            'strtolower, keep the length'        => ['strtolower', ['KÖLN', 'UTF-8', false, null, true], 'köln'],
+            'strtoupper'                         => ['strtoupper', ['groß@köln'], 'GROSS@KÖLN'],
+            'strtoupper, keep the length'        => ['strtoupper', ['user@köln', 'UTF-8', false, null, true], 'USER@KÖLN'],
             'substr, negative length'            => ['substr', ['äöüéß', 1, -2], 'öü'],
             'substr, negative offset and length' => ['substr', ['äöüéß', -3, -1], 'üé'],
             'substr_count_simple'                => ['substr_count_simple', ['ÄöäÄ', 'ä', false], 3],
@@ -140,7 +141,10 @@ final class Utf8OtherEncodingsTest extends \PHPUnit\Framework\TestCase
                 if ($parameter->getName() === 'encoding') {
                     $argumentsInEncoding[] = $encoding;
 
-                    break;
+                    continue;
+                }
+                if (!\array_key_exists($i, $arguments) && \in_array($encoding, $argumentsInEncoding, true)) {
+                    break; // the default values of the parameters after $encoding
                 }
                 $argument = \array_key_exists($i, $arguments) ? $arguments[$i] : $parameter->getDefaultValue();
                 $isAscii = $method === 'regex_replace' && $i > 2; // $options and $delimiter
@@ -154,6 +158,28 @@ final class Utf8OtherEncodingsTest extends \PHPUnit\Framework\TestCase
                 $encoding === 'utf8' ? $actual : self::convert($actual, 'UTF-8', $encoding),
                 $encoding
             );
+        }
+    }
+
+    public function testStrtoupperKeepsTheLength()
+    {
+        static::assertSame('GROẞ', UTF8::strtoupper('groß', 'UTF-8', false, null, true));
+        // ISO-8859-1 does not have "ẞ"
+        static::assertSame("GRO\xDF", UTF8::strtoupper("gro\xDF", 'ISO-8859-1', false, null, true));
+        static::assertSame('GROSS', UTF8::strtoupper("gro\xDF", 'ISO-8859-1'));
+    }
+
+    /**
+     * Invalid bytes in ASCII become the characters from U+10FF80 to U+10FFFF inside of the methods.
+     */
+    public function testPrivateUseCharactersInAscii()
+    {
+        foreach (['ASCII', 'US-ASCII', '7BIT'] as $encoding) {
+            static::assertSame("A\u{10FF80}", UTF8::swapCase("a\u{10FF80}", $encoding), $encoding);
+            static::assertSame("\u{10FFFF}Ä", UTF8::strtoupper("\u{10FFFF}ä", $encoding), $encoding);
+            static::assertSame("\u{10FF80}b", UTF8::stristr("a\u{10FF80}b", "\u{10FF80}", false, $encoding), $encoding);
+            static::assertSame("a\u{10FF80}", UTF8::strrichr("a\u{10FF80}b", 'B', true, $encoding), $encoding);
+            static::assertSame("A\x80", UTF8::swapCase("a\x80", $encoding), $encoding);
         }
     }
 
@@ -427,6 +453,12 @@ final class Utf8OtherEncodingsTest extends \PHPUnit\Framework\TestCase
         // one time, and all entities
         static::assertSame("&lt; '", UTF8::encode('UTF-8', '&amp;lt; &#39;', false, 'HTML-ENTITIES', false));
         static::assertSame("ab\0c", UTF8::encode('UTF-8', '"ab\u0000c"', false, 'JSON', false));
+        // with the detection and from BASE64, the parameter has no effect
+        foreach ([true, false] as $keepUtf8) {
+            static::assertSame('ä', UTF8::encode('ASCII', "\xE4", true, '', $keepUtf8));
+            static::assertSame('?', UTF8::encode('ASCII', 'ä', true, 'UTF-8', $keepUtf8));
+            static::assertSame('?', UTF8::encode('ASCII', \base64_encode('ä'), false, 'BASE64', $keepUtf8));
+        }
         // the detection takes "10" as binary, and finds nothing for "7"
         static::assertSame("\x001\x000", UTF8::encode('UTF-16BE', '10', false, 'HTML-ENTITIES', false));
         static::assertSame("\x007", UTF8::encode('UTF-16BE', '"7"', false, 'JSON', false));

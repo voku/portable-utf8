@@ -1080,7 +1080,10 @@ final class UTF8
         }
 
         if (\in_array($encoding, ['ASCII', 'US-ASCII', '7BIT'], true)) {
-            return self::convert_string($result, 'UTF-8', $encoding);
+            // the characters that invalid bytes become can be in the text, too (then there were no invalid bytes)
+            return $input === $input_utf8 && \strpos($input, "\xF4\x8F") !== false
+                ? $result
+                : self::convert_string($result, 'UTF-8', $encoding);
         }
 
         $return = self::convert_string($result, 'UTF-8', $encoding);
@@ -1994,6 +1997,9 @@ final class UTF8
             $from_encoding = self::normalize_encoding($from_encoding);
         }
 
+        // otherwise the encoding is detected
+        $keep_utf8 = $keep_utf8 || $auto_detect_the_from_encoding || $from_encoding === '' || $from_encoding === 'BASE64';
+
         if (!$keep_utf8) {
             // the same as in the methods with a parameter "$encoding": ASCII is UTF-8, and invalid bytes stay
             $names = ['ASCII' => 'UTF-8', 'US-ASCII' => 'UTF-8', '7BIT' => 'UTF-8', 'HTML' => 'HTML-ENTITIES'];
@@ -2012,7 +2018,7 @@ final class UTF8
         }
 
         // decoded HTML-ENTITIES and JSON are UTF-8, but by default the encoding is detected
-        $from_encoding_decoded = $keep_utf8 || $auto_detect_the_from_encoding ? '' : 'UTF-8';
+        $from_encoding_decoded = $keep_utf8 ? '' : 'UTF-8';
 
         if ($from_encoding === 'JSON') {
             $str = self::json_decode($str);
@@ -2039,10 +2045,6 @@ final class UTF8
 
         if (
             !$keep_utf8
-            &&
-            !$auto_detect_the_from_encoding
-            &&
-            $from_encoding
             &&
             ($to_encoding === 'JSON' || $to_encoding === 'HTML-ENTITIES')
         ) {
@@ -11326,13 +11328,10 @@ final class UTF8
         if ($encoding !== 'UTF-8') {
             if (\in_array($encoding, ['ASCII', 'US-ASCII', '7BIT', 'BASE64', 'QUOTED-PRINTABLE', 'QPRINT', 'UUENCODE', 'SJIS-MAC'], true)) {
                 // "UTF8::substr()" does not count the characters of UTF-8 here
-                $return = self::stristr(
-                    self::convert_string($haystack, $encoding, 'UTF-8'),
-                    self::convert_string($needle, $encoding, 'UTF-8'),
-                    $before_needle
-                );
+                $haystack_utf8 = self::convert_string($haystack, $encoding, 'UTF-8');
+                $return = self::stristr($haystack_utf8, self::convert_string($needle, $encoding, 'UTF-8'), $before_needle);
 
-                return $return === false ? false : self::convert_string($return, 'UTF-8', $encoding);
+                return $return === false ? false : self::parts_in_encoding([$return], $encoding, $haystack, $haystack_utf8)[0];
             }
 
             // mbstring makes "<" of "&lt;", and before PHP 8.3 "?" of a letter whose other case $encoding does not have
@@ -12156,13 +12155,10 @@ final class UTF8
 
         if (\in_array($encoding, ['ASCII', 'US-ASCII', '7BIT', 'BASE64', 'QUOTED-PRINTABLE', 'QPRINT', 'UUENCODE', 'SJIS-MAC'], true)) {
             // "UTF8::substr()" does not count the characters of UTF-8 here
-            $return = self::strrichr(
-                self::convert_string($haystack, $encoding, 'UTF-8'),
-                self::convert_string($needle, $encoding, 'UTF-8'),
-                $before_needle
-            );
+            $haystack_utf8 = self::convert_string($haystack, $encoding, 'UTF-8');
+            $return = self::strrichr($haystack_utf8, self::convert_string($needle, $encoding, 'UTF-8'), $before_needle);
 
-            return $return === false ? false : self::convert_string($return, 'UTF-8', $encoding);
+            return $return === false ? false : self::parts_in_encoding([$return], $encoding, $haystack, $haystack_utf8)[0];
         }
 
         //
