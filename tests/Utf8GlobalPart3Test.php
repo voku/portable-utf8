@@ -795,7 +795,7 @@ final class Utf8GlobalPart3Test extends \PHPUnit\Framework\TestCase
             false               => '0',
             '152'               => '152',
             's152'              => 's152',
-            "\xe2\x28\xa1"      => '?',
+            "\xe2\x28\xa1"      => '?(¡',
             "\xa0\xa1"          => \html_entity_decode('&nbsp;') . '¡',
             "κόσμε\xa0\xa1-öäü" => '?????' . \html_entity_decode('&nbsp;') . '¡-öäü',
             'foobar'            => 'foobar',
@@ -938,9 +938,8 @@ final class Utf8GlobalPart3Test extends \PHPUnit\Framework\TestCase
         // Truncated 2-byte sequence: lead byte with no continuation byte → '?'
         static::assertSame('?', UTF8::utf8_decode("\xc2"), 'truncated 2-byte (lead only)');
 
-        // Invalid 2-byte sequence: lead byte + non-continuation byte
-        // The implementation decodes it using whatever bits are present (defined behavior, not a crash)
-        static::assertSame("\xa8", UTF8::utf8_decode("\xc2\x28"), 'invalid 2-byte (non-continuation)');
+        // Invalid 2-byte sequence: lead byte + non-continuation byte, which stays (as in "\utf8_decode()" of PHP)
+        static::assertSame('?(', UTF8::utf8_decode("\xc2\x28"), 'invalid 2-byte (non-continuation)');
 
         // Truncated 3-byte sequence: lead + only one continuation byte → '?'
         static::assertSame('?', UTF8::utf8_decode("\xe2\x80"), 'truncated 3-byte');

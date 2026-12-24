@@ -112,7 +112,7 @@ final class Utf8CaseMappingTest extends \PHPUnit\Framework\TestCase
         static::assertSame("\u{130}stanbul", u::str_titleize("\u{130}STANBUL"));
         // the Final Sigma rule for a word of two letters
         static::assertSame('Ως Σς Σ', u::str_titleize('ΩΣ ΣΣ Σ'));
-        static::assertSame('Οδος SSa', u::str_titleize('ΟΔΟΣ ßA'));
+        static::assertSame('Οδος Ssa', u::str_titleize('ΟΔΟΣ ßA'));
 
         // ASCII takes another path than all others, also than with "$ignore"
         $ascii = \implode('a', \array_map('chr', \range(1, 0x7F))) . ' foo-BAR o\'NEILL 1ST';

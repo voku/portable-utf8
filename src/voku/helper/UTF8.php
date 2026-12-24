@@ -201,6 +201,15 @@ final class UTF8
             "\xCF\xB5",
             "\xE1\xBA\x9B",
             "\xE1\xBE\xBE",
+            "\u{1C80}",
+            "\u{1C81}",
+            "\u{1C82}",
+            "\u{1C83}",
+            "\u{1C84}",
+            "\u{1C85}",
+            "\u{1C86}",
+            "\u{1C87}",
+            "\u{1C88}",
         ],
         'lower' => [
             'μ',
@@ -217,6 +226,15 @@ final class UTF8
             'ε',
             "\xE1\xB9\xA1",
             'ι',
+            'в',
+            'д',
+            'о',
+            'с',
+            'т',
+            'т',
+            'ъ',
+            'ѣ',
+            "\u{A64B}",
         ],
     ];
 
@@ -1897,6 +1915,10 @@ final class UTF8
         if ($encoding !== 'UTF-8' && $encoding !== 'CP850') {
             $encoding = self::normalize_encoding($encoding, 'UTF-8');
         }
+
+        // a line break before a space or a tab only folds the header (RFC 5322): "iconv_mime_decode()" also removed the
+        // space between an encoded word and the text in the next line
+        $str = (string) \preg_replace('/\r?\n(?=[ \t])/', '', $str);
 
         // always fallback via symfony polyfill
         return \iconv_mime_decode($str, \ICONV_MIME_DECODE_CONTINUE_ON_ERROR, $encoding);
@@ -6319,10 +6341,7 @@ final class UTF8
             $encoding = self::normalize_encoding($encoding, 'UTF-8');
         }
 
-        // in UTF-8: $encoding may not have the uppercase letter
-        [$str_utf8, $substring_utf8] = self::to_comparable_utf8($str, $substring, $encoding, true);
-        $end = (string) \mb_substr($str_utf8, -(int) \mb_strlen($substring_utf8, 'UTF-8'), null, 'UTF-8');
-        if ($substring !== '' && self::strtoupper($end) === self::strtoupper($substring_utf8)) {
+        if ($substring !== '' && self::str_iends_with($str, $substring, $encoding)) {
             if ($encoding === 'UTF-8') {
                 return (string) \mb_substr(
                     $str,
@@ -6365,7 +6384,15 @@ final class UTF8
 
         // in UTF-8: $encoding may not have the uppercase letter
         [$str_utf8, $substring_utf8] = self::to_comparable_utf8($str, $substring, $encoding, false);
-        if ($substring !== '' && \strpos(self::strtoupper($str_utf8), self::strtoupper($substring_utf8)) === 0) {
+        $length = (int) \mb_strlen($substring_utf8, 'UTF-8');
+        $start = (string) \mb_substr($str_utf8, 0, $length, 'UTF-8');
+        if (
+            $substring !== ''
+            &&
+            \mb_strlen($start, 'UTF-8') === $length
+            &&
+            self::strcmp(self::strtocasefold($start), self::strtocasefold($substring_utf8)) === 0
+        ) {
             if ($encoding === 'UTF-8') {
                 return (string) \mb_substr(
                     $str,
@@ -7230,7 +7257,11 @@ final class UTF8
         // 1.) check binary strings (010001001...) like UTF-16 / UTF-32 / PDF / Images / ...
         //
 
-        if (self::is_binary($str, self::string_has_bom($str) ? false : true)) {
+        // INFO: a byte order mark of UTF-16 or UTF-32 is enough, because e.g. Japanese text has only a few NUL bytes
+        $has_utf16_or_utf32_bom = \preg_match('/^(?:\xFF\xFE|\xFE\xFF|\x00\x00\xFE\xFF)/', $str) === 1;
+        $is_binary = self::is_binary($str, self::string_has_bom($str) ? false : true);
+
+        if ($has_utf16_or_utf32_bom || $is_binary) {
             $is_utf32 = self::is_utf32($str, false);
             if ($is_utf32 === 1) {
                 return 'UTF-32LE';
@@ -7248,7 +7279,9 @@ final class UTF8
             }
 
             // is binary but not "UTF-16" or "UTF-32"
-            return false;
+            if ($is_binary) {
+                return false;
+            }
         }
 
         //
@@ -7515,11 +7548,13 @@ final class UTF8
         }
 
         [$haystack, $needle] = self::to_comparable_utf8($haystack, $needle, $encoding, true);
-        $end = \substr($haystack, -\strlen($needle));
+        $length = (int) \mb_strlen($needle, 'UTF-8');
+        $end = (string) \mb_substr($haystack, -$length, null, 'UTF-8');
 
-        return \preg_match('/^[\x80-\xBF]/', $end) === 0 // not inside of a character
+        // by characters, as in "UTF8::str_istarts_with()", because e.g. "ẞ" and "ß" do not have the same number of bytes
+        return \mb_strlen($end, 'UTF-8') === $length
                &&
-               self::strcasecmp($end, $needle) === 0;
+               self::strcmp(self::strtocasefold($end), self::strtocasefold($needle)) === 0;
     }
 
     /**
@@ -7718,7 +7753,10 @@ final class UTF8
             return $replacement . \substr($str, $searchLength);
         }
 
-        return $str;
+        // PHP only knows the other case of ASCII letters
+        $rest = self::remove_ileft($str, $search);
+
+        return $rest === $str ? $str : $replacement . $rest;
     }
 
     /**
@@ -7738,15 +7776,18 @@ final class UTF8
             return $str . $replacement;
         }
 
-        if (\strlen($str) < \strlen($search)) {
-            return $str;
+        if (
+            \strlen($str) >= \strlen($search)
+            &&
+            \stripos($str, $search, \strlen($str) - \strlen($search)) !== false
+        ) {
+            return \substr($str, 0, -\strlen($search)) . $replacement;
         }
 
-        if (\stripos($str, $search, \strlen($str) - \strlen($search)) !== false) {
-            $str = \substr($str, 0, -\strlen($search)) . $replacement;
-        }
+        // PHP only knows the other case of ASCII letters
+        $rest = self::remove_iright($str, $search);
 
-        return $str;
+        return $rest === $str ? $str : $rest . $replacement;
     }
 
     /**
@@ -10189,7 +10230,7 @@ final class UTF8
                     );
                 }
 
-                return self::strtoupper($match[1], 'UTF-8', false, null, $try_to_keep_the_string_length)
+                return self::ucfirst($match[1], 'UTF-8', false, null, $try_to_keep_the_string_length)
                        . self::strtolower($match[2], 'UTF-8', false, null, $try_to_keep_the_string_length);
             },
             $str
@@ -10338,7 +10379,10 @@ final class UTF8
         }
 
         $small_words_rx = \implode('|', $small_words);
-        $apostrophe_rx = '(?x: [\'’\x{92}\x{10FF27}] [[:lower:]]* )?'; // U+0092 and U+10FF27: "&#146;" and "&#39;", see "str_to_words()"
+        $apostrophe_rx = '(?x: [\'’\x{92}\x{10FF27}] [[:lower:]\pM]* )?'; // U+0092 and U+10FF27: "&#146;" and "&#39;", see "str_to_words()"
+
+        // "\b", but a combining mark belongs to its letter, e.g. in "é" as two characters (in "\b" only since PCRE 10.43)
+        $boundary_rx = '(?:(?<![\pL\pN\pM_])(?=[\pL\pN_])|(?<=[\pL\pN\pM_])(?![\pL\pN\pM_]))';
 
         $str = \trim($str);
 
@@ -10348,16 +10392,16 @@ final class UTF8
 
         // the main substitutions
         $str = (string) \preg_replace_callback(
-            '~\\b (_*) (?:                                                                  # 1. Leading underscore and
-                        ( (?<=[ ][/\\\\]) [[:alpha:]]+ [-_[:alpha:]/\\\\]+ |                # 2. file path or
-                          [-_[:alpha:]]+ [@.:] [-_[:alpha:]@.:/]+ ' . $apostrophe_rx . ' )  #    URL, domain, or email
+            '~' . $boundary_rx . ' (_*) (?:                                                 # 1. Leading underscore and
+                        ( (?<=[ ][/\\\\]) [[:alpha:]\pM]+ [-_[:alpha:]\pM/\\\\]+ |            # 2. file path or
+                          [-_[:alpha:]\pM]+ [@.:] [-_[:alpha:]\pM@.:/]+ ' . $apostrophe_rx . ' )  #    URL, domain, or email
                         |                                                                   #
                         ( (?i: ' . $small_words_rx . ' ) ' . $apostrophe_rx . ' )           # 3. or small word (case-insensitive)
                         |                                                                   #
-                        ( [[:alpha:]] [[:lower:]\'’\x{92}\x{10FF27}()\[\]{}]* ' . $apostrophe_rx . ' )      # 4. or word w/o internal caps
+                        ( [[:alpha:]] [[:lower:]\pM\'’\x{92}\x{10FF27}()\[\]{}]* ' . $apostrophe_rx . ' )      # 4. or word w/o internal caps
                         |                                                                   #
-                        ( [[:alpha:]] [[:alpha:]\'’\x{92}\x{10FF27}()\[\]{}]* ' . $apostrophe_rx . ' )      # 5. or some other word
-                      ) (_*) \\b                                                            # 6. With trailing underscore
+                        ( [[:alpha:]] [[:alpha:]\pM\'’\x{92}\x{10FF27}()\[\]{}]* ' . $apostrophe_rx . ' )      # 5. or some other word
+                      ) (_*) ' . $boundary_rx . '                                           # 6. With trailing underscore
                     ~ux',
             /**
              * @param string[] $matches
@@ -10394,7 +10438,7 @@ final class UTF8
             '~(  \\A [[:punct:]]*            # start of title...
                       |  [:.;?!][ ]+                # or of subsentence...
                       |  [ ][\'"“‘(\[][ ]* )        # or of inserted subphrase...
-                      ( ' . $small_words_rx . ' ) \\b # ...followed by small word
+                      ( ' . $small_words_rx . ' ) ' . $boundary_rx . ' # ...followed by small word
                      ~uxi',
             /**
              * @param string[] $matches
@@ -10410,7 +10454,7 @@ final class UTF8
 
         // ...and end of title
         $str = (string) \preg_replace_callback(
-            '~\\b ( ' . $small_words_rx . ' ) # small word...
+            '~' . $boundary_rx . ' ( ' . $small_words_rx . ' ) # small word...
                       (?= [[:punct:]]* \Z          # ...at the end of the title...
                       |   [\'"’”)\]] [ ] )         # ...or of an inserted subphrase?
                      ~uxi',
@@ -10429,7 +10473,7 @@ final class UTF8
         // Exceptions for small words in hyphenated compound words.
         // e.g. "in-flight" -> In-Flight
         $str = (string) \preg_replace_callback(
-            '~\\b
+            '~' . $boundary_rx . '
                         (?<! -)                   # Negative lookbehind for a hyphen; we do not want to match man-in-the-middle but do want (in-flight)
                         ( ' . $small_words_rx . ' )
                         (?= -[[:alpha:]]+)        # lookahead for "-someword"
@@ -10448,9 +10492,9 @@ final class UTF8
 
         // e.g. "Stand-in" -> "Stand-In" (Stand is already capped at this point)
         $str = (string) \preg_replace_callback(
-            '~\\b
+            '~' . $boundary_rx . '
                       (?<!…)                    # Negative lookbehind for a hyphen; we do not want to match man-in-the-middle but do want (stand-in)
-                      ( [[:alpha:]]+- )         # $1 = first word and hyphen, should already be properly capped
+                      ( [[:alpha:]\pM]+- )      # $1 = first word and hyphen, should already be properly capped
                       ( ' . $small_words_rx . ' ) # ...followed by small word
                       (?!	- )                 # Negative lookahead for another -
                      ~uxi',
@@ -10598,11 +10642,13 @@ final class UTF8
             return $remove_empty_values ? [] : [''];
         }
 
-        $char_list = self::rxClass($char_list, '\pL');
+        // a word starts with a letter, and the combining marks and joiners behind a letter belong to it, e.g. the accent of
+        // "é" as two characters, the vowel signs of "हिन्दी" and the ZERO WIDTH NON-JOINER of "می‌خواهم"
+        $word = self::rxClass($char_list, '\pL') . self::rxClass($char_list, '\pL\pM\x{200C}\x{200D}') . '*';
 
         // U+0092, U+0096 and U+0097: "’", "–" and "—" as "&#146;", "&#150;" and "&#151;", or from WINDOWS-1252 text that
         // was read as ISO-8859-1; U+10FF27 and U+10FF2D: "&#39;" and "&#45;", see "convert_string()"
-        $return = \preg_split("/({$char_list}+(?:[\p{Pd}’'\x{92}\x{96}\x{97}\x{10FF27}\x{10FF2D}]{$char_list}+)*)/u", $str, -1, \PREG_SPLIT_DELIM_CAPTURE);
+        $return = \preg_split("/({$word}(?:[\p{Pd}’'\x{92}\x{96}\x{97}\x{10FF27}\x{10FF2D}]{$word})*)/u", $str, -1, \PREG_SPLIT_DELIM_CAPTURE);
         if ($return === false) {
             return $remove_empty_values ? [] : [''];
         }
@@ -10920,8 +10966,8 @@ final class UTF8
         }
 
         return self::strcmp(
-            self::strtocasefold($str1, true, false, 'UTF-8', null, false),
-            self::strtocasefold($str2, true, false, 'UTF-8', null, false)
+            self::comparable_case($str1),
+            self::comparable_case($str2)
         );
     }
 
@@ -11627,8 +11673,8 @@ final class UTF8
         }
 
         return self::strnatcmp(
-            self::strtocasefold($str1, true, false, 'UTF-8', null, false),
-            self::strtocasefold($str2, true, false, 'UTF-8', null, false)
+            self::comparable_case($str1),
+            self::comparable_case($str2)
         );
     }
 
@@ -11700,8 +11746,8 @@ final class UTF8
         }
 
         return self::strncmp(
-            self::strtocasefold($str1, true, false, 'UTF-8', null, false),
-            self::strtocasefold($str2, true, false, 'UTF-8', null, false),
+            self::comparable_case($str1),
+            self::comparable_case($str2),
             $len
         );
     }
@@ -12822,18 +12868,20 @@ final class UTF8
             }
         }
 
+        if ($lang !== null && $lower) {
+            // the rules of the language first, e.g. "İ" is "i" in Turkish
+            return self::fixStrCaseHelper(self::strtolower($str, 'UTF-8', false, $lang), true, $full);
+        }
+
         $str = self::fixStrCaseHelper($str, $lower, $full);
 
         if ($lang === null) {
             if ($lower) {
-                return \mb_strtolower($str, 'UTF-8');
+                // "Σ" is always "σ" here, but "ς" is its lowercase letter at the end of a word (PHP 8.3+)
+                return self::strtolower(\str_replace('Σ', 'σ', $str));
             }
 
-            return \mb_strtoupper($str, 'UTF-8');
-        }
-
-        if ($lower) {
-            return self::strtolower($str, 'UTF-8', false, $lang);
+            return self::strtoupper($str);
         }
 
         return self::strtoupper($str, 'UTF-8', false, $lang);
@@ -13636,8 +13684,8 @@ final class UTF8
             }
 
             return (int) \mb_substr_count(
-                self::strtoupper($str),
-                self::strtoupper($substring),
+                self::comparable_case($str),
+                self::comparable_case($substring),
                 'UTF-8'
             );
         }
@@ -14413,6 +14461,8 @@ final class UTF8
                 return $str;
             }
 
+            // INFO: overlong forms ("\xC0\xBB" is "À»"), surrogates and code points above U+10FFFF are no valid UTF-8, so these
+            //       bytes are converted like all the others
             $max = \strlen($str);
             $buf = '';
 
@@ -14423,7 +14473,7 @@ final class UTF8
                     if ($c1 <= "\xDF") { // looks like 2 bytes UTF8
                         $c2 = $i + 1 >= $max ? "\x00" : $str[$i + 1];
 
-                        if ($c2 >= "\x80" && $c2 <= "\xBF") { // yeah, almost sure it's UTF8 already
+                        if ($c1 >= "\xC2" && $c2 >= "\x80" && $c2 <= "\xBF") { // yeah, almost sure it's UTF8 already
                             $buf .= $c1 . $c2;
                             ++$i;
                         } else { // not valid UTF8 - convert it
@@ -14433,18 +14483,32 @@ final class UTF8
                         $c2 = $i + 1 >= $max ? "\x00" : $str[$i + 1];
                         $c3 = $i + 2 >= $max ? "\x00" : $str[$i + 2];
 
-                        if ($c2 >= "\x80" && $c2 <= "\xBF" && $c3 >= "\x80" && $c3 <= "\xBF") { // yeah, almost sure it's UTF8 already
+                        if (
+                            $c2 >= ($c1 === "\xE0" ? "\xA0" : "\x80")
+                            &&
+                            $c2 <= ($c1 === "\xED" ? "\x9F" : "\xBF")
+                            &&
+                            $c3 >= "\x80" && $c3 <= "\xBF"
+                        ) { // yeah, almost sure it's UTF8 already
                             $buf .= $c1 . $c2 . $c3;
                             $i += 2;
                         } else { // not valid UTF8 - convert it
                             $buf .= self::to_utf8_convert_helper($c1);
                         }
-                    } elseif ($c1 >= "\xF0" && $c1 <= "\xF7") { // looks like 4 bytes UTF8
+                    } elseif ($c1 >= "\xF0" && $c1 <= "\xF4") { // looks like 4 bytes UTF8
                         $c2 = $i + 1 >= $max ? "\x00" : $str[$i + 1];
                         $c3 = $i + 2 >= $max ? "\x00" : $str[$i + 2];
                         $c4 = $i + 3 >= $max ? "\x00" : $str[$i + 3];
 
-                        if ($c2 >= "\x80" && $c2 <= "\xBF" && $c3 >= "\x80" && $c3 <= "\xBF" && $c4 >= "\x80" && $c4 <= "\xBF") { // yeah, almost sure it's UTF8 already
+                        if (
+                            $c2 >= ($c1 === "\xF0" ? "\x90" : "\x80")
+                            &&
+                            $c2 <= ($c1 === "\xF4" ? "\x8F" : "\xBF")
+                            &&
+                            $c3 >= "\x80" && $c3 <= "\xBF"
+                            &&
+                            $c4 >= "\x80" && $c4 <= "\xBF"
+                        ) { // yeah, almost sure it's UTF8 already
                             $buf .= $c1 . $c2 . $c3 . $c4;
                             $i += 3;
                         } else { // not valid UTF8 - convert it
@@ -14687,11 +14751,16 @@ final class UTF8
             $str_utf8 = self::convert_string($str_part_one, $encoding, 'UTF-8');
 
             return self::result_in_encoding(
-                self::strtoupper($str_utf8, 'UTF-8', false, $lang, $try_to_keep_the_string_length),
+                self::ucfirst($str_utf8, 'UTF-8', false, $lang, $try_to_keep_the_string_length),
                 $encoding,
                 $str_part_one,
                 $str_utf8
             ) . self::substr($str, 1, null, $encoding);
+        }
+
+        if ($lang === null && !$try_to_keep_the_string_length) {
+            // e.g. "ß" is "Ss" and "ǆ" is "ǅ" at the start of a word, and Georgian letters stay as they are
+            return self::titlecase($str_part_one) . $str_part_two;
         }
 
         return self::strtoupper($str_part_one, 'UTF-8', false, $lang, $try_to_keep_the_string_length) . $str_part_two;
@@ -14873,36 +14942,27 @@ final class UTF8
         $str_backup = $str;
         $len = \strlen($str);
 
-        $no_char_found = '?';
         for ($i = 0, $j = 0; $i < $len; ++$i, ++$j) {
-            switch ($str[$i] & "\xF0") {
-                case "\xC0":
-                case "\xD0":
-                    if ($i + 1 >= $len) {
-                        // Truncated sequence: no continuation byte available
-                        $str[$j] = $no_char_found;
+            $byte = $str[$i];
+            if ($byte < "\xC0") {
+                $str[$j] = $byte;
 
-                        break;
-                    }
-                    $c = (\ord($str[$i] & "\x1F") << 6) | \ord($str[++$i] & "\x3F");
-                    $str[$j] = $c < 256 ? \chr($c) : $no_char_found;
-
-                    break;
-
-                case "\xF0":
-                    ++$i;
-
-                    // no break
-
-                case "\xE0":
-                    $str[$j] = $no_char_found;
-                    $i += 2;
-
-                    break;
-
-                default:
-                    $str[$j] = $str[$i];
+                continue;
             }
+
+            // INFO: "?" is for a character that is not in ISO-8859-1, for an incomplete one (the character behind it stays), and
+            //       for "\xC0" and "\xC1", which are in no character: "\xC0\xBC" is no other way to write "<"
+            $char = '?';
+            $continuation_bytes = $byte < "\xE0" ? (int) ($byte >= "\xC2") : ($byte < "\xF0" ? 2 : 3);
+            for (; $continuation_bytes > 0 && $i + 1 < $len && ($str[$i + 1] & "\xC0") === "\x80"; --$continuation_bytes) {
+                ++$i;
+                if ($byte === "\xC3") {
+                    $char = $str[$i] | "\x40";
+                } elseif ($byte === "\xC2") {
+                    $char = $str[$i];
+                }
+            }
+            $str[$j] = $char;
         }
 
         /** @var false|string $return - needed for PhpStan (stubs error) */
@@ -15027,7 +15087,7 @@ final class UTF8
             return $str;
         }
 
-        return \rtrim($matches[0]) . $str_add_on;
+        return self::rtrim($matches[0]) . $str_add_on;
     }
 
     /**
@@ -15624,6 +15684,22 @@ final class UTF8
         }
 
         return $str;
+    }
+
+    /**
+     * The uppercase form of all cases of a letter, for a comparison, e.g. "SS" for "ß", "ẞ" and "ss".
+     *
+     * @param string $str
+     *
+     * @return string
+     */
+    private static function comparable_case(string $str): string
+    {
+        // these letters have the lowercase form of another letter, but stay as they are in "UTF8::strtoupper()":
+        // U+03F4, U+1E9E, OHM SIGN, KELVIN SIGN and ANGSTROM SIGN
+        return self::strtoupper(
+            \str_replace(["\u{3F4}", "\u{1E9E}", "\u{2126}", "\u{212A}", "\u{212B}"], ['θ', 'ß', 'ω', 'k', "\u{E5}"], $str)
+        );
     }
 
     /**

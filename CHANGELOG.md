@@ -1,5 +1,24 @@
 # Changelog
 
+### 7.2.2 (unreleased)
+
+The ideas of Perl's own UTF-8 tests are now a test of this library (`tests/Utf8PerlTestSuiteTest.php`). They found these gaps:
+
+- Fix: `UTF8::to_utf8()`, and with it `fix_utf8()`, `urldecode()` and `rawurldecode()`, always give valid UTF-8: overlong forms, surrogates and code points above U+10FFFF stayed as they are. Now their bytes are converted from WINDOWS-1252 like all other invalid bytes: `to_utf8("\xAB\xC0\xBB")` is `'«À»'`.
+- Fix: `UTF8::utf8_decode()` and `to_iso8859()` with invalid UTF-8, as in PHP: an overlong form is no other way to write an ASCII character (`"\xC0\xBC"` was `<`), and an incomplete character does not take the next ones with it (`"\xE0<b>"` was `'?>'`, and is `'?<b>'`).
+- Fix: the case-insensitive methods know all cases of a letter:
+  - `strcasecmp()`, `strncasecmp()` and `strnatcasecmp()`: `Straße` and `STRASSE` are the same, as `ﬃ` and `ffi` already were. They are also two to five times faster.
+  - `str_iends_with()`, `str_iends_with_any()`, `substr_iright()` and `remove_iright()` compare characters and not bytes: `str_iends_with('RUẞLAND', 'rußland')` was `false`.
+  - `str_ireplace_beginning()` and `str_ireplace_ending()` only ignored the case of ASCII letters: `str_ireplace_ending('ÄÖÜ', 'öü', 'x')` was `'ÄÖÜ'`.
+  - `remove_ileft()` and `remove_iright()`: `ß` does not start with an `s`, and `ı` is not an `I` (`remove_ileft('ßa', 's')` was `'a'`).
+  - `substr_count_simple()` with `$case_sensitive = false` finds `ẞ`, `ϴ` and the signs for Ohm, Kelvin and Angstrom.
+- Fix: `UTF8::strtocasefold()`: a sigma at the end of a word is `σ`, as at all other places (it was `ς` with PHP 8.3+), and `İ` with `$lang = 'tr'` is `i`. With PHP 7.1 and 7.2 it knows the same letters as `strtolower()`.
+- Fix: the first letter in `UTF8::ucfirst()`, `ucwords()`, `str_titleize()` and the other methods that use them is in titlecase, as in `mb_ucfirst()` of PHP 8.4: `ucfirst('ßa')` is `'Ssa'` (was `'SSa'`), `ǆ` becomes `ǅ`, and Georgian letters stay as they are. With `$lang` or `$try_to_keep_the_string_length`, nothing changes.
+- Fix: a combining mark does not end a word in `UTF8::str_to_words()`, `str_word_count()`, `ucwords()`, `lcwords()` and `str_titleize_for_humans()`: `ucwords("re\u{301}sume\u{301}")` (`é` as two characters) was `RéSumé`, and `str_word_count('हिन्दी')` was `3`. The same for ZERO WIDTH JOINER and ZERO WIDTH NON-JOINER.
+- Fix: `UTF8::str_detect_encoding()`, `encode()` and `file_get_contents()` know UTF-16 and UTF-32 by the byte order mark, also if the text has no ASCII characters: Japanese text in UTF-16 was detected as e.g. `Windows-1251`.
+- Fix: `UTF8::decode_mimeheader()` keeps the space at the start of a folded line: `"=?UTF-8?Q?foo?=\r\n bar"` was `'foobar'`.
+- Fix: `UTF8::words_limit()` removes all spaces before `$str_add_on`, also a no-break space.
+
 ### 7.2.1 (2026-12-24)
 
 - Fix: `UTF8::strpos()`, `strrpos()`, `between()`, `extract_text()` and `str_truncate_safe()` with PHP 8.0 - 8.4.26 and 8.5.0 - 8.5.11, if the last character of the string is not complete, e.g. in a text cut after some number of bytes: with an offset at the end, `mb_strpos()` and `mb_strrpos()` read the memory behind the string. The result was a random position, or PHP crashed. Now it is the same as with PHP 8.4.27 and 8.5.12, where PHP [fixed this](https://github.com/php/php-src/issues/23106).
