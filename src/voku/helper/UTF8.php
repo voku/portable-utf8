@@ -1978,7 +1978,7 @@ final class UTF8
 
             // the bytes of all words with this charset that follow one another, because a character can be in two of them, but only
             // for charsets without a byte order mark or escape sequences, which every word has for itself
-            $is_joined = \preg_match('/^(?:UTF-8|GB|BIG|EUC|SJIS|SHIFT_JIS|CP9)/', $charset) === 1;
+            $is_joined = \preg_match('/^(?:UTF-8|GB|BIG|EUC|SJIS|X-SJIS|SHIFT_JIS|MS_KANJI|(?:CS)?WINDOWS-?31J|UHC|JOHAB|CP(?:9|1361|51932))/', $charset) === 1;
             $bytes = '';
             while (true) {
                 $bytes .= \strtoupper($parts[$i + 2]) === 'B'
@@ -4415,8 +4415,8 @@ final class UTF8
         }
 
         if (!$strict) {
-            $test_length = \strlen($input);
-            $test_null_counting = \substr_count($input, "\x0");
+            $test_length = self::strlen_in_byte($input);
+            $test_null_counting = self::substr_count_in_byte($input, "\x0");
             if (($test_null_counting / $test_length) > 0.25) {
                 return true;
             }
