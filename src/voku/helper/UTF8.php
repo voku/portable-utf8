@@ -1976,9 +1976,9 @@ final class UTF8
                 continue;
             }
 
-            // the bytes of all words with this charset that follow one another, because a character can be in two of them, but not
-            // if every word has its own start: a byte order mark, or an escape sequence that can be without its end
-            $is_joined = \preg_match('/^(?:(?:UTF-16|UTF-32|UCS-2|UCS-4)$|UTF-7|ISO-2022-|HZ)/', $charset) !== 1;
+            // the bytes of all words with this charset that follow one another, because a character can be in two of them, but only
+            // for charsets without a byte order mark or escape sequences, which every word has for itself
+            $is_joined = \preg_match('/^(?:UTF-8|GB|BIG|EUC|SJIS|SHIFT_JIS|CP9)/', $charset) === 1;
             $bytes = '';
             while (true) {
                 $bytes .= \strtoupper($parts[$i + 2]) === 'B'
@@ -1993,8 +1993,8 @@ final class UTF8
             }
 
             $text = self::replace_invalid_utf8(self::convert_string($bytes, $charset, 'UTF-8'));
-            // before PHP 8.1, mbstring keeps the byte order mark of UTF-32 as a character
-            $return .= $is_joined ? $text : self::remove_bom($text);
+            // before PHP 8.1, mbstring keeps the byte order mark as a character
+            $return .= \in_array($charset, ['UTF-32', 'UCS-2', 'UCS-4'], true) ? self::remove_left($text, "\u{FEFF}") : $text;
 
             // the space between two words is no text, if both can be decoded
             $space = $is_next ? $parts[$i + 4] : '';
@@ -4416,7 +4416,7 @@ final class UTF8
 
         if (!$strict) {
             $test_length = \strlen($input);
-            $test_null_counting = \substr_count($input, "\x0", 0, $test_length);
+            $test_null_counting = \substr_count($input, "\x0");
             if (($test_null_counting / $test_length) > 0.25) {
                 return true;
             }
@@ -14540,7 +14540,7 @@ final class UTF8
 
             // INFO: overlong forms ("\xC0\xBB" is "À»"), surrogates and code points above U+10FFFF are no valid UTF-8, so these
             //       bytes are converted like all the others
-            $max = \strlen($str);
+            $max = self::strlen_in_byte($str);
             $buf = '';
 
             for ($i = 0; $i < $max; ++$i) {
@@ -15017,7 +15017,7 @@ final class UTF8
 
         // save for later comparision
         $str_backup = $str;
-        $len = \strlen($str);
+        $len = self::strlen_in_byte($str);
 
         for ($i = 0, $j = 0; $i < $len; ++$i, ++$j) {
             $byte = $str[$i];
@@ -15044,7 +15044,7 @@ final class UTF8
 
         /** @var false|string $return - needed for PhpStan (stubs error) */
         /** @phpstan-ignore-next-line | loop always initializes $j for non-empty input */
-        $return = \substr($str, 0, $j);
+        $return = self::substr_in_byte($str, 0, $j);
         if ($return === false) {
             $return = '';
         }
