@@ -4416,7 +4416,7 @@ final class UTF8
 
         if (!$strict) {
             $test_length = self::strlen_in_byte($input);
-            $test_null_counting = self::substr_count_in_byte($input, "\x0");
+            $test_null_counting = (int) self::substr_count_in_byte($input, "\x0");
             if (($test_null_counting / $test_length) > 0.25) {
                 return true;
             }
