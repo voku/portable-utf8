@@ -59,6 +59,12 @@ final class UTF8
         . '\x{1C80}-\x{1C8F}\x{1E9E}\x{1F50}-\x{1FFF}\x{2126}-\x{212B}\x{2C60}-\x{2C7F}\x{A78D}-\x{A7FF}\x{FB00}-\x{FB17}]/u';
 
     /**
+     * See "haystack_with_complete_end()": since PHP 8.0, fixed in PHP 8.4.27 and 8.5.12 (https://github.com/php/php-src/issues/23106).
+     */
+    private const MB_STRPOS_READS_BEHIND_THE_END = \PHP_VERSION_ID >= 80000
+        && (\PHP_VERSION_ID < 80427 || (\PHP_VERSION_ID >= 80500 && \PHP_VERSION_ID < 80512));
+
+    /**
      * see "regex_class()"
      *
      * @var array{lower: string, upper: string, alpha: string}|null
@@ -474,7 +480,11 @@ final class UTF8
         int $offset = 0,
         string $encoding = 'UTF-8'
     ): string {
-        if ($encoding === 'UTF-8') {
+        if (
+            $encoding === 'UTF-8'
+            &&
+            (!self::MB_STRPOS_READS_BEHIND_THE_END || \mb_check_encoding($str, 'UTF-8'))
+        ) {
             $start_position = \mb_strpos($str, $start, $offset, 'UTF-8');
             if ($start_position === false) {
                 return '';
@@ -860,7 +870,8 @@ final class UTF8
      * Converts a string from or to UTF-8, for the methods that need UTF-8 internally.
      *
      * - ASCII is UTF-8, so nothing is converted, e.g. "…" as the default of $str_add_on; an invalid byte becomes a
-     *   character for private use.
+     *   character for private use, from U+10FF80 to U+10FFFF. If the text has such a character, it becomes one from
+     *   U+DFF80 to U+DFFFF, which Unicode does not assign; if it has one of these, its bytes become four characters.
      * - HTML-ENTITIES: the entity of an ASCII character, e.g. "&lt;", never becomes this character, but a placeholder:
      *   one character for private use, so it counts as one like in mbstring, and it is no letter and has no other case.
      *   Other bytes are UTF-8, or ISO-8859-1 as in mbstring.
@@ -883,17 +894,32 @@ final class UTF8
         }
 
         if ($to === 'ASCII') {
-            // the invalid bytes are characters from U+10FF80 to U+10FFFF, see "invalid_bytes_as_characters()"
             return (string) \preg_replace_callback(
-                '/\xF4\x8F([\xBE\xBF])([\x80-\xBF])/',
+                '/(\xF4\x8F|\xF3\x9F)([\xBE\xBF])([\x80-\xBF])/',
                 static function (array $match): string {
-                    return \chr($match[1] === "\xBE" ? \ord($match[2]) : \ord($match[2]) + 0x40);
+                    return $match[1] === "\xF3\x9F"
+                        ? "\xF4\x8F" . $match[2] . $match[3]
+                        : \chr($match[2] === "\xBE" ? \ord($match[3]) : \ord($match[3]) + 0x40);
                 },
                 $str
             );
         }
 
         if ($from === 'ASCII') {
+            if (\preg_match('/[\x80-\xFF]/', $str) === 0) {
+                return $str;
+            }
+
+            $str = (string) \preg_replace_callback(
+                '/(\xF4\x8F|\xF3\x9F)([\xBE\xBF][\x80-\xBF])/',
+                static function (array $match): string {
+                    return $match[1] === "\xF4\x8F"
+                        ? "\xF3\x9F" . $match[2]
+                        : \implode('', \array_map([self::class, 'invalid_bytes_as_characters'], \str_split($match[0])));
+                },
+                $str
+            );
+
             if (\preg_match('//u', $str) === 1) {
                 return $str;
             }
@@ -1080,10 +1106,7 @@ final class UTF8
         }
 
         if (\in_array($encoding, ['ASCII', 'US-ASCII', '7BIT'], true)) {
-            // the characters that invalid bytes become can be in the text, too (then there were no invalid bytes)
-            return $input === $input_utf8 && \strpos($input, "\xF4\x8F") !== false
-                ? $result
-                : self::convert_string($result, 'UTF-8', $encoding);
+            return self::convert_string($result, 'UTF-8', $encoding);
         }
 
         $return = self::convert_string($result, 'UTF-8', $encoding);
@@ -1463,6 +1486,35 @@ final class UTF8
         }
 
         return $str;
+    }
+
+    /**
+     * With an offset, "mb_strpos()" and "mb_strrpos()" skip as many bytes as the first byte of a character says. If the
+     * last character is not complete, some versions of PHP read the memory behind the string: a random position, or PHP
+     * crashes. So put some bytes there that $needle does not have.
+     *
+     * @param string $haystack
+     * @param string $needle
+     * @param int    $offset   <p>A negative offset is counted from the new end afterwards.</p>
+     *
+     * @return string
+     */
+    private static function haystack_with_complete_end(string $haystack, string $needle, int &$offset): string
+    {
+        if (
+            \mb_check_encoding($haystack, 'UTF-8')
+            ||
+            // not contained in the string: still an error
+            $offset > (int) \preg_match_all('/[\xC2-\xDF].?|[\xE0-\xEF].{0,2}|[\xF0-\xF4].{0,3}|./s', $haystack)
+        ) {
+            return $haystack;
+        }
+
+        if ($offset < 0) {
+            $offset -= 3;
+        }
+
+        return $haystack . \str_repeat(\substr((string) \count_chars($needle, 4), 0, 1), 3);
     }
 
     /**
@@ -2266,6 +2318,8 @@ final class UTF8
         }
 
         $trim_chars = "\t\r\n -_()!~?=+/*\\,.:;\"'[]{}`&";
+        // see "haystack_with_complete_end()", and "mb_strlen()" can count more characters in invalid UTF-8 than "mb_strpos()"
+        $haystack = $str . \str_repeat("\0", \strlen($str) + 3);
 
         if ($length === null) {
             $length = (int) \round((int) self::strlen($str) / 2);
@@ -2280,8 +2334,8 @@ final class UTF8
             }
 
             $pos = (int) \min(
-                \mb_strpos($str, ' ', $end, 'UTF-8'),
-                \mb_strpos($str, '.', $end, 'UTF-8')
+                \mb_strpos($haystack, ' ', $end, 'UTF-8'),
+                \mb_strpos($haystack, '.', $end, 'UTF-8')
             );
 
             if ($pos) {
@@ -2309,11 +2363,13 @@ final class UTF8
 
             if ($offset > $real_length) {
                 $offset = $real_length;
+            } elseif ($offset < 0) {
+                $haystack = $str;
             }
 
             $pos_end = (int) \min(
-                \mb_strpos($str, ' ', $offset, 'UTF-8'),
-                \mb_strpos($str, '.', $offset, 'UTF-8')
+                \mb_strpos($haystack, ' ', $offset, 'UTF-8'),
+                \mb_strpos($haystack, '.', $offset, 'UTF-8')
             ) - $pos_start;
 
             if (!$pos_end || $pos_end <= 0) {
@@ -2330,11 +2386,13 @@ final class UTF8
 
             if ($offset > $true_length) {
                 $offset = $true_length;
+            } elseif ($offset < 0) {
+                $haystack = $str;
             }
 
             $pos_end = (int) \min(
-                \mb_strpos($str, ' ', $offset, 'UTF-8'),
-                \mb_strpos($str, '.', $offset, 'UTF-8')
+                \mb_strpos($haystack, ' ', $offset, 'UTF-8'),
+                \mb_strpos($haystack, '.', $offset, 'UTF-8')
             );
 
             if ($pos_end) {
@@ -10694,8 +10752,8 @@ final class UTF8
             return '';
         }
 
-        // if the last word was truncated
-        $space_position = \mb_strpos($str, ' ', $length - 1, 'UTF-8');
+        // if the last word was truncated (for the padding, see "extract_text()")
+        $space_position = \mb_strpos($str . \str_repeat("\0", $length + 3), ' ', $length - 1, 'UTF-8');
         if ($space_position !== $length) {
             // find pos of the last occurrence of a space, get up to that
             $last_position = \mb_strrpos($truncated, ' ', 0, 'UTF-8');
@@ -11797,6 +11855,11 @@ final class UTF8
 
         if (self::$SUPPORT['mbstring'] === true) {
             if ($encoding === 'UTF-8') {
+                // no character has more than 4 bytes
+                if (self::MB_STRPOS_READS_BEHIND_THE_END && $offset * 4 > \strlen($haystack)) {
+                    $haystack = self::haystack_with_complete_end($haystack, $needle, $offset);
+                }
+
                 /** @noinspection PhpUsageOfSilenceOperatorInspection - Offset not contained in string */
                 return @\mb_strpos($haystack, $needle, $offset, 'UTF-8');
             }
@@ -12406,6 +12469,14 @@ final class UTF8
 
         if (self::$SUPPORT['mbstring'] === true) {
             if ($encoding === 'UTF-8') {
+                if (
+                    self::MB_STRPOS_READS_BEHIND_THE_END
+                    &&
+                    ($offset < 0 || $offset * 4 > \strlen($haystack)) // no character has more than 4 bytes
+                ) {
+                    $haystack = self::haystack_with_complete_end($haystack, $needle, $offset);
+                }
+
                 return \mb_strrpos($haystack, $needle, $offset, 'UTF-8');
             }
 
@@ -15362,14 +15433,22 @@ final class UTF8
         }
 
         // no word ends at the entity of an apostrophe, ".", ":", "^" and "`" (see "convert_string()"), as in "don&#039;t":
-        // swapped with tags, which are case-ignorable, too
-        $tags = $encoding === 'HTML-ENTITIES' || $encoding === 'HTML'
-            ? ["\u{10FF27}" => "\u{E0027}", "\u{10FF2E}" => "\u{E002E}", "\u{10FF3A}" => "\u{E003A}", "\u{10FF5E}" => "\u{E005E}", "\u{10FF60}" => "\u{E0060}"]
-            : [];
-        $tags += \array_flip($tags);
-        $result = \strtr($result, $tags);
+        // for the conversion they become a tag, which is case-ignorable, too
+        $tag = "\u{E0027}";
+        $characters = [];
+        if (
+            ($encoding === 'HTML-ENTITIES' || $encoding === 'HTML')
+            &&
+            \preg_match_all('/[\x{10FF27}\x{10FF2E}\x{10FF3A}\x{10FF5E}\x{10FF60}' . $tag . ']/u', $result, $matches) > 0
+        ) {
+            $characters = $matches[0];
+            $result = \str_replace(\array_unique($characters), $tag, $result);
+        }
         $result = $mode === \MB_CASE_TITLE ? self::titlecase($result) : self::strtocase_utf8($result, $mode === \MB_CASE_LOWER);
-        $result = \strtr($result, $tags);
+        if ($characters !== []) {
+            // in the same order
+            $result = \vsprintf(\str_replace(['%', $tag], ['%%', '%s'], $result), $characters);
+        }
         if ($is_turkish) {
             $result = \str_replace("i\u{0307}", 'i', $result);
         }

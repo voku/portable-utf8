@@ -180,6 +180,14 @@ final class Utf8OtherEncodingsTest extends \PHPUnit\Framework\TestCase
             static::assertSame("\u{10FF80}b", UTF8::stristr("a\u{10FF80}b", "\u{10FF80}", false, $encoding), $encoding);
             static::assertSame("a\u{10FF80}", UTF8::strrichr("a\u{10FF80}b", 'B', true, $encoding), $encoding);
             static::assertSame("A\x80", UTF8::swapCase("a\x80", $encoding), $encoding);
+
+            // together with invalid bytes, and the characters that take their place
+            static::assertSame("A\u{10FF80}B\x80", UTF8::swapCase("a\u{10FF80}b\x80", $encoding), $encoding);
+            static::assertSame("A\u{DFF80}\u{10FF80}\x80", UTF8::swapCase("a\u{DFF80}\u{10FF80}\x80", $encoding), $encoding);
+            static::assertSame("\x80\u{10FF80}b", UTF8::replace_all("\x80ab", ['A'], "\u{10FF80}", false, $encoding), $encoding);
+            static::assertSame("\u{10FF80}\x80b", UTF8::replace_all("\u{10FF80}ab", ['A'], "\x80", false, $encoding), $encoding);
+            static::assertSame("\u{10FF80}b", UTF8::replace_all("\u{10FF80}b", ['x'], "\x80", false, $encoding), $encoding);
+            static::assertSame(['a', "\u{10FF80}", 'b', "\x80"], UTF8::str_split("a\u{10FF80}b\x80", 1, false, true, $encoding), $encoding);
         }
     }
 
@@ -241,6 +249,8 @@ final class Utf8OtherEncodingsTest extends \PHPUnit\Framework\TestCase
             static::assertSame('A&#46;b A&#58;b A&#94;b A&#96;b A&lt;B', UTF8::titlecase('a&#46;b a&#58;b a&#94;b a&#96;b a&lt;b', $encoding));
             // a tag character, which these entities are swapped with
             static::assertSame('Ab&#39;c&#917543;', UTF8::titlecase('ab&#39;c&#917543;', $encoding));
+            static::assertSame('A&#917543;b', UTF8::titlecase('a&#917543;b', $encoding));
+            static::assertSame('A&#46;b&#917550;c&#39;d%S', UTF8::titlecase('a&#46;b&#917550;c&#39;d%s', $encoding));
             // no final sigma
             static::assertSame('&alpha;&sigma;&#39;&alpha;', UTF8::strtolower('&Alpha;&Sigma;&#39;&Alpha;', $encoding));
         }
