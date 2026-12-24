@@ -23,7 +23,7 @@ The ideas of Perl's own UTF-8 tests are now a test of this library (`tests/Utf8P
   - An encoded word without its end does not remove the text after it: `'=?UTF-8?Q?abc'` was `''`.
   - As in browsers, `ISO-8859-1` is read as `WINDOWS-1252`, `GB2312` as `GBK` and `KS_C_5601-1987` as `CP949`, because many mail programs use these names for the larger character sets. `ISO-8859-8-I` (Hebrew) is known, too.
 - Fix: `UTF8::words_limit()` removes all spaces before `$str_add_on`, also a no-break space.
-- Fix: with `mbstring.func_overload` (PHP 7), `UTF8::to_utf8()` and `utf8_decode()` do not cut off the end of the string, and `is_binary()` does not throw an error.
+- Fix: with `mbstring.func_overload` (PHP 7), `UTF8::to_utf8()` and `utf8_decode()` do not cut off the end of the string, and `is_binary()` does not throw an error. The methods for the start and the end of a string compare whole characters: `remove_left('SÄ汉', 'Sä')` was `'汉'`, and `str_starts_with('SÄ汉', 'Sä')` was `true`.
 
 ### 7.2.1 (2026-12-24)
 
