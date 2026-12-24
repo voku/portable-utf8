@@ -1916,12 +1916,85 @@ final class UTF8
             $encoding = self::normalize_encoding($encoding, 'UTF-8');
         }
 
-        // a line break before a space or a tab only folds the header (RFC 5322): "iconv_mime_decode()" also removed the
-        // space between an encoded word and the text in the next line
-        $str = (string) \preg_replace('/\r?\n(?=[ \t])/', '', $str);
+        if ($encoding !== 'HTML-ENTITIES' && self::convert_chr('a', 'UTF-8', $encoding) === null) {
+            return false;
+        }
 
-        // always fallback via symfony polyfill
-        return \iconv_mime_decode($str, \ICONV_MIME_DECODE_CONTINUE_ON_ERROR, $encoding);
+        // a line break before a space or a tab only folds the header (RFC 5322)
+        $str = \preg_replace('/(?:\r\n?|\n)(?=[ \t])/', '', (string) $str);
+        if ($str === null) {
+            return false;
+        }
+
+        // "=?charset*language?Q?text?=" (RFC 2047 and 2231), but not with the names of mbstring that are no charset; an array
+        // of 1. the text before it, 2. the whole word, 3. its charset, 4. "Q" or "B", 5. its text, and again 1. the text ...
+        $parts = \preg_split(
+            '/(=\?(?!(?:HTML|BASE64|UUENCODE|QUOTED|QPRINT|[78]BIT|BINARY|JSON|AUTO|UNKNOWN|PASS|WCHAR|BYTE))([\w.:+-]++)(?:\*[^?\s]*+)?\?([QB])\?((?:[^?=\r\n]++|=(?!\?[^=])|\?(?!=))*+)\?=)/i',
+            $str,
+            -1,
+            \PREG_SPLIT_DELIM_CAPTURE
+        );
+        if ($parts === false) {
+            return false;
+        }
+
+        foreach ($parts as $i => $part) {
+            // bytes without a charset
+            if ($i % 5 < 2 && !self::is_utf8($part)) {
+                $parts[$i] = self::to_utf8_string($part);
+            }
+        }
+
+        // mail programs use the first name also for characters that only the second one has, as in the "Encoding Standard" of
+        // the browsers, and "-I" and "-E" are only for the direction of the text (RFC 1556)
+        $charsets = [
+            'ASCII'          => 'UTF-8',
+            'US-ASCII'       => 'UTF-8',
+            'ISO-8859-1'     => 'WINDOWS-1252',
+            'ISO-8859-6-E'   => 'ISO-8859-6',
+            'ISO-8859-6-I'   => 'ISO-8859-6',
+            'ISO-8859-8-E'   => 'ISO-8859-8',
+            'ISO-8859-8-I'   => 'ISO-8859-8',
+            'GB2312'         => 'GBK',
+            'KS_C_5601-1987' => 'CP949',
+        ];
+
+        $return = $parts[0];
+        $space = '';
+        for ($i = 1; isset($parts[$i]); $i += 5) {
+            $charset = self::normalize_encoding($parts[$i + 1]);
+            $charset = $charsets[$charset] ?? $charset;
+
+            if ($charset === '' || self::convert_chr('a', $charset, 'UTF-8') === null) {
+                // an unknown charset: the word stays as it is
+                $return .= $space . $parts[$i] . $parts[$i + 4];
+                $space = '';
+
+                continue;
+            }
+
+            // the bytes of all words with this charset that follow one another, because a character can be in two of them
+            $bytes = '';
+            while (true) {
+                $bytes .= \strtoupper($parts[$i + 2]) === 'B'
+                    ? \implode('', \array_map('base64_decode', \explode('=', $parts[$i + 3])))
+                    : \rawurldecode((string) \preg_replace('/=(?=[0-9A-F]{2})/i', '%', \str_replace(['%', '_'], ['%25', ' '], $parts[$i + 3])));
+
+                $is_next = isset($parts[$i + 6]) && \trim($parts[$i + 4], " \t") === '';
+                if (!$is_next || \strcasecmp($parts[$i + 1], $parts[$i + 6]) !== 0) {
+                    break;
+                }
+                $i += 5;
+            }
+
+            $return .= self::replace_invalid_utf8(self::convert_string($bytes, $charset, 'UTF-8'));
+
+            // the space between two words is no text, if both can be decoded
+            $space = $is_next ? $parts[$i + 4] : '';
+            $return .= $is_next ? '' : $parts[$i + 4];
+        }
+
+        return self::convert_string($return, 'UTF-8', $encoding);
     }
 
     /**
@@ -6343,12 +6416,11 @@ final class UTF8
 
         if ($substring !== '' && self::str_iends_with($str, $substring, $encoding)) {
             if ($encoding === 'UTF-8') {
-                return (string) \mb_substr(
-                    $str,
-                    0,
-                    (int) \mb_strlen($str, 'UTF-8') - (int) \mb_strlen($substring, 'UTF-8'),
-                    'UTF-8'
-                );
+                // by bytes, because "mb_substr()" makes "?" of invalid bytes in the rest
+                $length = \count(self::str_split_invalid_utf8($substring));
+                $end = \array_slice(self::str_split_invalid_utf8((string) \substr($str, -4 * $length)), -$length);
+
+                return (string) \substr($str, 0, -\strlen(\implode('', $end)));
             }
 
             return (string) self::substr(
@@ -6394,12 +6466,10 @@ final class UTF8
             self::strcmp(self::strtocasefold($start), self::strtocasefold($substring_utf8)) === 0
         ) {
             if ($encoding === 'UTF-8') {
-                return (string) \mb_substr(
-                    $str,
-                    (int) \mb_strlen($substring, 'UTF-8'),
-                    null,
-                    'UTF-8'
-                );
+                // by bytes, because "mb_substr()" makes "?" of invalid bytes in the rest
+                $start = \array_slice(self::str_split_invalid_utf8((string) \substr($str, 0, 4 * $length)), 0, $length);
+
+                return (string) \substr($str, \strlen(\implode('', $start)));
             }
 
             return (string) self::substr(

@@ -389,6 +389,16 @@ final class Utf8PerlTestSuiteTest extends \PHPUnit\Framework\TestCase
         static::assertSame('', UTF8::str_ireplace_ending('RUẞLAND', 'rußland', ''));
         static::assertSame("\xC4\xD6", UTF8::str_ireplace_ending("\xC4\xD6", "\xF6", 'x'));
         static::assertSame("\xC4x", UTF8::str_ireplace_ending("\xC4O", 'o', 'x'));
+
+        // invalid bytes in the rest stay
+        foreach (["\xFF", "\xC3", "\xE2\x82", "\x80\x80\x80", "\u{10FFFF}\xF0\x9F"] as $bytes) {
+            static::assertSame($bytes . 'tail', UTF8::remove_ileft('Äẞ' . $bytes . 'tail', 'äß'));
+            static::assertSame('tail' . $bytes, UTF8::remove_iright('tail' . $bytes . 'Äẞ', 'äß'));
+            static::assertSame('x' . $bytes . 'tail', UTF8::str_ireplace_beginning('Ä' . $bytes . 'tail', 'ä', 'x'));
+            static::assertSame('tail' . $bytes . 'x', UTF8::str_ireplace_ending('tail' . $bytes . 'Ä', 'ä', 'x'));
+            static::assertSame('tail', UTF8::remove_ileft('Ä' . $bytes . 'tail', 'ä' . $bytes));
+            static::assertSame('tail', UTF8::remove_iright('tail' . $bytes . 'Ä', $bytes . 'ä'));
+        }
     }
 
     /**
@@ -633,9 +643,15 @@ final class Utf8PerlTestSuiteTest extends \PHPUnit\Framework\TestCase
 
     /**
      * "cpan/Encode/t/mime-header.t"
+     *
+     * @dataProvider supportProvider
+     *
+     * @param bool $native
      */
-    public function testMimeHeader()
+    public function testMimeHeader(bool $native)
     {
+        $this->setNativeSupport($native);
+
         $tests = [
             '=?US-ASCII?Q?Keith_Moore?= <a@example.org>'                                         => 'Keith Moore <a@example.org>',
             '=?ISO-8859-1?Q?Andr=E9?= Pirard'                                                    => 'André Pirard',
@@ -650,10 +666,70 @@ final class Utf8PerlTestSuiteTest extends \PHPUnit\Framework\TestCase
             "=?UTF-8?Q?Pr=C3=BCfung?=\n\tder Daten"                                              => "Prüfung\tder Daten",
             "=?US-ASCII?Q?a?=\r\n =?US-ASCII?Q?b?="                                              => 'ab',
             "(=?US-ASCII?Q?a?=)\r\n (=?US-ASCII?Q?b?=)\r\n\t(c)"                                 => "(a) (b)\t(c)",
+            // other lines are other headers
+            "=?US-ASCII?Q?a?=\r\n =?US-ASCII?Q?b?=\r\n=?US-ASCII?Q?c?="                          => "ab\r\nc",
+            "a\n b\nc\r\n\r\n"                                                                  => "a b\nc\r\n\r\n",
+            "\r\n(=?US-ASCII?Q?a?=)\r\n(=?US-ASCII?Q?b?=)"                                      => "\r\n(a)\r\n(b)",
+            // the text around the words stays
+            '(=?US-ASCII?Q?a?=) '                                                                => '(a) ',
+            '(=?US-ASCII?Q?a?=)(=?US-ASCII?Q?b?=)'                                               => '(a)(b)',
+            "\u{1F600} =?UTF-8?Q?=F0=9F=98=80?= x"                                               => "\u{1F600} \u{1F600} x",
+            "Pr\xFCfung =?UTF-8?Q?=C3=BC?="                                                      => 'Prüfung ü',
+            'a =? b ?= c'                                                                        => 'a =? b ?= c',
+            ''                                                                                   => '',
+            // RFC 2231: with a language
+            '=?US-ASCII*EN?Q?Keith_Moore?='                                                      => 'Keith Moore',
+            '=?ISO-8859-1*fr-BE?Q?Andr=E9?= Pirard'                                              => 'André Pirard',
+            // a character in two words, and bytes that are no character
+            '=?UTF-8?Q?=C3?= =?UTF-8?Q?=A1?='                                                    => 'á',
+            '=?UTF-8?B?w4Q=?= =?utf-8?Q?=C3?= =?UTF-8?B?lg==?='                                  => 'ÄÖ',
+            '=?utf-8?Q?=28=c3=29?='                                                              => "(\u{FFFD})",
+            '=?UTF-8?Q?abc=C3?= =?ISO-8859-1?Q?=A1?='                                            => "abc\u{FFFD}¡",
+            // not all programs write what the RFC says
+            "=?us-ascii?q?foo\r\n bar?="                                                         => 'foo bar',
+            'foo=?us-ascii?q?bar?==?us-ascii?q?!?='                                              => 'foobar!',
+            '=?us-ascii?b?Zg==Zg==?='                                                            => 'ff',
+            '=?us-ascii?b?Zm!!9!v?='                                                             => 'foo',
+            '=?UTF-8?B?JQ?= =?UTF-8?B?YWI?='                                                     => '%ab',
+            "=?UTF-8?Q?\xC3\xA1?="                                                               => 'á',
+            '=?UTF-8?Q??= =?UTF-8?Q?What??='                                                     => 'What?',
+            '=?UTF-8?Q?100%_=3D=3F_=zz=?='                                                       => '100% =? =zz=',
+            '=?UTF-8?Q?abc =?UTF-8?Q?def?= =?UTF-8?Q?ghi'                                        => '=?UTF-8?Q?abc def =?UTF-8?Q?ghi',
+            // these names of a charset often stand for a larger one
+            '=?iso-8859-1?Q?It=92s_5_=80?='                                                      => 'It’s 5 €',
+            '=?gb2312?B?1tDOxA==?= =?GB2312?Q?=E9F?='                                            => '中文镕',
+            '=?ks_c_5601-1987?B?x9GxuSCMYw==?='                                                  => '한국 똠',
+            '=?iso-8859-8-i?B?+ezl7Q==?='                                                        => 'שלום',
+            '=?ISO-2022-JP?B?GyRCNEE7ehsoQg==?= =?ISO-2022-JP?B?GyRCJEobKEI=?='                  => '漢字な',
+            // an unknown charset
+            'a =?unknown?Q?b=20c?= =?US-ASCII?Q?d=20e?= =?x-unknown?B?Zg==?= g'                  => 'a =?unknown?Q?b=20c?= d e =?x-unknown?B?Zg==?= g',
+            '=?UTF-8?X?abc?= =?1?Q?a?='                                                          => '=?UTF-8?X?abc?= =?1?Q?a?=',
+            '=?HTML-ENTITIES?Q?&lt;b&gt;?= =?BASE64?Q?YQ==?='                                    => '=?HTML-ENTITIES?Q?&lt;b&gt;?= =?BASE64?Q?YQ==?=',
+            // long strings
+            \str_repeat('=?utf-8?Q?a?= =?US-ASCII?B?Yg==?= ', 5000)                              => \str_repeat('ab', 5000) . ' ',
+            \str_repeat('=?a?q?z', 50000)                                                        => \str_repeat('=?a?q?z', 50000),
         ];
 
         foreach ($tests as $before => $after) {
-            static::assertSame($after, UTF8::decode_mimeheader($before), $before);
+            static::assertSame($after, UTF8::decode_mimeheader($before), \substr($before, 0, 100));
+        }
+
+        // names of mbstring that are no charset
+        foreach (['auto', 'unknown', 'pass', 'wchar', 'byte2be', 'byte4le', 'html', 'HTML-ENTITIES', 'Quoted-Printable', 'qprint', 'uuencode', 'base64', '7bit', '8bit', 'binary', 'json'] as $charset) {
+            $header = '=?' . $charset . '?Q?a=20&uuml;?= b';
+            static::assertSame($header, UTF8::decode_mimeheader($header));
+        }
+
+        static::assertSame("J\xF8rn \xE4", UTF8::decode_mimeheader('=?UTF-8?Q?J=C3=B8rn?= ä', 'ISO-8859-1'));
+        static::assertSame('J&oslash;rn', UTF8::decode_mimeheader('=?UTF-8?Q?J=C3=B8rn?=', 'HTML-ENTITIES'));
+        static::assertFalse(UTF8::decode_mimeheader('=?UTF-8?Q?J=C3=B8rn?=', 'x-unknown'));
+
+        foreach (['UTF-8', 'ISO-8859-1', 'WINDOWS-1252', 'ISO-8859-15'] as $charset) {
+            foreach (['Q', 'B'] as $transfer_encoding) {
+                $str = \str_repeat('Prüfung der Größe = 5? ', 20) . 'ß';
+                $header = (string) UTF8::encode_mimeheader($str, 'UTF-8', $charset, $transfer_encoding);
+                static::assertSame(': ' . $str, UTF8::decode_mimeheader($header), $charset . ' ' . $transfer_encoding);
+            }
         }
     }
 }
