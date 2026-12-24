@@ -711,6 +711,7 @@ final class Utf8PerlTestSuiteTest extends \PHPUnit\Framework\TestCase
             // a character in two words, with other names of these charsets
             '=?MS_KANJI?Q?=8A?= =?MS_KANJI?Q?=BF?= =?UHC?Q?=F9?= =?UHC?Q?=D3?='                  => '漢漢',
             '=?Windows-31J?Q?=8A?= =?Windows-31J?B?vw==?='                                       => '漢',
+            '=?csWindows31J?Q?=8A?= =?csWindows31J?B?vw==?= =?x-sjis?Q?=8A?= =?x-sjis?Q?=BF?='   => '漢漢',
             '=?CSISO2022JP?B?GyRCNEE=?= =?CSISO2022JP?Q?abc?= =?UTF-7?Q?+AO8AuwC/-?='            => '漢abcï»¿',
             '=?GBK?Q?=BA?= =?gb2312?Q?=BA?= =?Shift_JIS?Q?=8A?= =?shift_jis?Q?=BF?='             => '汉漢',
             // an unknown charset

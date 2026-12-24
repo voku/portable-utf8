@@ -1950,6 +1950,10 @@ final class UTF8
             'ISO-8859-8-I'   => 'ISO-8859-8',
             'GB2312'         => 'GBK',
             'KS_C_5601-1987' => 'CP949',
+            // names that not every "iconv" knows, e.g. the one of PHP for Windows
+            'CSWINDOWS31J'   => 'CP932',
+            'WINDOWS-31J'    => 'CP932',
+            'X-SJIS'         => 'SJIS',
         ];
 
         $word_charsets = [];
@@ -1978,7 +1982,7 @@ final class UTF8
 
             // the bytes of all words with this charset that follow one another, because a character can be in two of them, but only
             // for charsets without a byte order mark or escape sequences, which every word has for itself
-            $is_joined = \preg_match('/^(?:UTF-8|GB|BIG|EUC|SJIS|X-SJIS|SHIFT_JIS|MS_KANJI|(?:CS)?WINDOWS-?31J|UHC|JOHAB|CP(?:9|1361|51932))/', $charset) === 1;
+            $is_joined = \preg_match('/^(?:UTF-8|GB|BIG|EUC|SJIS|SHIFT_JIS|MS_KANJI|UHC|JOHAB|CP(?:9|1361|51932))/', $charset) === 1;
             $bytes = '';
             while (true) {
                 $bytes .= \strtoupper($parts[$i + 2]) === 'B'
@@ -6425,9 +6429,9 @@ final class UTF8
             if ($encoding === 'UTF-8') {
                 // by bytes, because "mb_substr()" makes "?" of invalid bytes in the rest
                 $length = \count(self::str_split_invalid_utf8($substring));
-                $end = \array_slice(self::str_split_invalid_utf8((string) \substr($str, -4 * $length)), -$length);
+                $end = \array_slice(self::str_split_invalid_utf8((string) self::substr_in_byte($str, -4 * $length)), -$length);
 
-                return (string) \substr($str, 0, -\strlen(\implode('', $end)));
+                return (string) self::substr_in_byte($str, 0, -self::strlen_in_byte(\implode('', $end)));
             }
 
             return (string) self::substr(
@@ -6474,9 +6478,9 @@ final class UTF8
         ) {
             if ($encoding === 'UTF-8') {
                 // by bytes, because "mb_substr()" makes "?" of invalid bytes in the rest
-                $start = \array_slice(self::str_split_invalid_utf8((string) \substr($str, 0, 4 * $length)), 0, $length);
+                $start = \array_slice(self::str_split_invalid_utf8((string) self::substr_in_byte($str, 0, 4 * $length)), 0, $length);
 
-                return (string) \substr($str, \strlen(\implode('', $start)));
+                return (string) self::substr_in_byte($str, self::strlen_in_byte(\implode('', $start)));
             }
 
             return (string) self::substr(
@@ -7472,7 +7476,7 @@ final class UTF8
             return \str_ends_with($haystack, $needle);
         }
 
-        return \substr($haystack, -\strlen($needle)) === $needle;
+        return self::substr_in_byte($haystack, -self::strlen_in_byte($needle)) === $needle;
     }
 
     /**
@@ -7494,7 +7498,8 @@ final class UTF8
         }
 
         foreach ($substrings as &$substring) {
-            if (\substr($str, -\strlen($substring)) === $substring) {
+            // an empty string only at the end of an empty string
+            if ($substring === '' ? $str === '' : self::str_ends_with($str, $substring)) {
                 return true;
             }
         }
@@ -7521,7 +7526,7 @@ final class UTF8
         if (
             $substring !== ''
             &&
-            \strpos($str, $substring) === 0
+            self::str_starts_with($str, $substring)
         ) {
             return $str;
         }
@@ -7551,7 +7556,7 @@ final class UTF8
             ||
             $substring === ''
             ||
-            \substr($str, -\strlen($substring)) !== $substring
+            !self::str_ends_with($str, $substring)
         ) {
             $str .= $substring;
         }
@@ -7825,9 +7830,9 @@ final class UTF8
             return $str . $replacement;
         }
 
-        $searchLength = \strlen($search);
+        $searchLength = self::strlen_in_byte($search);
         if (\strncasecmp($str, $search, $searchLength) === 0) {
-            return $replacement . \substr($str, $searchLength);
+            return $replacement . self::substr_in_byte($str, $searchLength);
         }
 
         // PHP only knows the other case of ASCII letters
@@ -7853,12 +7858,9 @@ final class UTF8
             return $str . $replacement;
         }
 
-        if (
-            \strlen($str) >= \strlen($search)
-            &&
-            \stripos($str, $search, \strlen($str) - \strlen($search)) !== false
-        ) {
-            return \substr($str, 0, -\strlen($search)) . $replacement;
+        $searchLength = self::strlen_in_byte($search);
+        if (\strcasecmp((string) self::substr_in_byte($str, -$searchLength), $search) === 0) {
+            return self::substr_in_byte($str, 0, -$searchLength) . $replacement;
         }
 
         // PHP only knows the other case of ASCII letters
@@ -9074,9 +9076,9 @@ final class UTF8
             return $str . $replacement;
         }
 
-        $searchLength = \strlen($search);
+        $searchLength = self::strlen_in_byte($search);
         if (\strncmp($str, $search, $searchLength) === 0) {
-            return $replacement . \substr($str, $searchLength);
+            return $replacement . self::substr_in_byte($str, $searchLength);
         }
 
         return $str;
@@ -9102,12 +9104,8 @@ final class UTF8
             return $str . $replacement;
         }
 
-        if (\strlen($str) < \strlen($search)) {
-            return $str;
-        }
-
-        if (\strpos($str, $search, \strlen($str) - \strlen($search)) !== false) {
-            $str = \substr($str, 0, -\strlen($search)) . $replacement;
+        if (self::str_ends_with($str, $search)) {
+            $str = self::substr_in_byte($str, 0, -self::strlen_in_byte($search)) . $replacement;
         }
 
         return $str;
@@ -9866,7 +9864,7 @@ final class UTF8
             return \str_starts_with($haystack, $needle);
         }
 
-        return \strncmp($haystack, $needle, \strlen($needle)) === 0;
+        return \strncmp($haystack, $needle, self::strlen_in_byte($needle)) === 0;
     }
 
     /**
@@ -14068,12 +14066,12 @@ final class UTF8
         if (
             $encoding === 'UTF-8'
             &&
-            \substr($haystack, -\strlen($needle)) === $needle
+            self::str_ends_with($haystack, $needle)
         ) {
             return (string) \mb_substr($haystack, 0, (int) \mb_strlen($haystack, 'UTF-8') - (int) \mb_strlen($needle, 'UTF-8'), 'UTF-8');
         }
 
-        if (\substr($haystack, -\strlen($needle)) === $needle) {
+        if (self::str_ends_with($haystack, $needle)) {
             return (string) self::substr(
                 $haystack,
                 0,
