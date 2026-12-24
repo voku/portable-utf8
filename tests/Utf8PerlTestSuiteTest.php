@@ -675,6 +675,7 @@ final class Utf8PerlTestSuiteTest extends \PHPUnit\Framework\TestCase
             '(=?US-ASCII?Q?a?=)(=?US-ASCII?Q?b?=)'                                               => '(a)(b)',
             "\u{1F600} =?UTF-8?Q?=F0=9F=98=80?= x"                                               => "\u{1F600} \u{1F600} x",
             "Pr\xFCfung =?UTF-8?Q?=C3=BC?="                                                      => 'Prüfung ü',
+            "Pr\xFCfung \\u0041 =?UTF-8?Q?\\u0041?="                                             => 'Prüfung \u0041 \u0041',
             'a =? b ?= c'                                                                        => 'a =? b ?= c',
             ''                                                                                   => '',
             // RFC 2231: with a language
@@ -683,6 +684,7 @@ final class Utf8PerlTestSuiteTest extends \PHPUnit\Framework\TestCase
             // a character in two words, and bytes that are no character
             '=?UTF-8?Q?=C3?= =?UTF-8?Q?=A1?='                                                    => 'á',
             '=?UTF-8?B?w4Q=?= =?utf-8?Q?=C3?= =?UTF-8?B?lg==?='                                  => 'ÄÖ',
+            '=?UTF-8?Q?=C3?= =?utf8?Q?=A1?= =?US-ASCII?Q?=C3?= =?UTF-8?Q?=A1?='                  => 'áá',
             '=?utf-8?Q?=28=c3=29?='                                                              => "(\u{FFFD})",
             '=?UTF-8?Q?abc=C3?= =?ISO-8859-1?Q?=A1?='                                            => "abc\u{FFFD}¡",
             // not all programs write what the RFC says
@@ -701,6 +703,11 @@ final class Utf8PerlTestSuiteTest extends \PHPUnit\Framework\TestCase
             '=?ks_c_5601-1987?B?x9GxuSCMYw==?='                                                  => '한국 똠',
             '=?iso-8859-8-i?B?+ezl7Q==?='                                                        => 'שלום',
             '=?ISO-2022-JP?B?GyRCNEE7ehsoQg==?= =?ISO-2022-JP?B?GyRCJEobKEI=?='                  => '漢字な',
+            // two and four bytes for a character, and words with their own byte order mark or escape sequence
+            '=?UTF-16BE?B?AEEA5A==?= =?UTF-32LE?B?QQAAAOQAAAA=?='                                => 'AäAä',
+            '=?UTF-16?B?/v8AQQ==?= =?UTF-16?B?//7kAA==?= =?UTF-16?B?/v8AQg==?='                  => 'AäB',
+            '=?UTF-32?B?AAD+/wAAAEE=?= =?UTF-32?B?//4AAOQAAAA=?='                                => 'Aä',
+            '=?UTF-7?Q?+AOQ?= =?UTF-7?Q?abc?= =?ISO-2022-JP?B?GyRCNEE=?= =?ISO-2022-JP?Q?abc?='  => 'äabc漢abc',
             // an unknown charset
             'a =?unknown?Q?b=20c?= =?US-ASCII?Q?d=20e?= =?x-unknown?B?Zg==?= g'                  => 'a =?unknown?Q?b=20c?= d e =?x-unknown?B?Zg==?= g',
             '=?UTF-8?X?abc?= =?1?Q?a?='                                                          => '=?UTF-8?X?abc?= =?1?Q?a?=',

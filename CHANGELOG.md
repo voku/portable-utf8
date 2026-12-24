@@ -19,7 +19,7 @@ The ideas of Perl's own UTF-8 tests are now a test of this library (`tests/Utf8P
 - Fix: `UTF8::str_detect_encoding()`, `encode()` and `file_get_contents()` know UTF-16 and UTF-32 by the byte order mark, also if the text has no ASCII characters: Japanese text in UTF-16 was detected as e.g. `Windows-1251`.
 - Fix: `UTF8::decode_mimeheader()` has its own decoder, and does not use `iconv_mime_decode()` any more:
   - All lines are decoded, not only the first header, and the text around the encoded words stays as it is: `'Müller =?UTF-8?Q?a?='` was `'Mller a'`, and `"=?UTF-8?Q?foo?=\r\n bar"` was `'foobar'`.
-  - The result is always valid UTF-8. A character in two encoded words is one character, and other incomplete characters are `\u{FFFD}`: `'=?UTF-8?Q?=C3?= =?UTF-8?Q?=A1?='` (`á`) stayed encoded.
+  - With the default `$encoding`, the result is always valid UTF-8. A character in two encoded words is one character, and other incomplete characters are `\u{FFFD}`: `'=?UTF-8?Q?=C3?= =?UTF-8?Q?=A1?='` (`á`) stayed encoded.
   - An encoded word without its end does not remove the text after it: `'=?UTF-8?Q?abc'` was `''`.
   - As in browsers, `ISO-8859-1` is read as `WINDOWS-1252`, `GB2312` as `GBK` and `KS_C_5601-1987` as `CP949`, because many mail programs use these names for the larger character sets. `ISO-8859-8-I` (Hebrew) is known, too.
 - Fix: `UTF8::words_limit()` removes all spaces before `$str_add_on`, also a no-break space.

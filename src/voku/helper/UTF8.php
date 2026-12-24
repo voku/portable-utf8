@@ -1938,13 +1938,6 @@ final class UTF8
             return false;
         }
 
-        foreach ($parts as $i => $part) {
-            // bytes without a charset
-            if ($i % 5 < 2 && !self::is_utf8($part)) {
-                $parts[$i] = self::to_utf8_string($part);
-            }
-        }
-
         // mail programs use the first name also for characters that only the second one has, as in the "Encoding Standard" of
         // the browsers, and "-I" and "-E" are only for the direction of the text (RFC 1556)
         $charsets = [
@@ -1959,13 +1952,23 @@ final class UTF8
             'KS_C_5601-1987' => 'CP949',
         ];
 
+        $word_charsets = [];
+        foreach ($parts as $i => $part) {
+            if ($i % 5 === 2) {
+                $charset = self::normalize_encoding($part);
+                $charset = $charsets[$charset] ?? $charset;
+                $word_charsets[$i] = $charset !== '' && self::convert_chr('a', 'UTF-8', $charset) !== null ? $charset : '';
+            } elseif ($i % 5 < 2 && !self::is_utf8($part)) {
+                // bytes without a charset, but a "\u0041" is text here
+                $parts[$i] = \implode('\\u', \array_map([self::class, 'to_utf8_string'], \explode('\\u', $part)));
+            }
+        }
+
         $return = $parts[0];
         $space = '';
         for ($i = 1; isset($parts[$i]); $i += 5) {
-            $charset = self::normalize_encoding($parts[$i + 1]);
-            $charset = $charsets[$charset] ?? $charset;
-
-            if ($charset === '' || self::convert_chr('a', $charset, 'UTF-8') === null) {
+            $charset = $word_charsets[$i + 1];
+            if ($charset === '') {
                 // an unknown charset: the word stays as it is
                 $return .= $space . $parts[$i] . $parts[$i + 4];
                 $space = '';
@@ -1973,7 +1976,9 @@ final class UTF8
                 continue;
             }
 
-            // the bytes of all words with this charset that follow one another, because a character can be in two of them
+            // the bytes of all words with this charset that follow one another, because a character can be in two of them, but not
+            // if every word has its own start: a byte order mark, or an escape sequence that can be without its end
+            $is_joined = \preg_match('/^(?:(?:UTF-16|UTF-32|UCS-2|UCS-4)$|UTF-7|ISO-2022-|HZ)/', $charset) !== 1;
             $bytes = '';
             while (true) {
                 $bytes .= \strtoupper($parts[$i + 2]) === 'B'
@@ -1981,13 +1986,15 @@ final class UTF8
                     : \rawurldecode((string) \preg_replace('/=(?=[0-9A-F]{2})/i', '%', \str_replace(['%', '_'], ['%25', ' '], $parts[$i + 3])));
 
                 $is_next = isset($parts[$i + 6]) && \trim($parts[$i + 4], " \t") === '';
-                if (!$is_next || \strcasecmp($parts[$i + 1], $parts[$i + 6]) !== 0) {
+                if (!$is_next || !$is_joined || $word_charsets[$i + 6] !== $charset) {
                     break;
                 }
                 $i += 5;
             }
 
-            $return .= self::replace_invalid_utf8(self::convert_string($bytes, $charset, 'UTF-8'));
+            $text = self::replace_invalid_utf8(self::convert_string($bytes, $charset, 'UTF-8'));
+            // before PHP 8.1, mbstring keeps the byte order mark of UTF-32 as a character
+            $return .= $is_joined ? $text : self::remove_bom($text);
 
             // the space between two words is no text, if both can be decoded
             $space = $is_next ? $parts[$i + 4] : '';
