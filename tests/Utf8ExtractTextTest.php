@@ -37,7 +37,7 @@ final class Utf8ExtractTextTest extends \PHPUnit\Framework\TestCase
     }
 
     /**
-     * With PHP 8.0 - 8.3, this was an excerpt of a random length, or PHP crashed.
+     * With PHP 8.0 - 8.4.26 and 8.5.0 - 8.5.11, this was an excerpt of a random length, or PHP crashed.
      */
     public function testExtractTextWithIncompleteLastCharacter(): void
     {

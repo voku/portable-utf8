@@ -2,7 +2,7 @@
 
 ### 7.2.1 (unreleased)
 
-- Fix: `UTF8::strpos()`, `strrpos()`, `between()`, `extract_text()` and `str_truncate_safe()` with PHP 8.0 - 8.3, if the last character of the string is not complete, e.g. in a text cut after some number of bytes: with an offset at the end, `mb_strpos()` and `mb_strrpos()` read the memory behind the string. The result was a random position, or PHP crashed. Now it is the same as with PHP 8.4, where PHP fixed this.
+- Fix: `UTF8::strpos()`, `strrpos()`, `between()`, `extract_text()` and `str_truncate_safe()` with PHP 8.0 - 8.4.26 and 8.5.0 - 8.5.11, if the last character of the string is not complete, e.g. in a text cut after some number of bytes: with an offset at the end, `mb_strpos()` and `mb_strrpos()` read the memory behind the string. The result was a random position, or PHP crashed. Now it is the same as with PHP 8.4.27 and 8.5.12, where PHP [fixed this](https://github.com/php/php-src/issues/23106).
 - Fix: `UTF8::extract_text()`, with a `$length` above 0, and `str_truncate_safe()` with a lot of invalid UTF-8 no longer throw a `ValueError` with PHP 8.3+: `mb_strlen()` counts more characters in it than `mb_strpos()`.
 - Fix: characters from U+10FF80 to U+10FFFF (private use) in ASCII, together with bytes that are no valid UTF-8, stay as they are, e.g. in `swapCase()`, `replace_all()` and `str_split()`: `swapCase("a\u{10FF80}\x80", 'ASCII')` was `"A\x80\x80"`.
 - Fix: `UTF8::titlecase()` and `strtolower()` in HTML-ENTITIES: a tag character such as `&#917543;` (U+E0027) does not end a word, as in UTF-8.

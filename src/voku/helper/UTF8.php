@@ -59,6 +59,12 @@ final class UTF8
         . '\x{1C80}-\x{1C8F}\x{1E9E}\x{1F50}-\x{1FFF}\x{2126}-\x{212B}\x{2C60}-\x{2C7F}\x{A78D}-\x{A7FF}\x{FB00}-\x{FB17}]/u';
 
     /**
+     * See "haystack_with_complete_end()": since PHP 8.0, fixed in PHP 8.4.27 and 8.5.12 (https://github.com/php/php-src/issues/23106).
+     */
+    private const MB_STRPOS_READS_BEHIND_THE_END = \PHP_VERSION_ID >= 80000
+        && (\PHP_VERSION_ID < 80427 || (\PHP_VERSION_ID >= 80500 && \PHP_VERSION_ID < 80512));
+
+    /**
      * see "regex_class()"
      *
      * @var array{lower: string, upper: string, alpha: string}|null
@@ -477,8 +483,7 @@ final class UTF8
         if (
             $encoding === 'UTF-8'
             &&
-            // see "haystack_with_complete_end()"
-            (\PHP_VERSION_ID < 80000 || \PHP_VERSION_ID >= 80400 || \mb_check_encoding($str, 'UTF-8'))
+            (!self::MB_STRPOS_READS_BEHIND_THE_END || \mb_check_encoding($str, 'UTF-8'))
         ) {
             $start_position = \mb_strpos($str, $start, $offset, 'UTF-8');
             if ($start_position === false) {
@@ -1484,9 +1489,9 @@ final class UTF8
     }
 
     /**
-     * With an offset, "mb_strpos()" and "mb_strrpos()" of PHP 8.0 - 8.3 skip as many bytes as the first byte of a
-     * character says. If the last character is not complete, they read the memory behind the string: a random position,
-     * or PHP crashes. So put some bytes there that $needle does not have.
+     * With an offset, "mb_strpos()" and "mb_strrpos()" skip as many bytes as the first byte of a character says. If the
+     * last character is not complete, some versions of PHP read the memory behind the string: a random position, or PHP
+     * crashes. So put some bytes there that $needle does not have.
      *
      * @param string $haystack
      * @param string $needle
@@ -11851,7 +11856,7 @@ final class UTF8
         if (self::$SUPPORT['mbstring'] === true) {
             if ($encoding === 'UTF-8') {
                 // no character has more than 4 bytes
-                if (\PHP_VERSION_ID >= 80000 && \PHP_VERSION_ID < 80400 && $offset * 4 > \strlen($haystack)) {
+                if (self::MB_STRPOS_READS_BEHIND_THE_END && $offset * 4 > \strlen($haystack)) {
                     $haystack = self::haystack_with_complete_end($haystack, $needle, $offset);
                 }
 
@@ -12465,9 +12470,7 @@ final class UTF8
         if (self::$SUPPORT['mbstring'] === true) {
             if ($encoding === 'UTF-8') {
                 if (
-                    \PHP_VERSION_ID >= 80000
-                    &&
-                    \PHP_VERSION_ID < 80400
+                    self::MB_STRPOS_READS_BEHIND_THE_END
                     &&
                     ($offset < 0 || $offset * 4 > \strlen($haystack)) // no character has more than 4 bytes
                 ) {

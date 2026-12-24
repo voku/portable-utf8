@@ -35,8 +35,8 @@ final class Utf8StrposTest extends \PHPUnit\Framework\TestCase
     }
 
     /**
-     * PHP 8.0 - 8.3 read the memory behind the string, if the last character is not complete: a random position, or a
-     * crash.
+     * PHP 8.0 - 8.4.26 and 8.5.0 - 8.5.11 read the memory behind the string, if the last character is not complete: a
+     * random position, or a crash.
      */
     public function testOffsetAtTheEndOfAnIncompleteLastCharacter()
     {
