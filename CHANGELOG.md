@@ -1,6 +1,6 @@
 # Changelog
 
-### 7.2.2 (unreleased)
+### 7.2.2 (2026-12-24)
 
 The ideas of Perl's own UTF-8 tests are now a test of this library (`tests/Utf8PerlTestSuiteTest.php`). They found these gaps:
 
