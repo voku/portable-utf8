@@ -10648,7 +10648,7 @@ final class UTF8
 
         // U+0092, U+0096 and U+0097: "’", "–" and "—" as "&#146;", "&#150;" and "&#151;", or from WINDOWS-1252 text that
         // was read as ISO-8859-1; U+10FF27 and U+10FF2D: "&#39;" and "&#45;", see "convert_string()"
-        $return = \preg_split("/({$word}(?:[\p{Pd}’'\x{92}\x{96}\x{97}\x{10FF27}\x{10FF2D}]{$word})*)/u", $str, -1, \PREG_SPLIT_DELIM_CAPTURE);
+        $return = \preg_split("/({$word}(?:[\p{Pd}’'\x{92}\x{96}\x{97}\x{10FF27}\x{10FF2D}]{$word})*+)/u", $str, -1, \PREG_SPLIT_DELIM_CAPTURE);
         if ($return === false) {
             return $remove_empty_values ? [] : [''];
         }

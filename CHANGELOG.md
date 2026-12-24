@@ -15,6 +15,7 @@ The ideas of Perl's own UTF-8 tests are now a test of this library (`tests/Utf8P
 - Fix: `UTF8::strtocasefold()`: a sigma at the end of a word is `σ`, as at all other places (it was `ς` with PHP 8.3+), and `İ` with `$lang = 'tr'` is `i`. With PHP 7.1 and 7.2 it knows the same letters as `strtolower()`.
 - Fix: the first letter in `UTF8::ucfirst()`, `ucwords()`, `str_titleize()` and the other methods that use them is in titlecase, as in `mb_ucfirst()` of PHP 8.4: `ucfirst('ßa')` is `'Ssa'` (was `'SSa'`), `ǆ` becomes `ǅ`, and Georgian letters stay as they are. With `$lang` or `$try_to_keep_the_string_length`, nothing changes.
 - Fix: a combining mark does not end a word in `UTF8::str_to_words()`, `str_word_count()`, `ucwords()`, `lcwords()` and `str_titleize_for_humans()`: `ucwords("re\u{301}sume\u{301}")` (`é` as two characters) was `RéSumé`, and `str_word_count('हिन्दी')` was `3`. The same for ZERO WIDTH JOINER and ZERO WIDTH NON-JOINER.
+- Fix: `UTF8::str_to_words()` and the methods that use it with a very long word: more than 8190 parts with a hyphen or an apostrophe between them gave no word at all.
 - Fix: `UTF8::str_detect_encoding()`, `encode()` and `file_get_contents()` know UTF-16 and UTF-32 by the byte order mark, also if the text has no ASCII characters: Japanese text in UTF-16 was detected as e.g. `Windows-1251`.
 - Fix: `UTF8::decode_mimeheader()` keeps the space at the start of a folded line: `"=?UTF-8?Q?foo?=\r\n bar"` was `'foobar'`.
 - Fix: `UTF8::words_limit()` removes all spaces before `$str_add_on`, also a no-break space.

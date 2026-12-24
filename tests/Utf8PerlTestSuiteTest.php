@@ -589,6 +589,13 @@ final class Utf8PerlTestSuiteTest extends \PHPUnit\Framework\TestCase
         }
         static::assertSame("Re\u{301}sume\u{301} of the E\u{301}cole", UTF8::str_titleize_for_humans("re\u{301}sume\u{301} of the e\u{301}cole"));
         static::assertSame("Re\u{301}sume\u{301}", UTF8::ucwords("re\u{301}sume\u{301}"));
+
+        // PCRE gave up on a word with too many parts, and then there was no word at all
+        foreach (['a-', "e\u{301}-", 'ä’'] as $part) {
+            $long = \str_repeat($part, 60000) . 'b';
+            static::assertSame(['', $long, ''], UTF8::str_to_words($long));
+            static::assertSame(2, UTF8::str_word_count($long . ' b'));
+        }
     }
 
     /**
