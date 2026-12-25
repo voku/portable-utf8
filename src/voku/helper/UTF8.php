@@ -11110,16 +11110,22 @@ final class UTF8
             [$str, $char_list] = self::convert_strings($str, $char_list, $encoding);
         }
 
-        if ($char_list === '') {
-            return (int) self::strlen($str);
-        }
-
         if ($offset || $length !== null) {
+            $min = -\strlen($str);
+            $offset = \max($offset, $min);
+            if ($length !== null) {
+                $length = \max($length, $min);
+            }
+
             $str = (string) \mb_substr($str, $offset, $length, 'UTF-8');
         }
 
         if ($str === '') {
             return 0;
+        }
+
+        if ($char_list === '') {
+            return (int) self::strlen($str);
         }
 
         $matches = [];
