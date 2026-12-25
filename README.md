@@ -2000,7 +2000,7 @@ Calculates Unicode code point of the given UTF-8 encoded character.
 
 --------
 
-## `static parse_str(string $str, array<int|string, mixed> $result, bool $clean_utf8): bool`
+## `static parse_str(string $str, array<int|string, mixed> &$result, bool $clean_utf8): bool`
 <a href="#voku-php-readme-class-methods">↑</a>
 Parses the string into an array (into the the second parameter).
 
@@ -2014,7 +2014,7 @@ echo $array['Iñtërnâtiônéàlizætiøn']; // '測試'
 
 **Parameters:**
 - `string $str <p>The input string.</p>`
-- `array<int|string, mixed> $result <p>The result will be returned into this reference parameter.</p>`
+- `array<int|string, mixed> &$result <p>The result will be returned into this reference parameter.</p>`
 - `bool $clean_utf8 [optional] <p>Remove non UTF-8 chars from the string.</p>`
 
 **Return:**
@@ -2619,7 +2619,7 @@ Inserts $substring into the string at the $index provided.
 
 --------
 
-## `static str_ireplace(string|string[] $search, string|string[] $replacement, string|string[] $subject, int $count): string|string[]`
+## `static str_ireplace(string|string[] $search, string|string[] $replacement, string|string[] $subject, int &$count): string|string[]`
 <a href="#voku-php-readme-class-methods">↑</a>
 Case-insensitive and UTF-8 safe version of <function>str_replace</function>.
 
@@ -2631,7 +2631,7 @@ UTF8::str_ireplace('lIzÆ', 'lise', 'Iñtërnâtiônàlizætiøn'); // 'Iñtërn
 - `string|string[] $search <p> Every replacement with search array is performed on the result of previous replacement. </p>`
 - `string|string[] $replacement <p>The replacement.</p>`
 - `string|string[] $subject <p> If subject is an array, then the search and replace is performed with every entry of subject, and the return value is an array as well. </p>`
-- `int $count [optional] <p> The number of matched and replaced needles will be returned in count which is passed by reference. </p>`
+- `int &$count [optional] <p> The number of matched and replaced needles will be returned in count which is passed by reference. </p>`
 
 **Return:**
 - `string|string[] <p>A string or an array of replacements.</p>`
