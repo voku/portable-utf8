@@ -1275,6 +1275,7 @@ final class Utf8TestsFromStringyTest extends \PHPUnit\Framework\TestCase
         yield ['bar', 'foo bar', 'foo ', ''];
         yield ['far bar', 'foo bar', 'foo', 'far'];
         yield ['bar foo bar', 'foo bar foo bar', 'foo ', ''];
+        yield ['xfoo bar', 'foo bar', '', 'x'];
         yield ['', '', '', '', 'UTF-8'];
         yield ['fòô', '', '', 'fòô', 'UTF-8'];
         yield ['fòô', '\s', '\s', 'fòô', 'UTF-8'];
@@ -1299,6 +1300,7 @@ final class Utf8TestsFromStringyTest extends \PHPUnit\Framework\TestCase
         yield ['bar', 'foo bar', 'foo ', ''];
         yield ['far bar', 'foo bar', 'foo', 'far'];
         yield ['bar foo bar', 'foo bar foo bar', 'foo ', ''];
+        yield ['xfoo bar', 'foo bar', '', 'x'];
         yield ['', '', '', '', 'UTF-8'];
         yield ['fòô', '', '', 'fòô', 'UTF-8'];
         yield ['fòô', '\s', '\s', 'fòô', 'UTF-8'];
