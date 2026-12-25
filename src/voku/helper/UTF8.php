@@ -7827,7 +7827,7 @@ final class UTF8
         }
 
         if ($search === '') {
-            return $str . $replacement;
+            return $replacement . $str;
         }
 
         $searchLength = self::strlen_in_byte($search);
@@ -9073,7 +9073,7 @@ final class UTF8
         }
 
         if ($search === '') {
-            return $str . $replacement;
+            return $replacement . $str;
         }
 
         $searchLength = self::strlen_in_byte($search);
