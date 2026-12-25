@@ -11111,6 +11111,12 @@ final class UTF8
         }
 
         if ($offset || $length !== null) {
+            $min = -\strlen($str);
+            $offset = \max($offset, $min);
+            if ($length !== null) {
+                $length = \max($length, $min);
+            }
+
             $str = (string) \mb_substr($str, $offset, $length, 'UTF-8');
         }
 

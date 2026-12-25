@@ -28,6 +28,14 @@ final class Utf8StrcspnTest extends \PHPUnit\Framework\TestCase
         static::assertSame(0, u::strcspn('iñtërnâtiônàlizætiøn', '', 30));
     }
 
+    public function testNoCharlistWithMinimumIntegerOffsetOrLength()
+    {
+        static::assertSame(6, u::strcspn('abcdef', '', \PHP_INT_MIN));
+        static::assertSame(0, u::strcspn('abcdef', '', 0, \PHP_INT_MIN));
+        static::assertSame(\strcspn('abcdef', '', -2), u::strcspn('abcdef', '', -2));
+        static::assertSame(\strcspn('abcdef', '', 1, -2), u::strcspn('abcdef', '', 1, -2));
+    }
+
     public function testEmptyInput()
     {
         $str = '';
