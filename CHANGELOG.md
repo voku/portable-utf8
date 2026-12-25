@@ -1,10 +1,10 @@
 # Changelog
 
-### 7.2.3 (unreleased)
+### 7.2.3 (2026-12-25)
 
-- Fix: `UTF8::str_slice()` with a negative `$start` and an `$end` returned too much (`str_slice('foobar', -3, -1)` was `'bar'`), and so did a negative `$end` before `$start` (`str_slice('foobar', 3, -4)` was `'ba'`).
-- Fix: `UTF8::strcspn()` with an empty char list ignored `$offset` and `$length`.
-- Fix: `UTF8::str_replace_beginning()` and `str_ireplace_beginning()` with an empty `$search` put the replacement at the end, not at the beginning.
+- Fix: `UTF8::str_slice()` with a negative `$start` and an `$end` returned too much (`str_slice('foobar', -3, -1)` was `'bar'`), and so did a negative `$end` before `$start` (`str_slice('foobar', 3, -4)` was `'ba'`). With `PHP_INT_MAX` as `$end`, a negative `$start` was a `TypeError`.
+- Fix: `UTF8::strcspn()` with an empty char list ignored `$offset` and `$length` (`strcspn('abcdef', '', 2, 2)` was `6`, and is `2` as in PHP).
+- Fix: `UTF8::str_replace_beginning()` and `str_ireplace_beginning()` with an empty `$search` put the replacement at the end, not at the beginning (`str_replace_beginning('foo bar', '', 'x')` was `'foo barx'`, and is `'xfoo bar'`).
 
 ### 7.2.2 (2026-12-24)
 
