@@ -9246,11 +9246,15 @@ final class UTF8
 
             if ($end === null) {
                 $length = (int) \mb_strlen($str, 'UTF-8');
-            } elseif ($end >= 0 && $end <= $start) {
-                return '';
-            } elseif ($end < 0) {
-                $length = (int) \mb_strlen($str, 'UTF-8') + $end - $start;
             } else {
+                if ($end < 0) {
+                    $end += (int) \mb_strlen($str, 'UTF-8');
+                }
+
+                if ($end <= $start) {
+                    return '';
+                }
+
                 $length = $end - $start;
             }
 
@@ -9265,11 +9269,15 @@ final class UTF8
 
         if ($end === null) {
             $length = (int) self::strlen($str, $encoding);
-        } elseif ($end >= 0 && $end <= $start) {
-            return '';
-        } elseif ($end < 0) {
-            $length = (int) self::strlen($str, $encoding) + $end - $start;
         } else {
+            if ($end < 0) {
+                $end += (int) self::strlen($str, $encoding);
+            }
+
+            if ($end <= $start) {
+                return '';
+            }
+
             $length = $end - $start;
         }
 
@@ -11119,7 +11127,7 @@ final class UTF8
         }
 
         if ($offset || $length !== null) {
-            $min = -\strlen($str);
+            $min = -self::strlen_in_byte($str);
             $offset = \max($offset, $min);
             if ($length !== null) {
                 $length = \max($length, $min);
