@@ -9240,6 +9240,10 @@ final class UTF8
         string $encoding = 'UTF-8'
     ) {
         if ($encoding === 'UTF-8') {
+            if ($start < 0) {
+                $start = \max(0, (int) \mb_strlen($str, 'UTF-8') + $start);
+            }
+
             if ($end === null) {
                 $length = (int) \mb_strlen($str, 'UTF-8');
             } elseif ($end >= 0 && $end <= $start) {
@@ -9254,6 +9258,10 @@ final class UTF8
         }
 
         $encoding = self::normalize_encoding($encoding, 'UTF-8');
+
+        if ($start < 0) {
+            $start = \max(0, (int) self::strlen($str, $encoding) + $start);
+        }
 
         if ($end === null) {
             $length = (int) self::strlen($str, $encoding);
