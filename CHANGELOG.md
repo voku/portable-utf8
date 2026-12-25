@@ -1,5 +1,11 @@
 # Changelog
 
+### 7.2.3 (unreleased)
+
+- Fix: `UTF8::str_slice()` with a negative `$start` and an `$end` returned too much (`str_slice('foobar', -3, -1)` was `'bar'`), and so did a negative `$end` before `$start` (`str_slice('foobar', 3, -4)` was `'ba'`).
+- Fix: `UTF8::strcspn()` with an empty char list ignored `$offset` and `$length`.
+- Fix: `UTF8::str_replace_beginning()` and `str_ireplace_beginning()` with an empty `$search` put the replacement at the end, not at the beginning.
+
 ### 7.2.2 (2026-12-24)
 
 The ideas of Perl's own UTF-8 tests are now a test of this library (`tests/Utf8PerlTestSuiteTest.php`). They found these gaps:

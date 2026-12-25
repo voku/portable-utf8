@@ -1514,6 +1514,14 @@ final class Utf8TestsFromStringyTest extends \PHPUnit\Framework\TestCase
         yield ['ba', 'foobar', -3, -1];
         yield ['ba', 'foobar', -3, 5];
         yield ['', 'foobar', -3, 2];
+        yield ['', 'foobar', 3, -4];
+        yield ['', 'foobar', -3, -4];
+        yield ['', 'foobar', 5, -4];
+        yield ['ba', 'foobar', -3, -1, 'UTF-8'];
+        yield ['ba', 'foobar', -3, 5, 'UTF-8'];
+        yield ['', 'foobar', -3, 2, 'UTF-8'];
+        yield ['', 'foobar', 3, -4, 'UTF-8'];
+        yield ['', 'foobar', -3, -4, 'UTF-8'];
         yield ['fòôbàř', 'fòôbàř', 0, null, 'UTF-8'];
         yield ['fòôbàř', 'fòôbàř', 0, null];
         yield ['fòôbàř', 'fòôbàř', 0, 6, 'UTF-8'];
