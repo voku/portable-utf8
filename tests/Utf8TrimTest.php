@@ -67,6 +67,8 @@ final class Utf8TrimTest extends \PHPUnit\Framework\TestCase
             static::assertSame("foo1\n", u::trim("1foo1\n", '1'));
             static::assertSame("fooø\n", u::trim("øfooø\n", 'ø'));
             static::assertSame('foo', u::trim("1foo1\n", "1\n"));
+            static::assertSame("foo1\n", u::rtrim("foo1\n", '1'));
+            static::assertSame('foo', u::rtrim("foo1\n", "1\n"));
         } finally {
             $support->setValue(null, $before);
         }

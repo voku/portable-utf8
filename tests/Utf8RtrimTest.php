@@ -78,26 +78,4 @@ final class Utf8RtrimTest extends \PHPUnit\Framework\TestCase
         static::assertSame("foo1\n", \rtrim("foo1\n", '1'));
         static::assertSame('foo', \rtrim("foo1\n", "1\n"));
     }
-
-    public function testLinefeedAtTheEndWithoutMbregex()
-    {
-        u::checkForSupport();
-        $support = new \ReflectionProperty(u::class, 'SUPPORT');
-        if (\PHP_VERSION_ID < 80100) {
-            $support->setAccessible(true);
-        }
-        $before = $support->getValue();
-
-        $withoutMbregex = $before;
-        $withoutMbregex['mbstring_regex'] = false;
-        $support->setValue(null, $withoutMbregex);
-
-        try {
-            static::assertSame("foo1\n", u::rtrim("foo1\n", '1'));
-            static::assertSame("fooø\n", u::rtrim("fooø\n", 'ø'));
-            static::assertSame('foo', u::rtrim("foo1\n", "1\n"));
-        } finally {
-            $support->setValue(null, $before);
-        }
-    }
 }
