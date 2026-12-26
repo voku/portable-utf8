@@ -69,4 +69,13 @@ final class Utf8RtrimTest extends \PHPUnit\Framework\TestCase
         static::assertSame($trimmed, u::rtrim($str, '0'));
         static::assertSame($trimmed, \rtrim($str, '0'));
     }
+
+    public function testLinefeedAtTheEnd()
+    {
+        static::assertSame("foo1\n", u::rtrim("foo1\n", '1'));
+        static::assertSame("fooø\n", u::rtrim("fooø\n", 'ø'));
+        static::assertSame('foo', u::rtrim("foo1\n", "1\n"));
+        static::assertSame("foo1\n", \rtrim("foo1\n", '1'));
+        static::assertSame('foo', \rtrim("foo1\n", "1\n"));
+    }
 }
