@@ -6888,13 +6888,13 @@ final class UTF8
         if (self::$SUPPORT['mbstring_regex'] === true) {
             /** @noinspection PregQuoteUsageInspection */
             $chars = \preg_quote($chars);
-            $pattern = "[{$chars}]+$";
+            $pattern = "[{$chars}]+\\z";
 
             return self::mb_ereg_replace_utf8($pattern, '', $str);
         }
 
         $chars = \preg_quote($chars, '/');
-        $pattern = "[{$chars}]+$";
+        $pattern = "[{$chars}]+\\z";
 
         return self::regex_replace($str, $pattern, '');
     }
@@ -14783,13 +14783,13 @@ final class UTF8
         if (self::$SUPPORT['mbstring_regex'] === true) {
             /** @noinspection PregQuoteUsageInspection */
             $chars = \preg_quote($chars);
-            $pattern = "^[{$chars}]+|[{$chars}]+\$";
+            $pattern = "^[{$chars}]+|[{$chars}]+\\z";
 
             return self::mb_ereg_replace_utf8($pattern, '', $str);
         }
 
         $chars = \preg_quote($chars, '/');
-        $pattern = "^[{$chars}]+|[{$chars}]+\$";
+        $pattern = "^[{$chars}]+|[{$chars}]+\\z";
 
         return self::regex_replace($str, $pattern, '');
     }
