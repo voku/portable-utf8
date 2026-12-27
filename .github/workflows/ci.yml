@@ -33,6 +33,12 @@ jobs:
             8.6
         ]
         composer: [basic]
+        include:
+          # e.g. Laravel needs portable-ascii 2.x
+          - php: 7.2
+            composer: portable-ascii-2
+          - php: 8.4
+            composer: portable-ascii-2
     timeout-minutes: 10
     steps:
       - name: Checkout code
@@ -63,6 +69,8 @@ jobs:
             composer update --prefer-dist --no-interaction --prefer-lowest --prefer-stable # NOSONAR: libraries keep no composer.lock; each PHP version must resolve its own dependencies
           elif [[ "${{ matrix.composer }}" == "basic" ]]; then
             composer update --prefer-dist --no-interaction # NOSONAR: libraries keep no composer.lock; each PHP version must resolve its own dependencies
+          elif [[ "${{ matrix.composer }}" == "portable-ascii-2" ]]; then
+            composer update --prefer-dist --no-interaction --with "voku/portable-ascii:~2.1.2" # NOSONAR: libraries keep no composer.lock; each PHP version must resolve its own dependencies
           fi;
 
           composer dump-autoload -o

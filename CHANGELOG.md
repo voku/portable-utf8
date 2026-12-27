@@ -1,5 +1,11 @@
 # Changelog
 
+### 7.2.5 (2026-12-27)
+
+- `voku/portable-ascii` 2.1.2 is allowed again, next to 3.x: projects whose other packages require portable-ascii 2.x, e.g. Laravel, can install this version. For all other projects nothing changes, because Composer still takes 3.x.
+  - portable-ascii 2.1.2 has the version of `remove_invisible_characters()` from 3.x, that is why 2.1.1 is not enough.
+  - With 2.1.2, `UTF8::to_ascii()` and `UTF8::to_filename()` give the results of portable-ascii 2.x (3.x knows more characters), and `UTF8::is_ascii()` accepts the control characters `\x10` and `\x13`. All other methods give the same results.
+
 ### 7.2.4 (2026-12-27)
 
 - Fix: `UTF8::trim()` and `UTF8::rtrim()` with a char list no longer remove characters before a line feed at the end, if the line feed is not in the list (`rtrim("foo1\n", '1')` was `"foo\n"`, and is `"foo1\n"` as in PHP). Without a char list, nothing changes.
