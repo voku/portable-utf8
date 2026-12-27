@@ -110,7 +110,10 @@ Then `UTF8::emoji_encode()` and `UTF8::emoji_decode()` throw a `RuntimeException
 recognizes emoji in tag names, and `UTF8::strrev()` keeps working; without the emoji map, `strrev()` keeps
 multi-code-point emoji (e.g. `👨‍👩‍👧`) together only if "intl" with ICU 62 or newer is installed.
 
-portable-utf8 7.0 requires portable-ascii 3.0. Its Unicode transliteration tables behind `UTF8::to_ascii()` come from the package
+portable-utf8 works with portable-ascii 2.1.2 or newer, and with 3.x. Composer takes 3.x, unless another package needs 2.x (e.g. Laravel).
+Only `UTF8::to_ascii()`, `UTF8::to_filename()` and `UTF8::is_ascii()` can give other results with 2.x, because 3.x knows more characters.
+
+With portable-ascii 3.x, the Unicode transliteration tables behind `UTF8::to_ascii()` come from the package
 [`voku/portable-ascii-mapping-data`](https://github.com/voku/portable-ascii-mapping-data). Projects that
 do not use `UTF8::to_ascii()`, or are fine with transliteration by the language maps and "intl", can leave it out
 with `"voku/portable-ascii-mapping-data": "*"` in the same `replace` section; see the
