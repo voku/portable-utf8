@@ -1,5 +1,9 @@
 # Changelog
 
+### 7.2.4 (2026-12-27)
+
+- Fix: `UTF8::trim()` and `UTF8::rtrim()` with a char list no longer remove characters before a line feed at the end, if the line feed is not in the list (`rtrim("foo1\n", '1')` was `"foo\n"`, and is `"foo1\n"` as in PHP). Without a char list, nothing changes.
+
 ### 7.2.3 (2026-12-25)
 
 - Fix: `UTF8::str_slice()` with a negative `$start` and an `$end` returned too much (`str_slice('foobar', -3, -1)` was `'bar'`), and so did a negative `$end` before `$start` (`str_slice('foobar', 3, -4)` was `'ba'`). With `PHP_INT_MAX` as `$end`, a negative `$start` was a `TypeError`.
