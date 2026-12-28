@@ -564,12 +564,19 @@ final class UTF8
             return '';
         }
 
-        $convert = \base_convert($bin, 2, 16);
-        if ($convert === '0') {
+        // convert nibble by nibble: "base_convert()" loses precision for
+        // values that do not fit into a float (more than about 53 bits)
+        $bin = \ltrim((string) $bin, '0');
+        if ($bin === '' || \preg_match('/[^01]/', $bin) === 1) {
             return '';
         }
 
-        return \pack('H*', $convert);
+        $hex = '';
+        foreach (\str_split(\str_pad($bin, (int) (\ceil(\strlen($bin) / 4) * 4), '0', \STR_PAD_LEFT), 4) as $nibble) {
+            $hex .= \dechex((int) \bindec($nibble));
+        }
+
+        return \pack('H*', \str_pad($hex, (int) (\ceil(\strlen($hex) / 2) * 2), '0', \STR_PAD_LEFT));
     }
 
     /**
@@ -10624,7 +10631,16 @@ final class UTF8
             return false;
         }
 
-        return \base_convert($value[1], 16, 2);
+        // convert nibble by nibble: "base_convert()" loses precision for
+        // values that do not fit into a float (more than about 53 bits)
+        $binary = '';
+        foreach (\str_split($value[1]) as $hex_digit) {
+            $binary .= \str_pad(\decbin((int) \hexdec($hex_digit)), 4, '0', \STR_PAD_LEFT);
+        }
+
+        $binary = \ltrim($binary, '0');
+
+        return $binary === '' ? '0' : $binary;
     }
 
     /**
