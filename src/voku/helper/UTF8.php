@@ -5294,6 +5294,11 @@ final class UTF8
             return '';
         }
 
+        if ($chars === '') {
+            // nothing to trim: PHP's "trim()" and "ltrim()" / "rtrim()" return the string unchanged for an empty list
+            return $str;
+        }
+
         if ($chars === null) {
             // invalid UTF-8: "", like "mb_ereg_replace()" and "preg_replace()" before
             if (\preg_match('//u', $str) !== 1) {
@@ -6867,6 +6872,11 @@ final class UTF8
 
         if ($str === '') {
             return '';
+        }
+
+        if ($chars === '') {
+            // nothing to trim: PHP's "trim()" and "ltrim()" / "rtrim()" return the string unchanged for an empty list
+            return $str;
         }
 
         if ($chars === null) {
@@ -14774,6 +14784,11 @@ final class UTF8
 
         if ($str === '') {
             return '';
+        }
+
+        if ($chars === '') {
+            // nothing to trim: PHP's "trim()" and "ltrim()" / "rtrim()" return the string unchanged for an empty list
+            return $str;
         }
 
         if ($chars === null) {
