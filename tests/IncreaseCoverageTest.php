@@ -27,6 +27,18 @@ final class IncreaseCoverageTest extends \PHPUnit\Framework\TestCase
         static::assertSame('a', UTF8::binary_to_str('01100001'));
     }
 
+    public function testBinaryConversionOfLongStrings()
+    {
+        // base_convert() loses precision for values that do not fit into a float,
+        // so longer strings used to convert to a string of zeros (and back to '').
+        $str = 'hello world, hello world!';
+        $binary = '1101000011001010110110001101100011011110010000001110111011011110111001001101100011001000010110000100000011010000110010101101100011011000110111100100000011101110110111101110010011011000110010000100001';
+
+        static::assertSame($binary, UTF8::str_to_binary($str));
+        static::assertSame($str, UTF8::binary_to_str($binary));
+        static::assertSame(str_repeat("\xFF", 8), UTF8::binary_to_str(str_repeat('1', 64)));
+    }
+
     public function testChrToHexInvalid()
     {
         // Line 873 in chr_to_hex
