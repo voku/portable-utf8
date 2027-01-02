@@ -39,6 +39,21 @@ final class IncreaseCoverageTest extends \PHPUnit\Framework\TestCase
         static::assertSame(str_repeat("\xFF", 8), UTF8::binary_to_str(str_repeat('1', 64)));
     }
 
+    public function testBinaryConversionOfControlCharacters()
+    {
+        // without the leading zeros these have no full byte: "\t" was "\x90" afterwards
+        foreach (["\x01", "\t", "\n\n", "\rfoo"] as $str) {
+            static::assertSame($str, UTF8::binary_to_str(UTF8::str_to_binary($str)));
+        }
+    }
+
+    public function testBinaryToStrIgnoresOtherCharacters()
+    {
+        static::assertSame('ab', UTF8::binary_to_str('01100001 01100010'));
+        static::assertSame('a', UTF8::binary_to_str("0b1100001\n"));
+        static::assertSame('', UTF8::binary_to_str('foo'));
+    }
+
     public function testChrToHexInvalid()
     {
         // Line 873 in chr_to_hex

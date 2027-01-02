@@ -1,5 +1,11 @@
 # Changelog
 
+### 7.2.6 (unreleased)
+
+- Fix: `UTF8::trim()`, `ltrim()` and `rtrim()` with an empty char list gave an empty string and a warning (`trim(' foo ', '')` was `''`, and is `' foo '` as in PHP). Thanks to @Mohith-Kumar28.
+- Fix: `UTF8::str_to_binary()` and `binary_to_str()` lost the text if it has 8 or more bytes (`binary_to_str(str_to_binary('hello world'))` was not `'hello world'`). Thanks to @baimocn.
+- Fix: `UTF8::binary_to_str()` with a first character below `\x10`, e.g. a tab: `binary_to_str(str_to_binary("\t"))` was `"\x90"`, and is `"\t"`.
+
 ### 7.2.5 (2026-12-27)
 
 - `voku/portable-ascii` 2.1.2 is allowed again, next to 3.x: projects whose other packages require portable-ascii 2.x, e.g. Laravel, can install this version. For all other projects nothing changes, because Composer still takes 3.x.

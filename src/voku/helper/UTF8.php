@@ -52,6 +52,18 @@ final class UTF8
     ];
 
     /**
+     * For UTF8::str_to_binary() and UTF8::binary_to_str(): "base_convert()" loses digits of long numbers.
+     *
+     * @var array<int|string, string>
+     */
+    private const HEX_DIGIT_TO_BINARY = [
+        '0' => '0000', '1' => '0001', '2' => '0010', '3' => '0011',
+        '4' => '0100', '5' => '0101', '6' => '0110', '7' => '0111',
+        '8' => '1000', '9' => '1001', 'a' => '1010', 'b' => '1011',
+        'c' => '1100', 'd' => '1101', 'e' => '1110', 'f' => '1111',
+    ];
+
+    /**
      * For UTF8::swapCase(): blocks and single characters with letters whose other case has another number of bytes
      * (e.g. "ı" -> "I", "ﬁ" -> "FI", "Ⱥ" -> "ⱥ") or that have both a lower- and an uppercase (the titlecase "ǅ").
      */
@@ -564,19 +576,15 @@ final class UTF8
             return '';
         }
 
-        // convert nibble by nibble: "base_convert()" loses precision for
-        // values that do not fit into a float (more than about 53 bits)
-        $bin = \ltrim((string) $bin, '0');
-        if ($bin === '' || \preg_match('/[^01]/', $bin) === 1) {
+        // other characters are ignored, e.g. spaces between the bytes
+        $bin = \ltrim((string) \preg_replace('/[^01]+/', '', $bin), '0');
+        if ($bin === '') {
             return '';
         }
 
-        $hex = '';
-        foreach (\str_split(\str_pad($bin, (int) (\ceil(\strlen($bin) / 4) * 4), '0', \STR_PAD_LEFT), 4) as $nibble) {
-            $hex .= \dechex((int) \bindec($nibble));
-        }
+        $bin = \str_repeat('0', (8 - \strlen($bin) % 8) % 8) . $bin;
 
-        return \pack('H*', \str_pad($hex, (int) (\ceil(\strlen($hex) / 2) * 2), '0', \STR_PAD_LEFT));
+        return \pack('H*', \strtr($bin, \array_flip(self::HEX_DIGIT_TO_BINARY)));
     }
 
     /**
@@ -10641,14 +10649,7 @@ final class UTF8
             return false;
         }
 
-        // convert nibble by nibble: "base_convert()" loses precision for
-        // values that do not fit into a float (more than about 53 bits)
-        $binary = '';
-        foreach (\str_split($value[1]) as $hex_digit) {
-            $binary .= \str_pad(\decbin((int) \hexdec($hex_digit)), 4, '0', \STR_PAD_LEFT);
-        }
-
-        $binary = \ltrim($binary, '0');
+        $binary = \ltrim(\strtr($value[1], self::HEX_DIGIT_TO_BINARY), '0');
 
         return $binary === '' ? '0' : $binary;
     }
