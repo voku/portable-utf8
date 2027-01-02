@@ -1,6 +1,6 @@
 # Changelog
 
-### 7.2.6 (unreleased)
+### 7.2.6 (2027-01-02)
 
 - Fix: `UTF8::trim()`, `ltrim()` and `rtrim()` with an empty char list gave an empty string and a warning (`trim(' foo ', '')` was `''`, and is `' foo '` as in PHP). Thanks to @Mohith-Kumar28.
 - Fix: `UTF8::str_to_binary()` and `binary_to_str()` lost the text if it has 8 or more bytes (`binary_to_str(str_to_binary('hello world'))` was not `'hello world'`). Thanks to @baimocn.
